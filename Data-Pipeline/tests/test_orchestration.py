@@ -27,6 +27,14 @@ def test_param_override_keeps_comments_and_types(tmp_path):
     assert params["validate"] == {"fail_on": "critical", "alert_on": "never"}
 
 
+def test_empty_number_override_keeps_params_value(tmp_path):
+    p = tmp_path / "params.yaml"
+    p.write_text("acquire:\n  sample_trials: 500\n  zip: \"x\"\n")
+    run_stage.set_params(["acquire.sample_trials=", "acquire.zip="], p)
+    assert yaml.safe_load(p.read_text())["acquire"] == {"sample_trials": 500,
+                                                        "zip": ""}
+
+
 @pytest.mark.parametrize("bad", ["snapshot=1", "acquire=1", "a.b.c=1", "x"])
 def test_bad_overrides_are_rejected(bad, tmp_path):
     p = tmp_path / "params.yaml"
@@ -38,7 +46,7 @@ def test_bad_overrides_are_rejected(bad, tmp_path):
 def test_stage_graph_matches_dvc_yaml():
     assert list(run_stage.stages()) == ["acquire", "preprocess", "bias",
                                         "schema_stats", "anomalies",
-                                        "validate"]
+                                        "validate", "text", "embeddings"]
     produced = run_stage.produced_by()
     assert produced["data/raw/aact_snapshot"] == "acquire"
     assert produced["data/processed/structured_features.csv"] == "preprocess"
@@ -46,6 +54,20 @@ def test_stage_graph_matches_dvc_yaml():
     assert "reports/validation/summary.json" not in produced
     upstream = {produced.get(d) for d in run_stage.stage_deps("validate")}
     assert upstream >= {"preprocess", "schema_stats"}
+    assert produced["data/processed/embeddings"] == "embeddings"
+    assert {produced.get(d) for d in run_stage.stage_deps("embeddings")} \
+        >= {"text"}
+
+
+def test_image_copies_every_folder_the_stages_read():
+    """Each pod runs the pipeline image, so every ../ dependency in
+    dvc.yaml (team code, shared configs) must be copied into it."""
+    dockerfile = (ROOT / "docker" / "Dockerfile").read_text()
+    copied = {line.split()[1].rstrip("/") for line in dockerfile.splitlines()
+              if line.startswith("COPY ")}
+    needed = {dep.split("/")[1] for stage in run_stage.stages()
+              for dep in run_stage.stage_deps(stage) if dep.startswith("../")}
+    assert needed <= copied, f"not in the image: {sorted(needed - copied)}"
 
 
 def test_unknown_stage(monkeypatch):
@@ -177,53 +199,60 @@ def test_alert_failure_does_not_raise(monkeypatch):
 
 
 # ---------------------------------------------------------------- DAG
-def load_dag(runner, monkeypatch):
-    pytest.importorskip("airflow")
+def load_dag(dag_id="ctt_data_pipeline"):
+    pytest.importorskip("airflow.models")
+    pytest.importorskip("airflow.providers.cncf.kubernetes")
     from airflow.models import DagBag
-    monkeypatch.setenv("CTT_RUNNER", runner)
     bag = DagBag(dag_folder=str(ROOT / "dags"), include_examples=False)
     assert bag.import_errors == {}
-    return bag.get_dag("ctt_data_pipeline")
+    return bag.get_dag(dag_id)
 
 
-@pytest.mark.parametrize("runner, operator",
-                         [("local", "BashOperator"),
-                          ("k8s", "KubernetesPodOperator")])
-def test_dag_structure(runner, operator, monkeypatch):
-    dag = load_dag(runner, monkeypatch)
+def test_dag_structure():
+    dag = load_dag()
     upstream = {t.task_id: sorted(t.upstream_task_ids) for t in dag.tasks}
     assert upstream == {
         "acquire": [],
         "preprocess": ["acquire"],
         "bias": ["acquire"],
+        "text": ["acquire"],
+        "embeddings": ["text"],
         "schema_stats": ["preprocess"],
         "anomalies": ["preprocess"],
         "validate": ["schema_stats"],
-        "publish": ["anomalies", "bias", "validate"],
+        "publish": ["anomalies", "bias", "embeddings", "validate"],
     }
     for t in dag.tasks:
-        assert type(t).__name__ == operator
+        assert type(t).__name__ == "KubernetesPodOperator"
         assert t.retries == 2
     assert dag.max_active_runs == 1 and dag.catchup is False
 
 
-def test_k8s_tasks_pass_params_as_separate_args(monkeypatch):
-    dag = load_dag("k8s", monkeypatch)
+def test_freeze_dag_runs_one_pod():
+    dag = load_dag("ctt_freeze_baseline")
+    (task,) = dag.tasks
+    assert task.arguments[:2] == ["freeze", "--reason"]
+    assert dag.schedule_interval is None
+
+
+def test_tasks_pass_params_as_separate_args():
+    dag = load_dag()
     args = dag.get_task("acquire").arguments
-    assert args[0] == "acquire" and args.count("--param") == 3
+    assert args[0] == "acquire" and args.count("--param") == 4
     assert not any("'" in a for a in args)  # no shell quoting reaches the pod
     env = {e.name: e.value for e in dag.get_task("validate").env_vars}
     assert env["PIPELINE_RUN_ID"] == "{{ run_id }}"
     assert env["PIPELINE_ORCHESTRATED"] == "1"
+    assert env["PIPELINE_STATE_URI"].startswith("gs://")
 
 
 # ---------------------------------------------------------------- dvc.lock
 def test_merge_lock_entry_keeps_other_stages():
     shared = yaml.safe_dump({"schema": "2.0", "stages": {
         "acquire": {"cmd": "a"}, "bias": {"cmd": "old"}}})
-    local = {"schema": "2.0", "stages": {"bias": {"cmd": "new"},
-                                         "acquire": {"cmd": "stale"}}}
-    merged = yaml.safe_load(run_stage.merge_lock_entry(shared, local, "bias"))
+    own = {"schema": "2.0", "stages": {"bias": {"cmd": "new"},
+                                       "acquire": {"cmd": "stale"}}}
+    merged = yaml.safe_load(run_stage.merge_lock_entry(shared, own, "bias"))
     assert merged["stages"] == {"acquire": {"cmd": "a"},
                                 "bias": {"cmd": "new"}}
 

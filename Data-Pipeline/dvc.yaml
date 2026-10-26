@@ -1,8 +1,7 @@
-# Data pipeline stages. `dvc repro` runs the whole pipeline (no Airflow
-# needed) and skips stages whose code, inputs and params did not change.
-# The Airflow DAG (dags/ctt_data_pipeline.py) runs the same stages one task
-# each, through scripts/run_stage.py. dvc.lock records the md5 of every
-# output; `dvc push` stores the data itself in the GCS remote.
+# Data pipeline stages. The Airflow DAG (dags/ctt_data_pipeline.py) runs
+# them one task each, through scripts/run_stage.py, which skips a stage whose
+# code, inputs and params did not change. dvc.lock records the md5 of every
+# output; the data itself goes to the GCS remote.
 #
 # Paths starting with ../ are the team's shared code in src/ and configs/ at
 # the repository root: changing that code re-runs the stages that use it.
@@ -13,6 +12,7 @@
 #   acquire --+--> preprocess --+--> schema_stats --> validate
 #             |                 +--> anomalies
 #             +--> bias
+#             +--> text --> embeddings   (BioBERT, on a Vertex AI GPU)
 stages:
   acquire:
     cmd: python -m scripts.acquire
@@ -102,3 +102,25 @@ stages:
     metrics:
       - reports/validation/summary.json:
           cache: false
+
+  text:
+    cmd: python -m scripts.text
+    deps:
+      - data/raw/aact_snapshot
+      - scripts/text.py
+      - ../src/features/build_text_sample.py
+      - ../src/features/text_cleaning.py
+    outs:
+      - data/processed/text_all.jsonl
+      - data/processed/text_all.meta.json
+
+  embeddings:
+    cmd: python -m scripts.embeddings
+    deps:
+      - data/processed/text_all.jsonl
+      - scripts/embeddings.py
+      - ../src/features/biobert_embeddings.py
+    params:
+      - embeddings
+    outs:
+      - data/processed/embeddings

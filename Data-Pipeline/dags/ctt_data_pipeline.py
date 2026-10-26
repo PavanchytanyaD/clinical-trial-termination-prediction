@@ -1,12 +1,15 @@
 """Airflow DAG: monthly data pipeline for clinical-trial termination.
 
                +--> preprocess --+--> schema_stats --> validate --+
-    acquire ---+                 +--> anomalies -------------------+--> publish
-               +--> bias ------------------------------------------+
+               |                 +--> anomalies -------------------+
+    acquire ---+--> bias ------------------------------------------+--> publish
+               +--> text --> embeddings ---------------------------+
 
 Each task runs one DVC stage (scripts/run_stage.py), so DVC versions every
 output and skips stages whose inputs did not change; Airflow schedules the
 run, orders the steps, retries failed steps and emails on failure.
+`embeddings` computes the BioBERT text embeddings in a Vertex AI GPU job and
+waits for it; DVC skips it when the text did not change.
 Independent branches run in parallel (bias needs only the raw snapshot;
 schema_stats and anomalies both need only the features), which shortens the
 run; see docs/pipeline_optimization.md.
@@ -14,51 +17,52 @@ run; see docs/pipeline_optimization.md.
 fails the task and stops the run before `publish` records a bad data
 version.
 
+It runs on Cloud Composer, which only orchestrates: each task is a
+Kubernetes pod started from the pipeline image in Artifact Registry
+(docker/Dockerfile, built and pushed by CI), with its run state in GCS and
+its data in the DVC remote.
+
+A second DAG, ctt_freeze_baseline, makes the latest run's schema and
+statistics the validation baseline: {"reason": "first real AACT snapshot"}.
+
 Configuration (environment variables of the Composer environment):
 
-  CTT_RUNNER        k8s (Cloud Composer, default) or local
-  CTT_IMAGE         pipeline image in Artifact Registry (k8s runner)
-  CTT_STATE_URI     gs://<bucket>/data-pipeline/state, shared run state
+  CTT_IMAGE         pipeline image in Artifact Registry
+  CTT_STATE_URI     shared run state (default gs://ctt-mlops-project-data/
+                    data-pipeline/state)
   CTT_ALERT_EMAILS  comma-separated failure-email recipients
   CTT_SOURCE        default acquire.source (sample, zip or db)
   CTT_ZIP           default acquire.zip, for source zip
   CTT_SMTP_SECRET   Kubernetes secret with SMTP_* / ALERT_* / AACT_* keys
   CTT_NAMESPACE     pod namespace (Composer 3: composer-user-workloads)
-  CTT_PIPELINE_HOME Data-Pipeline folder (local runner)
-  CTT_PYTHON        python with requirements.txt installed (local runner)
 
 Trigger with a config to pick the snapshot or source for one run:
     {"snapshot": "20261001", "source": "zip", "zip": "gs://.../export.zip"}
+and, for the test source, its size: {"source": "sample", "sample_trials": 50000}
 """
 
 import json
 import logging
 import os
-import shlex
 from datetime import datetime, timedelta
 
 from airflow import DAG
-
-try:  # Airflow 3
-    from airflow.providers.standard.operators.bash import BashOperator
-except ImportError:  # Airflow 2
-    from airflow.operators.bash import BashOperator
+from airflow.providers.cncf.kubernetes.operators.pod import \
+    KubernetesPodOperator
+from airflow.providers.cncf.kubernetes.secret import Secret
+from kubernetes.client import models as k8s
 
 log = logging.getLogger(__name__)
 
-RUNNER = os.environ.get("CTT_RUNNER", "k8s")
 IMAGE = os.environ.get(
     "CTT_IMAGE",
     "us-central1-docker.pkg.dev/ctt-mlops-project/ctt-images/data-pipeline:latest")
-STATE_URI = os.environ.get("CTT_STATE_URI", "")
+STATE_URI = os.environ.get("CTT_STATE_URI",
+                           "gs://ctt-mlops-project-data/data-pipeline/state")
 ALERT_EMAILS = [e.strip() for e in
                 os.environ.get("CTT_ALERT_EMAILS", "").split(",") if e.strip()]
 NAMESPACE = os.environ.get("CTT_NAMESPACE", "composer-user-workloads")
 SMTP_SECRET = os.environ.get("CTT_SMTP_SECRET", "")
-PIPELINE_HOME = os.environ.get(
-    "CTT_PIPELINE_HOME",
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PYTHON = os.environ.get("CTT_PYTHON", "python")
 
 # Per-run parameters: trigger config first, then environment defaults.
 # Templates use double quotes only, so shell-quoting them keeps them intact.
@@ -68,6 +72,9 @@ SOURCE = ('{{ dag_run.conf.get("source") or '
           + json.dumps(os.environ.get("CTT_SOURCE", "sample")) + " }}")
 ZIP = ('{{ dag_run.conf.get("zip") or '
        + json.dumps(os.environ.get("CTT_ZIP", "")) + " }}")
+# empty = keep params.yaml's value
+SAMPLE_TRIALS = '{{ dag_run.conf.get("sample_trials") or "" }}'
+REASON = '{{ dag_run.conf.get("reason") or "trusted snapshot" }}'
 
 
 def log_failure(context):
@@ -79,17 +86,15 @@ def log_failure(context):
 
 
 def step_env():
-    env = {"PIPELINE_RUN_ID": "{{ run_id }}",
-           # Airflow sends its own failure email; steps only email
-           # validation results
-           "PIPELINE_ORCHESTRATED": "1"}
-    if STATE_URI:
-        env["PIPELINE_STATE_URI"] = STATE_URI
-    return env
+    return {"PIPELINE_RUN_ID": "{{ run_id }}",
+            "PIPELINE_STATE_URI": STATE_URI,
+            # Airflow sends its own failure email; steps only email
+            # validation results
+            "PIPELINE_ORCHESTRATED": "1"}
 
 
-def step(stage, params=None, timeout=timedelta(hours=2)):
-    """One pipeline stage as a task, on the configured runner.
+def step(stage, params=None, extra_args=(), timeout=timedelta(hours=2)):
+    """One pipeline stage as a pod running the pipeline image.
 
     params are params.yaml overrides ({"acquire.snapshot": "..."}); values
     may be Jinja templates.
@@ -97,20 +102,8 @@ def step(stage, params=None, timeout=timedelta(hours=2)):
     args = [stage]
     for key, value in (params or {}).items():
         args += ["--param", f"{key}={value}"]
-    if RUNNER == "local":
-        cmd = " ".join(["cd", shlex.quote(PIPELINE_HOME), "&&", PYTHON, "-m",
-                        "scripts.run_stage", *map(shlex.quote, args)])
-        return BashOperator(task_id=stage, bash_command=cmd, env=step_env(),
-                            append_env=True, execution_timeout=timeout)
-
-    from airflow.providers.cncf.kubernetes.operators.pod import \
-        KubernetesPodOperator
-    from kubernetes.client import models as k8s
-
-    secrets = []
-    if SMTP_SECRET:
-        from airflow.providers.cncf.kubernetes.secret import Secret
-        secrets = [Secret("env", None, SMTP_SECRET)]
+    args += list(extra_args)
+    secrets = [Secret("env", None, SMTP_SECRET)] if SMTP_SECRET else []
     return KubernetesPodOperator(
         task_id=stage,
         name=f"ctt-{stage.replace('_', '-')}",
@@ -154,16 +147,19 @@ with DAG(
     catchup=False,
     # runs must not overlap: a run's stages share dvc.lock and params.yaml
     max_active_runs=1,
-    dagrun_timeout=timedelta(hours=8),
+    dagrun_timeout=timedelta(hours=12),
     default_args=default_args,
     tags=["ctt", "data-pipeline", "dvc"],
     doc_md=__doc__,
 ) as dag:
     acquire = step("acquire", {"acquire.snapshot": SNAPSHOT,
                                "acquire.source": SOURCE,
-                               "acquire.zip": ZIP})
+                               "acquire.zip": ZIP,
+                               "acquire.sample_trials": SAMPLE_TRIALS})
     preprocess = step("preprocess")
     bias = step("bias")
+    text = step("text")
+    embeddings = step("embeddings", timeout=timedelta(hours=10))
     schema_stats = step("schema_stats")
     anomalies = step("anomalies", timeout=timedelta(minutes=45))
     validate = step("validate", timeout=timedelta(minutes=45))
@@ -171,7 +167,21 @@ with DAG(
     # all_success), so no bad data version is recorded
     publish = step("publish", timeout=timedelta(minutes=30))
 
-    acquire >> [preprocess, bias]
+    acquire >> [preprocess, bias, text]
     preprocess >> [schema_stats, anomalies]
     schema_stats >> validate
-    [validate, anomalies, bias] >> publish
+    text >> embeddings
+    [validate, anomalies, bias, embeddings] >> publish
+
+
+with DAG(
+    dag_id="ctt_freeze_baseline",
+    description="Make the latest run's schema and statistics the baseline",
+    schedule=None,
+    start_date=datetime(2026, 10, 1),
+    catchup=False,
+    default_args={**default_args, "retries": 0},
+    tags=["ctt", "data-pipeline"],
+) as freeze_dag:
+    step("freeze", extra_args=["--reason", REASON],
+         timeout=timedelta(minutes=30))
