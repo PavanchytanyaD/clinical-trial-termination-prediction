@@ -20,9 +20,11 @@ from src.error_handling import (ConfigError, DataUnavailableError,
 
 logger = logging.getLogger(__name__)
 
+# Public AACT cloud database (same account as src/ingestion/fetch_aact.py).
 AACT_HOST = "aact-db.ctti-clinicaltrials.org"
 AACT_PORT = 5432
 AACT_DBNAME = "aact"
+# SQL that returns one row per trial with REQUIRED_COLUMNS.
 QUERY_PATH = Path(__file__).with_name("trials_query.sql")
 
 # Columns every source must provide.
@@ -47,6 +49,10 @@ THERAPEUTIC_AREAS = [
     "mental disorders",
 ]
 
+
+# ---------------------------------------------------------------------------
+# Source: aact (live database)
+# ---------------------------------------------------------------------------
 
 def query_aact(limit=None):
     """Run trials_query.sql on the AACT database and return a DataFrame."""
@@ -80,6 +86,10 @@ def query_aact(limit=None):
         conn.close()
 
 
+# ---------------------------------------------------------------------------
+# Source: file (CSV / Parquet)
+# ---------------------------------------------------------------------------
+
 def read_file(path, columns):
     """Read a CSV or Parquet file and rename its columns to our names."""
     path = Path(path)
@@ -97,7 +107,12 @@ def read_file(path, columns):
     return df.rename(columns={theirs: ours for ours, theirs in columns.items()})
 
 
+# ---------------------------------------------------------------------------
+# Source: snapshot (AACT flat files versioned by the data pipeline)
+# ---------------------------------------------------------------------------
+
 def _read_table(export_dir, table, cols):
+    """Read selected columns of one pipe-delimited AACT table as text."""
     return pd.read_csv(Path(export_dir) / f"{table}.txt", sep="|",
                        usecols=cols, dtype=str, keep_default_na=False,
                        na_values=[""])
@@ -117,6 +132,7 @@ def read_snapshot(export_dir):
                            "start_date"])
     sponsors = _read_table(export_dir, "sponsors",
                            ["nct_id", "agency_class", "lead_or_collaborator"])
+    # Keep only the lead sponsor's class.
     lead = (sponsors[sponsors.lead_or_collaborator == "lead"]
             .drop_duplicates("nct_id")
             .rename(columns={"agency_class": "sponsor_class"})
@@ -126,6 +142,7 @@ def read_snapshot(export_dir):
                        ).drop_duplicates("nct_id")
     countries = _read_table(export_dir, "countries",
                             ["nct_id", "name"]).dropna()
+    # Multi-value columns become one sorted "a|b|c" string per trial.
     countries = (countries.drop_duplicates().sort_values("name")
                  .groupby("nct_id").name.agg("|".join).rename("countries"))
     areas = _read_table(export_dir, "browse_conditions",
@@ -134,11 +151,16 @@ def read_snapshot(export_dir):
     areas = (areas.drop_duplicates().sort_values("downcase_mesh_term")
              .groupby("nct_id").downcase_mesh_term.agg("|".join)
              .rename("therapeutic_areas"))
+    # Left joins keep every study, even with no sponsor/country/area row.
     return (studies.merge(lead, on="nct_id", how="left")
             .merge(elig, on="nct_id", how="left")
             .merge(countries, on="nct_id", how="left")
             .merge(areas, on="nct_id", how="left"))
 
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
 
 def load_trials(input_config):
     """Load trials from the source named in the config."""
