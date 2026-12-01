@@ -13,10 +13,15 @@ from transformers import AutoModel, AutoTokenizer
 
 logger = logging.getLogger(__name__)
 
+# Hugging Face model id.
 MODEL_NAME = "dmis-lab/biobert-base-cased-v1.2"
 
 
 def load_biobert(model_name=MODEL_NAME, device=None):
+    """Load the tokenizer and model. Returns (tokenizer, model, device).
+
+    Uses the GPU when one is available (in half precision), else the CPU.
+    """
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     try:
         # The model is cased; set it explicitly so a missing tokenizer
@@ -41,7 +46,8 @@ def chunk_texts(texts, tokenizer, max_length=512, stride=64,
     windows, owners = [], []
     for i, text in enumerate(texts):
         if not text:
-            continue
+            continue  # empty text: no windows, so it keeps a zero vector
+        # Windows of max_length tokens; consecutive windows share `stride` tokens.
         enc = tokenizer(text, truncation=True, max_length=max_length,
                         stride=stride, return_overflowing_tokens=True)
         ids = enc["input_ids"]
@@ -54,14 +60,16 @@ def chunk_texts(texts, tokenizer, max_length=512, stride=64,
 
 def _pool_batch(windows, idx, counts, model, device, pad_id):
     """Mean-pooled vectors for the windows in idx (one padded batch)."""
+    # Pad every window in the batch to the longest one.
     width = int(counts[idx].max())
     ids = torch.full((len(idx), width), pad_id, dtype=torch.long)
     for row, j in enumerate(idx):
         ids[row, :len(windows[j])] = torch.tensor(windows[j])
     ids = ids.to(device)
-    mask = (ids != pad_id).unsqueeze(-1)
+    mask = (ids != pad_id).unsqueeze(-1)  # 1 for real tokens, 0 for padding
     out = model(input_ids=ids,
                 attention_mask=mask.squeeze(-1).long()).last_hidden_state
+    # Average over real tokens only.
     pooled = (out * mask).sum(1) / mask.sum(1)
     return pooled.float().cpu().numpy()
 
@@ -108,6 +116,7 @@ def embed_texts(texts, tokenizer, model, device, max_length=512, stride=64,
         return out, n_windows
     vecs, counts = embed_windows(windows, model, device,
                                  tokenizer.pad_token_id, batch_size)
+    # Combine each text's windows: average weighted by tokens per window.
     np.add.at(out, owners, vecs * counts[:, None])
     weights = np.bincount(owners, weights=counts, minlength=len(texts))
     nonzero = weights > 0
