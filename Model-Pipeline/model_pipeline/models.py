@@ -13,6 +13,11 @@ import random
 import numpy as np
 
 
+# ---------------------------------------------------------------------------
+# Model families. Each build_* takes (hyperparameters, labels, seed) and
+# returns an untrained model.
+# ---------------------------------------------------------------------------
+
 def build_logreg(hp, y, seed):
     """Scaled logistic regression, as in the data pipeline's baseline."""
     from sklearn.linear_model import LogisticRegression
@@ -30,6 +35,7 @@ def build_xgboost(hp, y, seed):
     """Gradient-boosted trees; scale_pos_weight balances the classes."""
     from xgboost import XGBClassifier
 
+    # Weight stopped trials by (completed / stopped) to balance the classes.
     pos = max(int(np.sum(y)), 1)
     return XGBClassifier(**hp, scale_pos_weight=(len(y) - pos) / pos,
                          eval_metric="aucpr", tree_method="hist",
@@ -64,13 +70,19 @@ def build_nn(hp, y, seed):
         StandardScaler(),
         VotingClassifier([(f"seed{i}", network(seed + i)) for i in range(n)],
                          voting="soft", n_jobs=-1))
+    # Marker read by fit(): balance the classes through sample weights.
     model.balance_classes = True
     return model
 
 
+# Family name (params.yaml) -> build function.
 FAMILIES = {"logreg": build_logreg, "xgboost": build_xgboost,
             "nn": build_nn}
 
+
+# ---------------------------------------------------------------------------
+# Training, search space and scoring
+# ---------------------------------------------------------------------------
 
 def balanced_weights(y, weights=None):
     """Per-trial weights that give both classes the same total weight,
@@ -85,6 +97,7 @@ def balanced_weights(y, weights=None):
 
 
 def fit(model, X, y, weights=None):
+    """Train model with optional per-trial weights; returns the fitted model."""
     if getattr(model, "balance_classes", False):
         weights = balanced_weights(y, weights)
     if hasattr(model, "steps"):   # sklearn Pipeline: weight the last step
@@ -107,6 +120,7 @@ def param_grid(spec, seed):
 
 
 def predict(model, X):
+    """Predicted probability that each trial stops early."""
     return model.predict_proba(X)[:, 1]
 
 
@@ -115,6 +129,7 @@ def shift_for_groups(scores, groups, cuts, threshold):
     group_thresholds mitigation) to raw scores."""
     if not cuts:
         return scores
+    # Imported only when needed: it lives in the data pipeline's code.
     from scripts.bias_model import shift_scores
     return shift_scores(scores, np.asarray(groups), cuts, threshold)
 
@@ -131,6 +146,7 @@ def threshold_steps(candidate):
     """Per-group thresholds of a candidate, one slice after the other."""
     if candidate.get("threshold_steps"):
         return candidate["threshold_steps"]
+    # Older candidates store a single slice as threshold_slice + cuts.
     if candidate.get("cuts"):
         return [{"slice": candidate["threshold_slice"],
                  "cuts": candidate["cuts"]}]
