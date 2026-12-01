@@ -20,6 +20,7 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
+# Group name for missing values (same as src/bias/slicing.py).
 UNKNOWN = "UNKNOWN"
 # A share within 0.1% of min_share counts as reaching it (avoids rounding flags).
 SHARE_TOL = 1e-3
@@ -86,6 +87,7 @@ def compute_weights(
     Returns the weights (same index as df), the boosted groups, and the groups
     that were too small to boost.
     """
+    # --- check the inputs ---
     if not 0 < min_share < 1:
         raise ValueError("min_share must be between 0 and 1")
     if max_weight < 1:
@@ -99,6 +101,7 @@ def compute_weights(
             raise KeyError(f"slice column '{col}' not found in slice table")
 
     tol = SHARE_TOL * min_share
+    # Per slice: each trial's list of groups, and trial counts per group.
     groups = {col: split_values(df[col], sep) for col in slices}
     counts = {col: groups[col].explode().value_counts() for col in slices}
 
@@ -111,6 +114,7 @@ def compute_weights(
             & (n >= min_group_size)
         ]
 
+    # --- boost small groups, round by round, until nothing changes ---
     w = np.ones(len(df))
 
     for _ in range(max_rounds):
@@ -131,6 +135,7 @@ def compute_weights(
     w = w * len(w) / w.sum()  # mean 1; all weights were >= 1, so max stays <= max_weight
     weights = pd.Series(w, index=df.index, name="weight")
 
+    # --- report which groups were boosted and which had too few trials ---
     boosted: list[dict] = []
     too_few: list[dict] = []
     for col in slices:
@@ -182,6 +187,7 @@ def _group_table(df: pd.DataFrame, col: str, label_col: str, sep: str, weights) 
             "y": df[label_col].to_numpy(dtype=float),
         }
     ).explode("group")
+    # Weighted stopped rate = sum(w * y) / sum(w) within each group.
     ex["wy"] = ex["w"] * ex["y"]
     table = ex.groupby("group").agg(n_trials=("w", "size"), w_sum=("w", "sum"),
                                     wy_sum=("wy", "sum"))
