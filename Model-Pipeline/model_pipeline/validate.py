@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 def run(ctx):
+    """Score every candidate on the validation set; return metrics by name."""
     ev = ctx.params["evaluation"]
     val = data.load_split(ctx, "val")
     results, curves = {}, {}
@@ -24,6 +25,7 @@ def run(ctx):
         tracking.log_metrics(ctx, results[cand["name"]],
                              prefix=f"val_{cand['name']}_")
     ctx.write_json("reports/val_metrics.json", results)
+    # Charts go to reports/figures/ and are logged to MLflow.
     out = ctx.path("reports", "figures", ".keep").parent
     plots.compare_models(results, out / "val_model_comparison.png")
     plots.pr_curves(curves, out / "val_pr_curves.png",
