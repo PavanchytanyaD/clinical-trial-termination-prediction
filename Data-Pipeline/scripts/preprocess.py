@@ -31,7 +31,9 @@ from src.error_handling import ConfigError, DataValidationError
 
 logger = logging.getLogger("preprocess")
 
+# overall_status values that count as "stopped early" (label 1).
 STOPPED_STATUSES = {"TERMINATED", "WITHDRAWN", "SUSPENDED"}
+# Columns every builder must output first; all other columns are features.
 ID_COLUMNS = ["nct_id", "overall_status", "label", "start_date",
               "study_first_submitted_date"]
 PLACEHOLDER_PHASES = ["NA", "EARLY_PHASE1", "PHASE1", "PHASE1/PHASE2",
@@ -39,6 +41,7 @@ PLACEHOLDER_PHASES = ["NA", "EARLY_PHASE1", "PHASE1", "PHASE1/PHASE2",
 
 
 def feature_module():
+    """Import the real feature builder (raises ImportError if it is missing)."""
     from src.features import structured_features
     return structured_features
 
@@ -50,6 +53,7 @@ def label_from_status(status):
 
 
 def _read(export_dir, table, cols):
+    """Read selected columns of one pipe-delimited AACT table as text."""
     return pd.read_csv(export_dir / f"{table}.txt", sep="|", usecols=cols,
                        dtype=str, keep_default_na=False)
 
@@ -84,6 +88,7 @@ def placeholder_features(export_dir=RAW_DIR):
     out["n_primary_outcomes"] = pd.to_numeric(
         calc.number_of_primary_outcomes_to_measure.reindex(s.index),
         errors="coerce")
+    # Same missing-value rule as structured_features: flag, then fill with 0.
     for col in ["n_arms", "has_dmc", "start_year", "n_facilities"]:
         out[f"{col}_missing"] = out[col].isna().astype(np.int8)
         out[col] = out[col].fillna(0)
@@ -126,6 +131,7 @@ def build(mode="auto", export_dir=RAW_DIR):
 
 
 def check_contract(df):
+    """Fail if the id columns are missing or a trial appears twice."""
     missing = [c for c in ID_COLUMNS if c not in df.columns]
     if missing:
         raise DataValidationError(
@@ -135,6 +141,7 @@ def check_contract(df):
 
 
 def main():
+    """Build the feature table, check it, write it, and record the run."""
     with tracked_step("preprocess") as run:
         mode = load_params().get("preprocess", {}).get("mode", "auto")
         out, meta, builder = build(mode)
@@ -162,5 +169,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    # tracked_step has already logged the error and sent the alert.
     except Exception:
         raise SystemExit(1)
