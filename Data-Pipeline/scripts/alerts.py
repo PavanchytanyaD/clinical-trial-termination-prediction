@@ -21,13 +21,16 @@ from scripts.config import load_env_file
 
 logger = logging.getLogger(__name__)
 
+# Added to every subject so alerts are easy to filter in a mailbox.
 SUBJECT_PREFIX = "[ctt-data-pipeline]"
 
 
 def smtp_settings():
+    """SMTP settings as a dict; environment variables win over .env values."""
     file_values = load_env_file()
 
     def get(name, default=""):
+        # First non-empty value: environment, then .env, then the default.
         return os.environ.get(name) or file_values.get(name) or default
 
     recipients = [r.strip() for r in get("ALERT_EMAIL_TO").split(",")
@@ -49,6 +52,7 @@ def send_alert(subject, body, settings=None):
     """Email an alert. Returns True if it was sent."""
     s = settings or smtp_settings()
     subject = f"{SUBJECT_PREFIX} {subject}"
+    # Without a server, sender and recipient there is nobody to email.
     if not (s["host"] and s["sender"] and s["recipients"]):
         logger.warning("alert not emailed (SMTP not configured): %s", subject)
         return False
@@ -56,6 +60,7 @@ def send_alert(subject, body, settings=None):
     msg["Subject"] = subject
     msg["From"] = s["sender"]
     msg["To"] = ", ".join(s["recipients"])
+    # The host name tells which machine (VM, Composer pod, laptop) failed.
     msg.set_content(f"{body}\n\nhost: {socket.gethostname()}")
     try:
         with smtplib.SMTP(s["host"], s["port"], timeout=30) as smtp:
@@ -64,6 +69,7 @@ def send_alert(subject, body, settings=None):
             if s["user"]:
                 smtp.login(s["user"], s["password"])
             smtp.send_message(msg)
+    # Never raise here: a mail problem must not hide the pipeline error.
     except (OSError, smtplib.SMTPException) as e:
         logger.error("could not email alert %r: %s", subject, e)
         return False
