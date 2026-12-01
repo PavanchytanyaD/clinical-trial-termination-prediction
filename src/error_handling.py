@@ -27,6 +27,10 @@ import time
 from contextlib import contextmanager
 
 
+# ---------------------------------------------------------------------------
+# Error types
+# ---------------------------------------------------------------------------
+
 class PipelineError(Exception):
     """Base class for all expected pipeline failures."""
 
@@ -45,7 +49,12 @@ class ConfigError(PipelineError, RuntimeError):
     """A required setting or environment variable is missing or invalid."""
 
 
+# ---------------------------------------------------------------------------
+# Stage logging helpers
+# ---------------------------------------------------------------------------
+
 def _logger(name=None):
+    """Return the named logger, or the generic "pipeline" logger."""
     return logging.getLogger(name if name else "pipeline")
 
 
@@ -91,6 +100,10 @@ def stage(stage_name, logger_name=None):
         raise
     log.info("DONE  %s in %.1fs", stage_name, time.perf_counter() - t0)
 
+
+# ---------------------------------------------------------------------------
+# Checks
+# ---------------------------------------------------------------------------
 
 def require(condition, message, error=DataValidationError):
     """Raise ``error(message)`` if ``condition`` is falsy. A readable assert.
