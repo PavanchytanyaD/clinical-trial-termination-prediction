@@ -33,6 +33,7 @@ logger = logging.getLogger("bias")
 def bias_config(path=BIAS_CONFIG):
     """The team's bias config with this pipeline's input and output paths."""
     config = yaml.safe_load(path.read_text())
+    # Read from the pipeline's snapshot and write under Data-Pipeline/.
     config["input"] = {"source": "snapshot", "snapshot_dir": str(RAW_DIR)}
     config["report"]["output_dir"] = str(BIAS_DIR)
     config["report"]["slices_path"] = str(TRIAL_SLICES)
@@ -43,11 +44,14 @@ def bias_config(path=BIAS_CONFIG):
 
 
 def main():
+    """Run bias detection, then mitigation, and record the run."""
+    # Imported here so config.py has already put the repository root on sys.path.
     from src.bias import run_bias_detection, run_bias_mitigation
 
     with tracked_step("bias") as run:
         params = load_params().get("bias", {})
         config = bias_config()
+        # params.yaml can override the mitigation method (reweight / resample).
         if params.get("mitigation_method"):
             config["mitigation"]["method"] = params["mitigation_method"]
         run_bias_detection.run(config)
@@ -69,5 +73,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    # tracked_step has already logged the error and sent the alert.
     except Exception:
         raise SystemExit(1)
