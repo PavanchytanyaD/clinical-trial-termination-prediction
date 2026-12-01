@@ -30,8 +30,14 @@ from src.logging_utils import run_main
 
 logger = logging.getLogger(__name__)
 
+# ---------------------------------------------------------------------------
+# Label and leakage lists
+# ---------------------------------------------------------------------------
+
+# overall_status values that count as "stopped early" (label 1).
 STOPPED_STATUSES = {"TERMINATED", "WITHDRAWN", "SUSPENDED"}
 
+# AACT fields left out on purpose -> why. Written to the .meta.json file.
 LEAKAGE_EXCLUDED = {
     "studies.enrollment, enrollment_type":
         "updated to actual enrollment when a trial ends (0 for withdrawn)",
@@ -55,6 +61,10 @@ LEAKAGE_EXCLUDED = {
 LEAKAGE_RISK = ["n_facilities", "has_us_facility", "has_single_facility",
                 "n_countries", "n_facilities_missing",
                 "has_us_facility_missing", "has_single_facility_missing"]
+
+# ---------------------------------------------------------------------------
+# Fixed category lists (keep the output columns the same for every snapshot)
+# ---------------------------------------------------------------------------
 
 CATEGORIES = {
     "study_type": ["INTERVENTIONAL", "OBSERVATIONAL", "EXPANDED_ACCESS"],
@@ -109,6 +119,7 @@ NULLABLE = ["n_arms", "has_dmc", "is_fda_regulated_drug",
             "min_age_years", "max_age_years", "healthy_volunteers", "adult",
             "child", "older_adult"]
 
+# Columns read from each AACT table (everything else is skipped).
 STUDY_COLUMNS = ["nct_id", "overall_status", "study_type", "phase",
                  "number_of_arms", "number_of_groups", "has_dmc",
                  "is_fda_regulated_drug", "is_fda_regulated_device",
@@ -123,12 +134,18 @@ CALCULATED_COLUMNS = ["nct_id", "number_of_facilities", "has_us_facility",
 ELIGIBILITY_COLUMNS = ["nct_id", "gender", "healthy_volunteers", "adult",
                        "child", "older_adult"]
 
+# Age unit (singular) -> years, used to put min/max age on one scale.
 _AGE_UNIT_YEARS = {"year": 1.0, "month": 1 / 12, "week": 7 / 365.25,
                    "day": 1 / 365.25, "hour": 1 / 8766,
                    "minute": 1 / 525960}
 
 
+# ---------------------------------------------------------------------------
+# Small conversion helpers
+# ---------------------------------------------------------------------------
+
 def column_name(text):
+    """Turn a category value into a column-name part ("PHASE1/PHASE2" -> "phase1_phase2")."""
     return re.sub(r"[^0-9a-z]+", "_", text.lower()).strip("_")
 
 
@@ -152,10 +169,12 @@ def to_flag(values):
 
 
 def to_number(values):
+    """Parse numbers; anything that is not a number becomes NaN."""
     return pd.to_numeric(values, errors="coerce")
 
 
 def age_in_years(num, unit):
+    """Convert an AACT age ("18" + "Years", "6" + "Months", ...) to years."""
     unit = unit.fillna("").astype(str).str.lower().str.strip()
     return to_number(num) * unit.str.rstrip("s").map(_AGE_UNIT_YEARS)
 
@@ -170,10 +189,12 @@ def label_from_status(status):
 
 
 def _first_per_trial(df, index):
+    """First row per nct_id, aligned to index (NaN rows for missing trials)."""
     return df.drop_duplicates("nct_id").set_index("nct_id").reindex(index)
 
 
 def _per_trial(series, index, fill=0):
+    """Align a per-trial series to index; trials with no value get fill."""
     return series.reindex(index).fillna(fill)
 
 
@@ -188,13 +209,19 @@ def _flags_per_trial(present, values, index, prefix, suffix=""):
     return pd.DataFrame(cols, index=index)
 
 
+# ---------------------------------------------------------------------------
+# Feature groups, one function per AACT table
+# ---------------------------------------------------------------------------
+
 def study_features(studies, index):
+    """Study type, phase, number of arms, oversight flags and start/registration year."""
     s = _first_per_trial(studies, index)
     f = pd.concat([
         one_hot(s.study_type, "study_type", CATEGORIES["study_type"]),
         one_hot(s.phase, "phase", CATEGORIES["phase"]),
     ], axis=1)
     arms = to_number(s.number_of_arms)
+    # Interventional trials report arms, observational ones report groups.
     f["n_arms"] = arms.fillna(to_number(s.number_of_groups))
     for col in ["has_dmc", "is_fda_regulated_drug",
                 "is_fda_regulated_device"]:
@@ -205,6 +232,7 @@ def study_features(studies, index):
 
 
 def design_features(designs, index):
+    """Design categories (allocation, masking, ...) and number of masked roles."""
     d = _first_per_trial(designs, index)
     f = pd.concat([one_hot(d[c], c, CATEGORIES[c]) for c in DESIGN_FIELDS],
                   axis=1)
@@ -214,6 +242,7 @@ def design_features(designs, index):
 
 
 def calculated_features(calculated, index):
+    """Facility counts, age range in years and planned outcome counts."""
     c = _first_per_trial(calculated, index)
     f = pd.DataFrame(index=index)
     f["n_facilities"] = to_number(c.number_of_facilities)
@@ -241,6 +270,7 @@ def criteria_counts(eligibilities):
 
 
 def eligibility_features(eligibilities, counts, index):
+    """Gender, age-group and healthy-volunteer flags plus the criteria counts."""
     e = _first_per_trial(eligibilities, index)
     f = one_hot(e.gender, "gender", CATEGORIES["gender"])
     for col in ["healthy_volunteers", "adult", "child", "older_adult"]:
@@ -250,6 +280,7 @@ def eligibility_features(eligibilities, counts, index):
 
 
 def sponsor_features(sponsors, index):
+    """Lead sponsor class, number of collaborators, industry/NIH collaborator flags."""
     lead = sponsors[sponsors.lead_or_collaborator == "lead"]
     lead_class = _first_per_trial(lead, index).agency_class
     f = one_hot(lead_class, "lead_sponsor", CATEGORIES["lead_sponsor"])
@@ -262,6 +293,7 @@ def sponsor_features(sponsors, index):
 
 
 def country_features(countries, index):
+    """Number of distinct countries per trial."""
     # Counts countries ever listed, including ones later removed, to stay
     # close to the original design.
     n = countries.groupby("nct_id").name.nunique()
@@ -269,6 +301,7 @@ def country_features(countries, index):
 
 
 def intervention_features(interventions, index):
+    """Number of interventions and one has_<type>_intervention flag per type."""
     n = interventions.groupby("nct_id").size()
     f = pd.DataFrame({"n_interventions": _per_trial(n, index)})
     present = pd.crosstab(interventions.nct_id,
@@ -279,6 +312,7 @@ def intervention_features(interventions, index):
 
 
 def condition_features(conditions, area_rows, index):
+    """Number of conditions, therapeutic-area flags and number of areas."""
     n = conditions.groupby("nct_id").size()
     f = pd.DataFrame({"n_conditions": _per_trial(n, index)})
     present = pd.crosstab(area_rows.nct_id, area_rows.downcase_mesh_term) > 0
@@ -287,6 +321,10 @@ def condition_features(conditions, area_rows, index):
     f["n_areas"] = areas.sum(axis=1)
     return f
 
+
+# ---------------------------------------------------------------------------
+# Assemble the feature table
+# ---------------------------------------------------------------------------
 
 def fill_missing(features):
     """Add a _missing flag per NULLABLE column, then fill NaN with 0."""
@@ -297,6 +335,10 @@ def fill_missing(features):
 
 
 def build_features(export_dir):
+    """Return (table, meta): ids, label and features, one row per trial.
+
+    meta records the label counts, leakage lists and feature column names.
+    """
     def table(name, cols):
         df = pd.concat(read_chunks(export_dir, name, cols),
                        ignore_index=True)
@@ -307,6 +349,7 @@ def build_features(export_dir):
     if studies.empty:
         raise ValueError(f"no trials in {export_dir}/studies.txt")
     index = pd.Index(studies.nct_id, name="nct_id")
+    # The two largest tables are processed chunk by chunk to save memory.
     counts = pd.concat(
         criteria_counts(c) for c in read_chunks(
             export_dir, "eligibilities", ["nct_id", "criteria"]))
@@ -335,6 +378,7 @@ def build_features(export_dir):
     ], axis=1)
     features = fill_missing(features)
 
+    # Id, status and date columns go first; they are not model features.
     s = studies.set_index("nct_id")
     ids = pd.DataFrame({
         "overall_status": s.overall_status,
@@ -344,6 +388,7 @@ def build_features(export_dir):
     })
     out = pd.concat([ids, features], axis=1).reset_index()
 
+    # Sanity checks and summary for the .meta.json file.
     area_cols = [c for c in out.columns if c.startswith("area_")]
     area_rates = {c: round(float(out[c].mean()), 4) for c in area_cols}
     empty_areas = [c for c in area_cols if out[c].sum() == 0]
@@ -373,6 +418,7 @@ def build_features(export_dir):
 
 
 def main():
+    """Build the features and write the CSV plus its .meta.json file."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
