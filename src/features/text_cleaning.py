@@ -10,9 +10,13 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+# Markdown escapes such as "\>=" -> keep only the escaped character.
 _MD_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!<>=|~^%&$])")
+# Control characters (except tab and newline) -> replaced with a space.
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+# Runs of tabs and Unicode spaces -> one plain space.
 _SPACES = re.compile(r"[ \t  -​]+")
+# List markers at the start of a line: "*", "-", "•", "1.", "2)", "a.", "(iv)".
 _BULLET = re.compile(
     r"^(?:[*\-•·▪◦]+(?![\d.])"
     r"|\(?\d{1,3}[.)](?!\d)"
@@ -30,9 +34,12 @@ _BOILERPLATE = re.compile(
     r"\s+criteria\s+(?:may\s+)?apply\.?$",
     re.IGNORECASE,
 )
+# Placeholder items such as "None" or "N/A", dropped from the criteria lists.
 _EMPTY_ITEM = re.compile(r"^(?:none|n/?a|not applicable|nil|-)\.?$",
                          re.IGNORECASE)
+# "Non-inclusion criteria" are treated as exclusion criteria.
 _NON_INCLUSION = re.compile(r"non[- ]?inclusion", re.IGNORECASE)
+# Single-word headers accepted even without the word "criteria".
 _BARE_HEADERS = ("inclusion", "exclusion", "non-inclusion")
 
 
@@ -41,12 +48,13 @@ def clean_text(text):
     if not text:
         return ""
     text = unicodedata.normalize("NFKC", text)
-    text = text.replace("~", "\n")
+    text = text.replace("~", "\n")  # AACT stores line breaks as "~"
     text = _MD_ESCAPE.sub(r"\1", text)
     text = _CONTROL.sub(" ", text)
     lines = []
     for line in text.split("\n"):
         line = _SPACES.sub(" ", line).strip()
+        # Drop empty lines and "other criteria may apply" boilerplate.
         if line and not _BOILERPLATE.match(_BULLET.sub("", line)):
             lines.append(line)
     return "\n".join(lines)
@@ -54,6 +62,12 @@ def clean_text(text):
 
 @dataclass
 class Eligibility:
+    """Inclusion and exclusion items of one trial's eligibility criteria.
+
+    split_found is True when an inclusion/exclusion header was found; when
+    False, every item was put under inclusion.
+    """
+
     inclusion: list = field(default_factory=list)
     exclusion: list = field(default_factory=list)
     split_found: bool = False
@@ -76,6 +90,8 @@ def _header_kind(line):
     head, colon, tail = s.partition(":")
     head = head.strip().lower()
     words = head.split()
+    # A header is short: up to 8 words before a colon, or up to 4 words
+    # mentioning "criteria" (or a bare "Inclusion"/"Exclusion") without one.
     if colon:
         if len(words) > 8:
             return None, ""
@@ -100,6 +116,8 @@ def split_eligibility(criteria):
     section = "inclusion"
     for line in clean_text(criteria).split("\n"):
         kind, tail = _header_kind(line)
+        # A header switches the current section; text after its colon
+        # (if any) is the first item of the new section.
         if kind:
             section = kind
             result.split_found = True
