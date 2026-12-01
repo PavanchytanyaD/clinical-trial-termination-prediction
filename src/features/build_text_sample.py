@@ -23,11 +23,14 @@ from src.logging_utils import run_main
 
 logger = logging.getLogger(__name__)
 
+# Trials with a known outcome: completed, or stopped early.
 FINISHED_STATUSES = ["COMPLETED", "TERMINATED", "WITHDRAWN", "SUSPENDED"]
+# Text columns of the output table (empty string when a trial has none).
 TEXT_FIELDS = ["title", "brief_summary", "detailed_description",
                "inclusion", "exclusion", "outcomes"]
 ELIGIBILITY_COLUMNS = ["inclusion", "exclusion", "n_inclusion",
                        "n_exclusion", "eligibility_split_found"]
+# Sort key for outcomes: primary, then secondary, then any other type (2).
 _OUTCOME_ORDER = {"primary": 0, "secondary": 1}
 
 
@@ -106,6 +109,12 @@ def outcomes_texts(export_dir, nct_ids):
 
 
 def build_sample(export_dir, n, seed, all_trials=False):
+    """Return (table, meta): one row of cleaned text per trial.
+
+    With all_trials=True every trial is kept; otherwise n finished trials are
+    sampled with the given seed. meta holds row counts and empty-field rates.
+    """
+    # 1. Pick the trials and their titles.
     cols = ["nct_id", "overall_status", "brief_title", "official_title"]
     studies = pd.concat(read_chunks(export_dir, "studies", cols),
                         ignore_index=True)
@@ -122,11 +131,13 @@ def build_sample(export_dir, n, seed, all_trials=False):
         ids = set(sample.nct_id)
 
     out = sample[["nct_id", "overall_status"]].copy()
+    # Official title when present, else the brief title.
     titles = sample.official_title.where(sample.official_title != "",
                                          sample.brief_title)
     out["title"] = titles.map(clean_text).values
-    del studies, finished, sample, titles
+    del studies, finished, sample, titles  # free memory before the big tables
 
+    # 2. Add the other text fields, matched on nct_id.
     for field_name, table in [("brief_summary", "brief_summaries"),
                               ("detailed_description",
                                "detailed_descriptions")]:
@@ -138,12 +149,14 @@ def build_sample(export_dir, n, seed, all_trials=False):
     del elig
     out["outcomes"] = out.nct_id.map(outcomes_texts(export_dir, ids))
 
+    # 3. Fill gaps for trials missing from a table.
     out[TEXT_FIELDS] = out[TEXT_FIELDS].fillna("")
     counts = ["n_inclusion", "n_exclusion"]
     out[counts] = out[counts].fillna(0).astype(int)
     out["eligibility_split_found"] = (
         out.eligibility_split_found.fillna(False).astype(bool))
 
+    # 4. Summary written next to the output as <name>.meta.json.
     meta = {
         "export_dir": str(export_dir),
         "all_trials": all_trials,
@@ -168,6 +181,7 @@ def write_jsonl(df, path, rows_per_write=50_000):
 
 
 def main():
+    """Build the text table and write it as JSON lines plus a meta file."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
