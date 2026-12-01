@@ -25,6 +25,7 @@ def _load_secret_env(secret, project):
     except Exception as exc:  # no secret or no access: alerts are optional
         logger.info("alert settings secret not read (%s)", exc)
         return
+    # setdefault: settings already in the environment are kept.
     for line in text.splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
@@ -49,6 +50,7 @@ def alert(ctx, subject, body):
 
 
 def main(argv=None):
+    """Command line: send one alert with a throwaway work folder."""
     from model_pipeline.config import Context, load_params
 
     parser = argparse.ArgumentParser(description="send one alert email")
