@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 def run(ctx):
+    """Tune every model family; write candidates.json and return it."""
     seed = int(ctx.params["seed"])
     ev = ctx.params["evaluation"]
     train, val = data.load_split(ctx, "train"), data.load_split(ctx, "val")
@@ -40,6 +41,7 @@ def run(ctx):
         columns = data.load_columns(ctx, {"text_features": text})
         X = train[columns].to_numpy(dtype=float)
         Xv = val[columns].to_numpy(dtype=float)
+        # Try every hyperparameter set; keep the best by validation PR-AUC.
         best = None
         for number, hp in enumerate(param_grid(spec, seed)):
             model = fit(FAMILIES[family](hp, y, seed), X, y)
@@ -53,11 +55,14 @@ def run(ctx):
             if best is None or m["pr_auc"] > best[2]["pr_auc"]:
                 best = (hp, model, m)
 
+        # Save the best model of this family as a candidate.
         hp, model, m = best
         joblib.dump(model, ctx.path("models", f"{name}.joblib"))
         candidates.append({"name": name, "family": family, "params": hp,
                            "text_features": text, "mitigation": "none",
                            "model_file": f"models/{name}.joblib"})
+        # Mitigation candidate: same settings, trained with the bias weights
+        # (only when the bias stage actually weighted some trials up).
         if train["weight"].gt(1.01).any():
             weighted = fit(FAMILIES[family](hp, y, seed), X, y,
                            train["weight"].to_numpy(dtype=float))
@@ -79,4 +84,5 @@ def run(ctx):
 
 
 def load_model(ctx, candidate):
+    """Load a candidate's saved model from the work folder."""
     return joblib.load(ctx.path(candidate["model_file"]))
