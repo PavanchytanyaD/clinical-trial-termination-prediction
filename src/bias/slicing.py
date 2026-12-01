@@ -9,7 +9,9 @@ several groups at once; those are kept as one text value joined by "|".
 import numpy as np
 import pandas as pd
 
+# Group name for trials whose value is missing.
 UNKNOWN = "UNKNOWN"
+# overall_status values that count as "stopped early" (label 1).
 STOPPED_STATUSES = {"TERMINATED", "WITHDRAWN", "SUSPENDED"}
 
 # AACT booleans are True/False from the database and "t"/"f" in flat files.
@@ -30,24 +32,38 @@ def as_group(values):
     return values.fillna(UNKNOWN).astype(str).replace("", UNKNOWN)
 
 
+# ---------------------------------------------------------------------------
+# Slices that use a column's value as the group name
+# ---------------------------------------------------------------------------
+
 def phase_slice(trials):
+    """Trial phase, e.g. PHASE2."""
     return as_group(trials.phase)
 
 
 def study_type_slice(trials):
+    """INTERVENTIONAL, OBSERVATIONAL or EXPANDED_ACCESS."""
     return as_group(trials.study_type)
 
 
 def sponsor_class_slice(trials):
+    """Lead sponsor class, e.g. INDUSTRY or NIH."""
     return as_group(trials.sponsor_class)
 
 
 def gender_slice(trials):
+    """Eligible gender: ALL, FEMALE or MALE."""
     return as_group(trials.gender)
 
 
 def therapeutic_area_slice(trials):
+    """Therapeutic areas joined by "|" (a trial can have several)."""
     return as_group(trials.therapeutic_areas)
+
+
+# ---------------------------------------------------------------------------
+# Slices derived from one or more columns
+# ---------------------------------------------------------------------------
 
 
 def to_bool(values):
@@ -85,6 +101,7 @@ def start_era_slice(trials, edges):
     """Group by start year, e.g. edges [2000, 2010] -> before 2000,
     2000-2009, 2010 and later."""
     year = pd.to_datetime(trials.start_date, errors="coerce").dt.year
+    # Bins are [start, end): each edge year opens a new era.
     bins = [-np.inf] + list(edges) + [np.inf]
     labels = [f"before {edges[0]}"]
     labels += [f"{a}-{b - 1}" for a, b in zip(edges[:-1], edges[1:])]
@@ -93,6 +110,8 @@ def start_era_slice(trials, edges):
     return era.cat.add_categories(UNKNOWN).fillna(UNKNOWN).astype(str)
 
 
+# Slice name (as in configs/bias_config.yaml) -> function. start_era is
+# handled separately in add_slices because it also needs the year edges.
 SLICE_FUNCTIONS = {
     "phase": phase_slice,
     "study_type": study_type_slice,
