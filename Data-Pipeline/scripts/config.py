@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+# Data-Pipeline/ folder, and the repository root above it.
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parent
 # The ingestion, feature, bias and error-handling code lives in src/ at the
@@ -17,17 +18,20 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 BIAS_CONFIG = REPO_ROOT / "configs" / "bias_config.yaml"
 
+# Pipeline settings and DVC files.
 PARAMS_FILE = ROOT / "params.yaml"
 DVC_FILE = ROOT / "dvc.yaml"
 LOCK_FILE = ROOT / "dvc.lock"
 ENV_FILE = ROOT / ".env"
 
+# Data: raw AACT snapshot in, processed tables out.
 RAW_DIR = ROOT / "data" / "raw" / "aact_snapshot"
 PROCESSED_DIR = ROOT / "data" / "processed"
 FEATURES_CSV = PROCESSED_DIR / "structured_features.csv"
 FEATURES_META = PROCESSED_DIR / "structured_features.meta.json"
 TRIAL_SLICES = PROCESSED_DIR / "trial_slices.csv"
 
+# Schema: generated each run, and the frozen baseline it is compared with.
 SCHEMA_DIR = ROOT / "schema"
 GENERATED_DIR = SCHEMA_DIR / "generated"
 GENERATED_SUITE = GENERATED_DIR / "expectation_suite.json"
@@ -36,6 +40,7 @@ BASELINE_SUITE = BASELINE_DIR / "expectation_suite.json"
 BASELINE_STATS = BASELINE_DIR / "statistics.json"
 BASELINE_INFO = BASELINE_DIR / "frozen_from.json"
 
+# Reports written by the statistics, validation, bias and anomaly stages.
 STATS_DIR = ROOT / "reports" / "statistics"
 STATS_JSON = STATS_DIR / "statistics.json"
 STATS_MD = STATS_DIR / "statistics.md"
@@ -51,6 +56,7 @@ ANOMALY_JSON = ANOMALY_DIR / "anomalies.json"
 ANOMALY_MD = ANOMALY_DIR / "anomalies.md"
 ANOMALY_SUMMARY = ANOMALY_DIR / "summary.json"
 
+# Logs and one JSON run record per stage run.
 LOG_DIR = ROOT / "logs"
 RUNS_DIR = LOG_DIR / "runs"
 
@@ -63,6 +69,7 @@ REQUIRED_TABLES = [
 
 
 def load_params(path=PARAMS_FILE):
+    """Read params.yaml as a dict (empty dict for an empty file)."""
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
 
@@ -81,5 +88,6 @@ def load_env_file(path=ENV_FILE):
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
+        # Surrounding quotes are optional: KEY="value" and KEY=value are the same.
         values[key.strip()] = value.strip().strip('"').strip("'")
     return values
