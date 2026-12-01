@@ -36,15 +36,21 @@ from src.logging_utils import run_main
 
 logger = logging.getLogger(__name__)
 
+# AACT tables the feature and text steps read; every other table is skipped.
 REQUIRED_TABLES = [
     "studies", "brief_summaries", "detailed_descriptions", "eligibilities",
     "design_outcomes", "designs", "calculated_values", "sponsors",
     "countries", "interventions", "conditions", "browse_conditions",
 ]
+# Public AACT cloud database (needs a free AACT account).
 AACT_HOST = "aact-db.ctti-clinicaltrials.org"
 AACT_PORT = 5432
 AACT_DBNAME = "aact"
 
+
+# ---------------------------------------------------------------------------
+# Source 1: AACT flat-file export (.zip)
+# ---------------------------------------------------------------------------
 
 def download(url, dest, retries=3, backoff_seconds=10, chunk_bytes=1 << 20):
     """Stream url to dest, retrying on network errors.
@@ -73,6 +79,7 @@ def download(url, dest, retries=3, backoff_seconds=10, chunk_bytes=1 << 20):
                 ) from e
             logger.warning("download attempt %d/%d failed: %s", attempt,
                            retries, e)
+            # Wait a little longer after each failed attempt.
             time.sleep(backoff_seconds * attempt)
 
 
@@ -89,6 +96,7 @@ def extract_tables(zip_path, out_dir, tables=REQUIRED_TABLES):
         raise DataValidationError(
             f"cannot open AACT export {zip_path}: {e}") from e
     with z:
+        # File name -> full path inside the zip (folders are skipped).
         members = {Path(name).name: name for name in z.namelist()
                    if not name.endswith("/")}
         missing = [t for t in tables if f"{t}.txt" not in members]
@@ -101,6 +109,10 @@ def extract_tables(zip_path, out_dir, tables=REQUIRED_TABLES):
                 shutil.copyfileobj(src, dst)
             logger.info("extracted %s", t)
 
+
+# ---------------------------------------------------------------------------
+# Source 2: AACT cloud PostgreSQL database
+# ---------------------------------------------------------------------------
 
 def trial_filter(registered_from=None, registered_to=None, study_types=None):
     """SQL condition on ctgov.studies selecting the trials to export, and its
@@ -157,12 +169,15 @@ def export_from_db(out_dir, tables=REQUIRED_TABLES, user=None,
         with conn, conn.cursor() as cur:
             for t in tables:  # names come from REQUIRED_TABLES only
                 select = f"SELECT * FROM ctgov.{t}"
+                # studies is filtered directly; every other table keeps only
+                # the rows whose nct_id is one of the selected studies.
                 if where:
                     select += (f" WHERE {where}" if t == "studies" else
                                " WHERE nct_id IN (SELECT nct_id FROM "
                                f"ctgov.studies WHERE {where})")
                     # COPY takes no bind parameters: let psycopg2 quote them
                     select = cur.mogrify(select, args).decode()
+                # Same layout as the flat-file export: pipe-delimited, header row.
                 sql = (f"COPY ({select}) TO STDOUT "
                        "WITH (FORMAT csv, HEADER, DELIMITER '|')")
                 path = out_dir / f"{t}.txt"
@@ -173,6 +188,10 @@ def export_from_db(out_dir, tables=REQUIRED_TABLES, user=None,
     finally:
         conn.close()
 
+
+# ---------------------------------------------------------------------------
+# Checks and entry point
+# ---------------------------------------------------------------------------
 
 def validate(out_dir, tables=REQUIRED_TABLES):
     """Check each table file has an nct_id column and at least one row.
@@ -208,9 +227,11 @@ def snapshot_name(source):
 
 
 def main():
+    """Fetch one snapshot (zip or database), validate it, write manifest.json."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
+    # Exactly one source must be given.
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--zip",
                         help="path or URL of an AACT flat-file export zip")
@@ -238,6 +259,7 @@ def main():
             name = Path(args.zip.split("?")[0]).name
             zip_path = download(args.zip, out_dir / name)
         extract_tables(zip_path, out_dir)
+        # Delete the zip only if this script downloaded it.
         if zip_path != args.zip:
             Path(zip_path).unlink()
     else:
