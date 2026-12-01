@@ -50,6 +50,7 @@ def trial_window(params):
 
 
 def acquire(params, out_dir=RAW_DIR):
+    """Write one snapshot from the source in params; return its manifest."""
     source = params.get("source", "sample")
     snapshot = str(params.get("snapshot")
                    or dt.date.today().strftime("%Y%m%d"))
@@ -60,11 +61,13 @@ def acquire(params, out_dir=RAW_DIR):
     logger.info("acquiring AACT snapshot %s from %s into %s", snapshot,
                 source, out_dir)
 
+    # --- sample: synthetic data, writes its own manifest ---
     if source == "sample":
         return sample_snapshot.write_snapshot(
             out_dir, snapshot, n_trials=int(params.get("sample_trials", 500)),
             seed=int(params.get("seed", 42)))
 
+    # --- zip or db: the real AACT data, through fetch_aact ---
     if source == "zip":
         zip_src = params.get("zip")
         if not zip_src:
@@ -74,6 +77,7 @@ def acquire(params, out_dir=RAW_DIR):
             zip_path = fetch_aact.download(
                 zip_src, out_dir / Path(zip_src.split("?")[0]).name)
         fetch_aact.extract_tables(zip_path, out_dir)
+        # Delete the zip only if this step downloaded it.
         if zip_path != zip_src:
             Path(zip_path).unlink()
     elif source == "db":
@@ -81,6 +85,7 @@ def acquire(params, out_dir=RAW_DIR):
     else:
         raise ConfigError(f"unknown acquire.source {source!r} "
                           "(use sample, zip or db)")
+    # Record where the snapshot came from; DVC versions it with the data.
     manifest = {
         "source": source if source == "db" else params.get("zip"),
         "trials": trial_window(params) if source == "db" else "all",
@@ -94,6 +99,7 @@ def acquire(params, out_dir=RAW_DIR):
 
 
 def main():
+    """Acquire the snapshot, check it, and record the run."""
     with tracked_step("acquire") as run:
         manifest = acquire(load_params().get("acquire", {}))
         sizes = check_tables(RAW_DIR)
@@ -109,5 +115,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    # tracked_step has already logged the error and sent the alert.
     except Exception:
         raise SystemExit(1)
