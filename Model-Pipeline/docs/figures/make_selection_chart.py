@@ -1,16 +1,23 @@
 """Draws selection_ranking.png from a run's reports/selection.json:
     python make_selection_chart.py selection.json selection_ranking.png"""
-import json, sys
+import json
+import sys
+
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use("Agg")  # draw to a file, no display needed
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
+
+# --- read the candidates, best rank first ---
 sel = json.load(open(sys.argv[1]))
 c = sorted(sel["candidates"], key=lambda t: t["rank"])
 names = [t["name"].replace("+thresholds_region_phase", " + thresholds (region, phase)")
          .replace("+thresholds_region", " + thresholds (region)")
          .replace("+reweighted", " + reweighted") for t in c]
 win = sel["selected"]["name"]
+
+# --- colours (selected model in blue) and the three panels ---
+# Each panel: (title, values, x-axis limits, [(reference line, label)]).
 SURF, INK, INK2, MUTED, GREY, ACC = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#c9c8c1", "#2a78d6"
 cols = [ACC if t["name"] == win else GREY for t in c]
 panels = [("Validation PR-AUC", [t["pr_auc"] for t in c], (0, 0.52), [(0.188, "random 0.188"), (0.30, "gate 0.30")]),
@@ -21,6 +28,8 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color"
 fig, axes = plt.subplots(1, 3, figsize=(15, 7.2), sharey=True,
                          gridspec_kw={"width_ratios": [1, 1, 1.1], "wspace": 0.12})
 fig.patch.set_facecolor(SURF)
+
+# --- draw each panel ---
 y = list(range(len(c)))[::-1]
 for ax, (title, vals, lim, refs) in zip(axes, panels):
     ax.set_facecolor(SURF)
@@ -46,11 +55,16 @@ for ax, (title, vals, lim, refs) in zip(axes, panels):
     ax.tick_params(axis="y", length=0)
     ax.grid(axis="x", color="#ecebe6", linewidth=0.8)
     ax.set_axisbelow(True)
+
+# --- candidate names on the shared y axis, winner in bold blue ---
 axes[0].set_yticks(y)
 axes[0].set_yticklabels([f"{t['rank']:>2}. {n}" for t, n in zip(c, names)])
 for lab in axes[0].get_yticklabels():
     if lab.get_text().endswith(" xgboost_text"):
-        lab.set_fontweight("bold"); lab.set_color(ACC)
+        lab.set_fontweight("bold")
+        lab.set_color(ACC)
+
+# --- titles and save ---
 axes[2].set_xlabel("ranking (all 16 passed the validation and bias gates)")
 fig.suptitle("Model selection: 16 candidates on the validation set, ranked by selection score",
              x=0.01, ha="left", fontsize=13, fontweight="bold", y=0.995)
