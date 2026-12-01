@@ -24,10 +24,13 @@ def slice_table(trials, slice_name, n_finished_total, overall_rate):
         "n_stopped": label.sum().astype(int),
         "n_unfinished": label.size() - label.count(),
     })
+    # share: this group's part of all finished trials.
     table["share"] = table.n_finished / n_finished_total
     table["stopped_rate"] = table.n_stopped / table.n_finished
+    # rate_gap > 0: this group stops more often than trials overall.
     table["rate_gap"] = table.stopped_rate - overall_rate
     table["unfinished_share"] = table.n_unfinished / label.size()
+    # Tidy layout: slice | group | counts and rates.
     table = table.reset_index().rename(columns={slice_name: "group"})
     table.insert(0, "slice", slice_name)
     return table
@@ -42,6 +45,7 @@ def data_slice_report(trials, slice_names, min_share, max_rate_gap):
         [slice_table(trials, name, len(finished), overall_rate)
          for name in slice_names],
         ignore_index=True)
+    # Flags; thresholds come from configs/bias_config.yaml.
     report["too_small"] = report.share < min_share
     report["large_gap"] = report.rate_gap.abs() > max_rate_gap
 

@@ -16,7 +16,10 @@ from src.bias.slice_report import explode_slice
 
 
 def metric_functions(threshold):
-    """Metrics in Fairlearn's form f(y_true, y_score)."""
+    """Metrics in Fairlearn's form f(y_true, y_score).
+
+    A trial is "flagged" (predicted to stop) when y_score >= threshold.
+    """
     def n_trials(y_true, y_score):
         return len(y_true)
 
@@ -49,6 +52,7 @@ def model_slice_report(trials, slice_names, threshold, min_group_size):
     tables, gaps = [], []
     for name in slice_names:
         rows = explode_slice(trials, name)
+        # Fairlearn calls the second argument y_pred; here it is the score.
         frame = MetricFrame(metrics=metrics, y_true=rows.label,
                             y_pred=rows.y_score,
                             sensitive_features=rows[name])
@@ -56,6 +60,7 @@ def model_slice_report(trials, slice_names, threshold, min_group_size):
         table.insert(0, "slice", name)
         tables.append(table)
 
+        # Gap = best group minus worst group, ignoring groups too small to trust.
         big = table[table.n_trials >= min_group_size]
         metric_cols = ["pr_auc", "recall", "precision", "flagged_rate"]
         gap = big[metric_cols].max() - big[metric_cols].min()
