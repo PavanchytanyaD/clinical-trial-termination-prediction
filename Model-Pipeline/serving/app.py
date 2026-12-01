@@ -54,6 +54,7 @@ from model_pipeline.artifact import load
 logger = logging.getLogger("serving")
 
 
+# Request body of POST /predict (Vertex AI format).
 class PredictRequest(BaseModel):
     instances: list[Union[dict[str, Any], list[Any]]]
     parameters: Optional[dict[str, Any]] = None
@@ -63,6 +64,7 @@ def download(uri, dest):
     """Copy a gs:// folder (all objects under the prefix) to dest."""
     from google.cloud import storage
 
+    # "gs://bucket/a/b" -> bucket "bucket", prefix "a/b/".
     bucket_name, _, prefix = uri.removeprefix("gs://").partition("/")
     prefix = prefix.rstrip("/") + "/" if prefix else ""
     client = storage.Client()
@@ -81,6 +83,7 @@ def download(uri, dest):
 
 
 def model_folder():
+    """Local folder with the model artifact (downloaded first if on GCS)."""
     uri = os.environ.get("AIP_STORAGE_URI") or os.environ.get("MODEL_DIR")
     if not uri:
         raise RuntimeError("set AIP_STORAGE_URI or MODEL_DIR")
@@ -90,6 +93,7 @@ def model_folder():
 
 
 def _number(value, column):
+    """One feature value as float; None means missing (NaN); else HTTP 400."""
     if value is None:
         return math.nan
     try:
@@ -105,7 +109,9 @@ def to_rows(model, instances, parameters):
     groups = {name: [] for name in model.group_slices}
     given = (parameters or {}).get("groups")
     for i, inst in enumerate(instances):
+        # Form 1: object keyed by feature name.
         if isinstance(inst, dict):
+            # BioBERT vectors are turned into the model's txt_* features.
             if "text_embeddings" in inst:
                 try:
                     inst = {**inst, **model.text_values(
@@ -119,6 +125,7 @@ def to_rows(model, instances, parameters):
                          f"{missing[:10]}{' ...' if len(missing) > 10 else ''}")
             rows.append([_number(inst[c], c) for c in model.columns])
             found = {name: inst.get(name) for name in model.group_slices}
+        # Form 2: list of values in the model's feature order.
         else:
             if len(inst) != len(model.columns):
                 raise HTTPException(
@@ -128,6 +135,7 @@ def to_rows(model, instances, parameters):
             g = given[i] if given and i < len(given) else None
             found = g if isinstance(g, dict) else \
                 {model.group_slice: g} if model.group_slice else {}
+        # Groups not given are UNKNOWN (the default threshold applies).
         for name in model.group_slices:
             value = found.get(name)
             groups[name].append("UNKNOWN" if value is None else str(value))
@@ -135,6 +143,7 @@ def to_rows(model, instances, parameters):
 
 
 def predict(model, instances, parameters=None):
+    """One prediction dict per instance (see the module docstring)."""
     rows, groups = to_rows(model, instances, parameters)
     if not rows:
         return []
@@ -143,7 +152,7 @@ def predict(model, instances, parameters=None):
         score = model.scores(rows, groups) if model.has_groups else prob
     except ValueError as exc:   # e.g. missing values for a model without
         raise HTTPException(400, f"cannot score: {exc}")  # NaN support
-    risk = model.calibrated(score)
+    risk = model.calibrated(score)  # None when the artifact has no calibrator
     out = []
     for i, (p, s) in enumerate(zip(prob, score)):
         own = {name: groups[name][i] for name in model.group_slices}
@@ -165,6 +174,7 @@ def predict(model, instances, parameters=None):
 def create_app(model_dir=None):
     """The FastAPI app; model_dir loads that folder now (tests), otherwise
     the model is loaded at startup from AIP_STORAGE_URI or MODEL_DIR."""
+    # Loaded model, or the error that stopped it from loading.
     state = {"model": None, "error": None}
 
     def _load(folder):
@@ -177,6 +187,7 @@ def create_app(model_dir=None):
             state["error"] = f"{type(exc).__name__}: {exc}"
             logger.exception("model not loaded")
 
+    # Runs once when the server starts.
     @asynccontextmanager
     async def lifespan(app):
         if state["model"] is None and state["error"] is None:
@@ -194,6 +205,7 @@ def create_app(model_dir=None):
     health_route = os.environ.get("AIP_HEALTH_ROUTE", "/health")
     predict_route = os.environ.get("AIP_PREDICT_ROUTE", "/predict")
 
+    # GET /health: 200 with model details once loaded, else 503.
     def health():
         model = state["model"]
         if model is None:
@@ -206,12 +218,14 @@ def create_app(model_dir=None):
                 "calibrated": model.calibrator is not None,
                 "text_features": model.text is not None}
 
+    # POST /predict
     def predict_route_fn(body: PredictRequest):
         if state["model"] is None:
             raise HTTPException(503, f"model not loaded: {state['error']}")
         return {"predictions": predict(state["model"], body.instances,
                                        body.parameters)}
 
+    # Routes are added here because their paths come from the environment.
     app.add_api_route(health_route, health, methods=["GET"])
     app.add_api_route(predict_route, predict_route_fn, methods=["POST"])
     app.state.serving = state
@@ -222,6 +236,7 @@ app = create_app()
 
 
 def main():
+    """Run the server locally with uvicorn."""
     import uvicorn
 
     logging.basicConfig(level=logging.INFO,
