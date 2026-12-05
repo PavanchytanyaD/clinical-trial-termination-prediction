@@ -11,6 +11,9 @@ Text features: the BioBERT embeddings of the data version (one 768-number
 vector per text field) are reduced with PCA, fitted on the training set
 only, to data.embeddings.pca_components numbers per field (columns
 txt_<field>_<i>). Only model families with text_features: true use them.
+With data.embeddings.text_score set, a text-only logistic regression on
+the full vectors of all fields adds one column, txt_score (out-of-fold on
+the training split); entries with text_score: true use it.
 
 Stop dates: the AACT studies table gives each stopped trial's stop date and
 status. They are kept beside the features for the lead_time stage and never
@@ -33,6 +36,7 @@ from model_pipeline import tracking
 logger = logging.getLogger(__name__)
 REQUIRED = ("features", "meta", "slices")
 EMBEDDING_FILES = ("ids.txt", "meta.json")
+TEXT_SCORE = "txt_score"
 
 
 # ---------- finding files in a DVC data version ----------
@@ -205,6 +209,57 @@ def text_features(parts, embeddings, n_components, seed):
     return columns, reducers
 
 
+def build_text_scorer(C, seed):
+    """Scaled, strongly regularised logistic regression on the full BioBERT
+    vectors of all fields side by side."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    return make_pipeline(StandardScaler(), LogisticRegression(
+        C=float(C), class_weight="balanced", max_iter=3000,
+        random_state=seed))
+
+
+def text_score(parts, embeddings, fields, cfg, seed):
+    """Add the txt_score column to every split: a text-only model's score
+    of stopping. On the training split it is out-of-fold (each trial scored
+    by a model that did not see it), so a model trained on it sees the
+    same kind of score as on validation and test, which are scored by the
+    model fitted on the whole training split. Returns the fitted scorer."""
+    from sklearn.model_selection import StratifiedKFold, cross_val_predict
+
+    ids, arrays = embeddings
+    position = pd.Series(np.arange(len(ids)), index=ids)
+    position = position[~position.index.duplicated()]
+
+    def vectors(df):
+        pos = position.reindex(df["nct_id"]).to_numpy()
+        found = ~np.isnan(pos)
+        blocks = []
+        for field in fields:
+            out = np.zeros((len(pos), arrays[field].shape[1]), np.float32)
+            out[found] = arrays[field][pos[found].astype(int)]
+            blocks.append(out)
+        return np.hstack(blocks)
+
+    X, y = vectors(parts["train"]), parts["train"]["label"].to_numpy()
+    folds = StratifiedKFold(int(cfg.get("folds", 5)), shuffle=True,
+                            random_state=seed)
+    scorer = build_text_scorer(cfg.get("C", 1e-4), seed)
+    oof = cross_val_predict(scorer, X, y, cv=folds,
+                            method="predict_proba")[:, 1]
+    scorer.fit(X, y)
+    for name, df in parts.items():
+        df = df.copy()
+        df[TEXT_SCORE] = oof if name == "train" else \
+            scorer.predict_proba(vectors(df))[:, 1]
+        parts[name] = df
+    logger.info("text score: logistic regression on %d numbers per trial",
+                X.shape[1])
+    return scorer
+
+
 def stop_dates(raw):
     """nct_id, stop_date, stop_date_source from the AACT studies table, or
     None without it. The stop date is the actual completion date, else the
@@ -303,13 +358,20 @@ def run(ctx):
     text_columns, emb_cfg = [], ctx.params["data"].get("embeddings") or {}
     embeddings = load_embeddings(raw / "embeddings", emb_cfg.get("fields",
                                                                  []))
+    score_columns = []
     if embeddings is not None:
         text_columns, reducers = text_features(
             parts, embeddings, int(emb_cfg.get("pca_components", 16)),
             int(ctx.params["seed"]))
-        joblib.dump({"fields": list(reducers), "reducers": reducers,
-                     "columns": text_columns},
-                    ctx.path("data", "text_pca.joblib"))
+        bundle = {"fields": list(reducers), "reducers": reducers,
+                  "columns": text_columns}
+        score_cfg = emb_cfg.get("text_score")
+        if score_cfg:
+            bundle["scorer"] = text_score(parts, embeddings, list(reducers),
+                                          score_cfg, int(ctx.params["seed"]))
+            bundle["score_column"] = TEXT_SCORE
+            score_columns = [TEXT_SCORE]
+        joblib.dump(bundle, ctx.path("data", "text_pca.joblib"))
     else:
         logger.warning("no embeddings in this data version; models with "
                        "text_features use the structured features only")
@@ -326,10 +388,12 @@ def run(ctx):
 
     version.update({"n_features": len(columns),
                     "n_text_features": len(text_columns),
+                    "text_score": bool(score_columns),
                     "has_stop_dates": stops is not None,
                     "splits": summary, "slices": slice_names})
     ctx.write_json("data/columns.json", columns)
     ctx.write_json("data/text_columns.json", text_columns)
+    ctx.write_json("data/text_score_columns.json", score_columns)
     ctx.write_json("data/data_version.json", version)
     ctx.update_state(snapshot=version["snapshot"])
 
@@ -349,14 +413,17 @@ def load_split(ctx, name):
 
 
 def load_columns(ctx, candidate=None):
-    """Feature columns: the structured ones, plus the text ones for a
-    candidate trained with text_features."""
+    """Feature columns: the structured ones, plus the text PCA ones for a
+    candidate trained with text_features and the text score for one
+    trained with text_score."""
     columns = ctx.read_json("data/columns.json")
     if candidate and candidate.get("text_features"):
         columns = columns + load_text_columns(ctx)
+    if candidate and candidate.get("text_score"):
+        columns = columns + load_text_columns(ctx, "text_score_columns")
     return columns
 
 
-def load_text_columns(ctx):
-    path = ctx.path("data", "text_columns.json")
+def load_text_columns(ctx, name="text_columns"):
+    path = ctx.path("data", f"{name}.json")
     return json.loads(path.read_text()) if path.exists() else []
