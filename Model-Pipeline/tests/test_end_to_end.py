@@ -5,6 +5,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from model_pipeline import run as runner
 from model_pipeline.config import load_params
@@ -155,3 +156,73 @@ def test_pipeline_with_text_features_nn_and_lead_time(tmp_path,
     assert (work / "reports/lead_time/top_false_negatives.csv").exists()
     test = pd.read_pickle(work / "data/test.pkl")
     assert "stop_date" in test and "stop_date" not in card["feature_columns"]
+
+
+def test_pipeline_with_text_score_and_blend(tmp_path, monkeypatch):
+    """The text score is built in load_data, used by an XGBoost entry,
+    blended with an NN, and the packaged blend scores the test set from
+    the artifact alone, as serving does."""
+    ids, X, label, dates = make_data(tmp_path / "dp")
+    add_text_and_stops(tmp_path / "dp", ids, X, label, dates)
+    work = run_pipeline(tmp_path, monkeypatch, {
+        "xgboost_textscore": {
+            "family": "xgboost", "text_score": True, "search": "grid",
+            "space": {"n_estimators": [30], "max_depth": [2]}},
+        "nn": {"text_features": True, "search": "grid",
+               "space": {"hidden_layer_sizes": [[8]], "alpha": [0.01],
+                         "n_seeds": [2]}},
+        "blend": {"family": "blend",
+                  "members": ["xgboost_textscore", "nn"], "search": "grid",
+                  "space": {"weights": [[0.5, 0.5], [0.7, 0.3]]}}})
+
+    assert json.loads((work / "data/text_score_columns.json")
+                      .read_text()) == ["txt_score"]
+    train = pd.read_pickle(work / "data/train.pkl")
+    assert train["txt_score"].between(0, 1).all()
+    by_name = {c["name"]: c for c in
+               json.loads((work / "candidates.json").read_text())}
+    assert by_name["xgboost_textscore"]["text_score"] is True
+    assert by_name["xgboost_textscore"]["text_features"] is False
+    blend = by_name["blend"]
+    assert blend["members"] == ["xgboost_textscore", "nn"]
+    assert blend["text_score"] and blend["text_features"]
+    tuning = pd.read_csv(work / "reports/tuning_results.csv")
+    assert (tuning["family"] == "blend").sum() == 2
+
+    # package the blend as the test stage does and score the test set
+    import joblib
+
+    from model_pipeline import artifact, data
+    from model_pipeline.models import predict
+
+    class Ctx:
+        def __init__(self, folder):
+            self.folder = folder
+
+        def path(self, *parts):
+            return self.folder.joinpath(*parts)
+
+        def read_json(self, rel):
+            return json.loads((self.folder / rel).read_text())
+
+    columns = data.load_columns(Ctx(work), blend)
+    art = tmp_path / "blend_artifact"
+    art.mkdir()
+    model = joblib.load(work / blend["model_file"])
+    joblib.dump(model, art / "model.joblib")
+    joblib.dump(joblib.load(work / "data/text_pca.joblib"),
+                art / "text_pca.joblib")
+    (art / "model_card.json").write_text(json.dumps(
+        {"candidate": blend, "feature_columns": columns}))
+    packaged = artifact.load(art)
+    test = pd.read_pickle(work / "data/test.pkl")
+    np.testing.assert_allclose(packaged.score_frame(test),
+                               predict(model, test[columns].to_numpy(float)))
+    # serving path: txt_* and txt_score from the raw vectors of one trial
+    emb = tmp_path / "dp/data/processed/embeddings"
+    pos = (emb / "ids.txt").read_text().split().index(test["nct_id"].iloc[0])
+    vectors = {f: np.load(emb / f"{f}.npy")[pos].astype(float)
+               for f in ("title", "inclusion")}
+    values = packaged.text_values(vectors)
+    assert values["txt_score"] == pytest.approx(test["txt_score"].iloc[0],
+                                                abs=1e-5)

@@ -169,7 +169,8 @@ def run(ctx):
     shutil.copy(ctx.path(cand["model_file"]), art / "model.joblib")
     shutil.copy(ctx.path("models", "calibrator.joblib"),
                 art / "calibrator.joblib")
-    if cand.get("text_features"):
+    uses_text = cand.get("text_features") or cand.get("text_score")
+    if uses_text:
         shutil.copy(ctx.path("data", "text_pca.joblib"),
                     art / "text_pca.joblib")
     ctx.write_json("artifact/model_card.json", {
@@ -184,8 +185,11 @@ def run(ctx):
             "embedding_model": "dmis-lab/biobert-base-cased-v1.2",
             "reducers": "text_pca.joblib (one PCA per field, fitted on the "
                         "training split)",
+            "text_score": ("text_pca.joblib scorer: logistic regression "
+                           "on the full vectors of all fields -> txt_score"
+                           if cand.get("text_score") else None),
             "fields": ctx.params["data"]["embeddings"]["fields"]}
-            if cand.get("text_features") else None),
+            if uses_text else None),
         "test_bias": result["decision"],
         "val_metrics": ctx.read_json("reports/val_metrics.json")
         [cand["name"]],
