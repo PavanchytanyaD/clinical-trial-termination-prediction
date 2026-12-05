@@ -26,6 +26,15 @@ data:
     fields: [title, brief_summary, detailed_description, inclusion,
              exclusion, outcomes]
     pca_components: 16      # per field
+    # Text score (column txt_score): a logistic regression on the full
+    # vectors of all six fields side by side (4,608 numbers), strongly
+    # regularised (C). Out-of-fold on the training set (folds parts), so
+    # models trained on it see honest scores. Saved with the PCAs in
+    # text_pca.joblib. Entries with text_score: true use it. Remove this
+    # block to turn it off.
+    text_score:
+      C: 0.0001
+      folds: 5
 
 split:
   # Time-based: the most recently registered trials are the test set, the
@@ -66,6 +75,39 @@ models:
       subsample: [0.7, 0.85, 1.0]
       colsample_bytree: [0.5, 0.7, 1.0]
       min_child_weight: [1, 5, 10]
+  # XGBoost on the structured features plus the text score instead of the
+  # 96 PCA columns: trees use one strong text column better than 96 weak
+  # ones. Space centred on a 60-trial Optuna search (validation only).
+  xgboost_textscore:
+    family: xgboost
+    text_score: true
+    search: random
+    n_iter: 24
+    space:
+      n_estimators: [150, 200, 300]
+      max_depth: [4, 5, 6]
+      learning_rate: [0.03, 0.05]
+      subsample: [0.85, 0.95]
+      colsample_bytree: [0.6, 0.75]
+      min_child_weight: [5, 10, 15]
+      gamma: [0, 2]
+  # LightGBM on the structured plus text PCA features: leaf-wise trees with
+  # many small steps. On the PCA text features it beat XGBoost in a
+  # 60-trial Optuna search (validation 0.486 vs 0.469); space centred on
+  # that search.
+  lightgbm_text:
+    family: lightgbm
+    text_features: true
+    search: random
+    n_iter: 16
+    space:
+      n_estimators: [1000, 1500]
+      num_leaves: [32, 48, 64]
+      learning_rate: [0.006, 0.008]
+      subsample: [0.8, 0.9]
+      colsample_bytree: [0.6, 0.7]
+      min_child_samples: [15, 20]
+      reg_lambda: [0.5, 1.0]
   # Neural network on the structured plus text features (classes balanced,
   # early stopping on 10% of the training set, 5 seeds averaged). It
   # overfits fast on this data, so the search favours small layers and a
@@ -79,6 +121,15 @@ models:
       alpha: [0.3, 1.0, 3.0, 10.0]            # L2 penalty
       learning_rate_init: [0.0001, 0.0003, 0.001]
       batch_size: [128, 256]
+  # Average of the stop probabilities of the best xgboost_textscore and nn
+  # models (each on its own features); weights = [xgboost_textscore, nn].
+  # Listed after its members, which it reuses without retraining.
+  blend:
+    family: blend
+    members: [xgboost_textscore, nn]
+    search: grid
+    space:
+      weights: [[0.5, 0.5], [0.6, 0.4], [0.7, 0.3]]
 
 evaluation:
   threshold: 0.5            # score at or above this counts as "will stop"
@@ -126,8 +177,8 @@ registry:
   artifacts_prefix: model-pipeline/models
   # Our own prediction container (serving/Dockerfile, built by
   # cloudbuild.yaml): it loads the artifact with the training versions of
-  # scikit-learn, XGBoost and torch and returns probabilities and labels
-  # with the per-group thresholds. CI sets CTT_SERVING_IMAGE to the image of
+  # scikit-learn, XGBoost, LightGBM and torch and returns probabilities and
+  # labels with the per-group thresholds. CI sets CTT_SERVING_IMAGE to the image of
   # the same commit; this is the fallback.
   serving_container_image_uri: us-central1-docker.pkg.dev/ctt-mlops-project/ctt-images/model-serving:latest
   predict_route: /predict

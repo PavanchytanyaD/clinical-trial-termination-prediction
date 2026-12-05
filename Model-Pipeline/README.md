@@ -58,7 +58,7 @@ load_data → train → validate → bias → select → calibrate → test → 
 | Stage | What it does | Outputs |
 |---|---|---|
 | `load_data` | Reads a data version's `dvc.lock` and downloads its features, slices, trial weights, BioBERT embeddings and studies table from the DVC remote. Splits by registration date (60% train, 20% validation, 20% test). Reduces each text field's 768-number embedding to 16 PCA components fitted on train. | `data/` |
-| `train` | Hyperparameter search for logistic regression, XGBoost, XGBoost + text and a neural network + text, every trial logged to MLflow. Keeps the best of each, plus a version trained with the data pipeline's trial weights. | `models/`, `reports/tuning_results.csv` |
+| `train` | Hyperparameter search for logistic regression, XGBoost, XGBoost + text, XGBoost + text score, LightGBM + text and a neural network + text, then a blend of the best XGBoost + text score and NN; every trial logged to MLflow. Keeps the best of each, plus a version trained with the data pipeline's trial weights. | `models/`, `reports/tuning_results.csv` |
 | `validate` | Every candidate on the validation set: PR-AUC, ROC-AUC, Brier, precision, recall, F1, precision in the top 10%. | `reports/val_metrics.json`, charts |
 | `bias` | Fairlearn metrics per group on 7 slices; gap = overall minus worst group, with a bootstrap interval. Adds per-group threshold candidates. | `reports/bias/` |
 | `select` | Keeps candidates that pass the performance and bias gates; ranks them by PR-AUC − 0.5 × largest gating-slice gap. Stops the run if none passes. | `reports/selection.md` |
@@ -100,7 +100,7 @@ Model-Pipeline/
 ├── vertex/                      Vertex AI Pipeline: pipeline.py, submit.py, compiled JSON
 ├── serving/                     prediction server (app.py: /predict, /health) and its Dockerfile
 ├── infra/mlflow/                shared MLflow server: Cloud Run + Cloud SQL + GCS (deploy_mlflow.sh)
-├── tests/                       73 tests
+├── tests/                       78 tests
 ├── docs/                        SETUP.md, experiment_tracking.md, screenshots/, figures/ (result charts)
 ├── Dockerfile  cloudbuild.yaml  pipeline image; Cloud Build for both images
 ├── params.yaml                  all settings: data version, splits, search spaces, slices, gates, registry
@@ -131,17 +131,26 @@ validation checks passed; BioBERT embeddings of six text fields.
 > 0.188 (validation) and 0.185 (test). 0.5 is ROC-AUC's baseline. A PR-AUC
 > of 0.47 is about 2.5 times random. Baselines are shown in brackets below.
 
-### Candidates on the validation set (Google Cloud run)
+### Candidates on the validation set (local run, 2026-12-05)
 
 | Model | Features | PR-AUC (random 0.188) | ROC-AUC (random 0.5) | Precision in top 10% (random 0.188) |
 |---|---|---|---|---|
 | Logistic regression | structured | 0.455 | 0.747 | 0.52 |
-| XGBoost | structured | 0.470 | 0.756 | 0.56 |
-| XGBoost + text | structured + BioBERT | 0.475 | 0.762 | 0.55 |
-| Neural network + text | structured + BioBERT | **0.480** | **0.768** | 0.54 |
+| XGBoost | structured | 0.472 | 0.758 | 0.55 |
+| XGBoost + text | structured + 96 BioBERT PCA | 0.475 | 0.764 | 0.53 |
+| XGBoost + text score | structured + 1 text score | 0.489 | 0.771 | 0.57 |
+| **LightGBM + text** | structured + 96 BioBERT PCA | 0.486 | 0.768 | 0.56 |
+| Neural network + text | structured + 96 BioBERT PCA | 0.480 | 0.766 | 0.54 |
+| Blend (0.7 XGBoost + text score, 0.3 NN) | both | **0.495** | **0.775** | 0.57 |
 
-Each also has a reweighted and two per-group threshold versions: 16
-candidates.
+**Text score**: a logistic regression on the full BioBERT vectors (6 fields
+x 768 numbers) gives one number per trial, out-of-fold on the training set
+(validation PR-AUC 0.387 on its own). Trees use this one strong column
+better than 96 PCA columns. See [MODEL_DEVELOPMENT.md](MODEL_DEVELOPMENT.md).
+
+Each also has a reweighted and two per-group threshold versions: 28
+candidates. The first four rows and the NN are the same as in the Google
+Cloud run of 2026-11-15 (identical numbers).
 
 <table>
 <tr>
@@ -152,7 +161,7 @@ candidates.
 
 ### How the final model was selected
 
-1. **Validation gate**: PR-AUC ≥ 0.30 and ROC-AUC ≥ 0.60. All 16 pass.
+1. **Validation gate**: PR-AUC ≥ 0.30 and ROC-AUC ≥ 0.60. All 28 pass.
 2. **Bias gate**: blocked if a gating slice (region, phase, sponsor class)
    is clearly more than 0.25 below overall. None is blocked; all have a
    region alert.
@@ -161,21 +170,27 @@ candidates.
 4. **Test set**: the top candidate must pass the same gates on the
    untouched test set, otherwise the next one is tried.
 
-![Model selection: 16 candidates ranked by selection score](docs/figures/selection_ranking.png)
+![Model selection: 28 candidates ranked by selection score](docs/figures/selection_ranking.png)
 
-The neural network is the most accurate (PR-AUC 0.480) but serves non-US
-trials worse (gap 0.190 vs 0.166), so **XGBoost + text** ranks first (score
-0.392 vs 0.385). Their PR-AUC differs by only 0.005; the fairness gap
-decides. On the test set it passed on the first try (PR-AUC 0.467, gap
-0.174), so it is the final model. Full table: `reports/selection.md` of each
-run.
+The blend is the most accurate (PR-AUC 0.495) but serves non-US trials
+worse (gap 0.189), so **LightGBM + text, reweighted** ranks first (PR-AUC
+0.486, gap 0.165, score 0.403 vs 0.400). The previous model, XGBoost + text,
+now ranks 7th (score 0.392). On the test set the selected model passed on
+the first try, so it is the final model. Full table:
+`reports/selection.md` of each run.
 
 ### The selected model on the test set
 
-| | PR-AUC (random 0.185) | ROC-AUC (random 0.5) | Recall | Precision (random 0.185) | Precision in top 10% | Brier raw → calibrated |
+| Model | PR-AUC (random 0.185) | ROC-AUC (random 0.5) | Recall | Precision (random 0.185) | Precision in top 10% | Brier raw → calibrated |
 |---|---|---|---|---|---|---|
-| Local | 0.470 | 0.785 | 0.77 | 0.33 | 0.55 | 0.204 → 0.126 |
-| Google Cloud | 0.467 | 0.784 | 0.75 | 0.33 | 0.56 | 0.204 → 0.126 |
+| Before: XGBoost + text (local) | 0.470 | 0.785 | 0.77 | 0.33 | 0.55 | 0.204 → 0.126 |
+| Before: XGBoost + text (Google Cloud) | 0.467 | 0.784 | 0.75 | 0.33 | 0.56 | 0.204 → 0.126 |
+| **Now: LightGBM + text, reweighted (local)** | **0.481** | **0.787** | 0.58 | 0.42 | 0.55 | 0.152 → 0.124 |
+
+Recall and precision are at the fixed 0.5 threshold on the raw score.
+LightGBM's raw scores sit lower (mean 0.29 on validation vs 0.41), so at
+0.5 it flags fewer trials (25% vs 43%): fewer stopped trials caught, more
+of the flagged ones right. The ranking (PR-AUC, ROC-AUC) is what improved.
 
 <table>
 <tr>
@@ -185,24 +200,28 @@ run.
 </tr>
 </table>
 
-- Catches about 3 in 4 stopped trials (469 of 622 in the cloud run, matrix above), a median of
-  **35 months** before they stop (89% more than a year ahead).
-- Top features (SHAP): start year, FDA-regulated drug, title and summary
-  text, healthy volunteers. The six text fields together outweigh all
+- Catches 359 of 622 stopped trials at threshold 0.5, a median of
+  **37 months** before they stop (92% more than a year ahead).
+- Top features (SHAP): start year, FDA-regulated drug, brief summary and
+  title text, healthy volunteers. The six text fields together outweigh all
   structured features.
-- Local and cloud differ in the last digits (XGBoost multithreading on
-  different CPUs); ranking and selected model are the same.
+- Local and cloud differ in the last digits (multithreading on different
+  CPUs); ranking and selected model are the same.
 
 ### Bias of the selected model (test set)
 
 | Slice | Role | Worst group | Gap | Status |
 |---|---|---|---|---|
-| Region | gating | non-US only | 0.17 (PR-AUC) | ⚠️ alert, below the 0.25 block level |
-| Phase | gating | — | ≤ 0.08 | ✅ ok |
-| Sponsor class | gating | — | ≈ 0.04 | ✅ ok |
-| Therapeutic area | report | nutritional and metabolic diseases | 0.29 (recall) | ⚠️ alert |
-| Start era | report | started 2010 to 2017 | 0.66 (recall) | ⚠️ alert: 2019 registrations of old trials, a data effect |
-| Gender, age group | report | — | small | ✅ ok |
+| Region | gating | non-US only | 0.19 (recall), 0.17 (PR-AUC) | ⚠️ alert, below the 0.25 block level |
+| Phase | gating | none | ≤ 0.00 | ✅ ok |
+| Sponsor class | gating | none | ≈ 0.02 | ✅ ok |
+| Therapeutic area | report | nutritional and metabolic diseases | 0.31 (recall) | ⚠️ alert |
+| Start era | report | none | too few qualified groups in the test set | not checked |
+| Gender, age group | report | none | ≤ 0.16 | ✅ ok |
+
+Before (XGBoost + text, test): region gap 0.15 (recall), 0.17 (PR-AUC). The
+recall gap grew by 0.04, partly because the new model flags fewer trials
+overall; the PR-AUC gap is about the same.
 
 ---
 
@@ -223,13 +242,13 @@ python -m model_pipeline.run --stage all --source lock --snapshot 20261115 --ski
 MLFLOW_ALLOW_FILE_STORE=true mlflow ui --backend-store-uri runs/local/mlruns   # http://127.0.0.1:5000
 ```
 
-About 3 minutes; reports in `runs/local/`, MLflow runs in
-`runs/local/mlruns/`. The registry stage needs Google Cloud, so it is skipped.
+About 6 minutes (the LightGBM and text score candidates added about 3);
+reports in `runs/local/`, MLflow runs in `runs/local/mlruns/`. The registry stage needs Google Cloud, so it is skipped.
 
 <table>
 <tr>
 <td width="50%" valign="top"><b>1. MLflow runs</b>: the pipeline run with one child run per tuning trial<br><img src="docs/screenshots/local/local_01_mlflow_runs_and_trials.png" alt="Local MLflow runs and trials"></td>
-<td width="50%" valign="top"><b>2. Run overview</b>: selected model <code>xgboost_text</code><br><img src="docs/screenshots/local/local_02_mlflow_run_overview.png" alt="Local MLflow run overview"></td>
+<td width="50%" valign="top"><b>2. Run overview</b>: selected model <code>xgboost_text</code> (run of 2026-11-15, before LightGBM and the text score)<br><img src="docs/screenshots/local/local_02_mlflow_run_overview.png" alt="Local MLflow run overview"></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><b>3. Candidates compared</b> (validation)<br><img src="docs/screenshots/local/local_03_mlflow_model_comparison.png" alt="Model comparison chart"></td>
@@ -264,6 +283,9 @@ python Model-Pipeline/vertex/submit.py --snapshot 20261115 \
 ```
 
 #### What we ran (2026-11-15)
+
+These cloud runs used the earlier candidate set (no LightGBM, text score
+or blend); the new candidates have only run locally so far.
 
 | Run | Started by | How it ran | Result |
 |---|---|---|---|
@@ -329,17 +351,18 @@ Settings: `params.yaml` (`bias`, `gate`). Code: `bias.py`, `gaps.py`.
 ### Mitigation and trade-offs
 
 Two mitigations are trained for every model and compared as candidates
-(cloud run, XGBoost + text, validation):
+(local run, LightGBM + text, validation):
 
 | Mitigation | How | Effect |
 |---|---|---|
-| Reweighting | data pipeline's trial weights (small groups up) | gap 0.166 → 0.173, PR-AUC 0.475 → 0.462 (random 0.188) |
-| Per-group thresholds (region) | one threshold per region so each catches the same share of stopped trials; cross-fitted on validation | gap 0.166 → **0.136**, PR-AUC 0.475 → 0.445 |
-| Per-group thresholds (region, then phase) | the same, then per phase | gap 0.166 → 0.174, PR-AUC 0.475 → 0.427 |
+| Reweighting | data pipeline's trial weights (small groups up) | gap 0.170 → 0.165, PR-AUC 0.486 → 0.486 (random 0.188) |
+| Per-group thresholds (region) | one threshold per region so each catches the same share of stopped trials; cross-fitted on validation | gap 0.170 → 0.133, PR-AUC 0.486 → 0.447 |
+| Per-group thresholds (region, then phase) | the same, then per phase | gap 0.170 → **0.126**, PR-AUC 0.486 → 0.431 |
 
 Thresholds close recall gaps but cost precision and PR-AUC. The selection
-score weighs both; here the accuracy lost outweighed the gap closed, so the
-unmitigated model was kept. Full before/after tables:
+score weighs both; here reweighting closed a little of the gap at no cost,
+so the reweighted model was kept; the thresholds cost more PR-AUC than they
+closed. Full before/after tables:
 `reports/bias/bias_report.md`.
 
 ---
@@ -355,7 +378,13 @@ trial scored by validation PR-AUC and logged to MLflow. Spaces in
 | Logistic regression | grid | 4 | `C` 0.01, 0.1, 1, 10 |
 | XGBoost | random | 12 | `n_estimators` 200/400/800, `max_depth` 3/4/6/8, `learning_rate` 0.03/0.05/0.1, `subsample` 0.7/0.85/1, `colsample_bytree` 0.5/0.7/1, `min_child_weight` 1/5/10 |
 | XGBoost + text | random | 12 | same as XGBoost |
+| XGBoost + text score | random | 24 | `n_estimators` 150/200/300, `max_depth` 4/5/6, `learning_rate` 0.03/0.05, `subsample` 0.85/0.95, `colsample_bytree` 0.6/0.75, `min_child_weight` 5/10/15, `gamma` 0/2 |
+| LightGBM + text | random | 16 | `n_estimators` 1000/1500, `num_leaves` 32/48/64, `learning_rate` 0.006/0.008, `subsample` 0.8/0.9, `colsample_bytree` 0.6/0.7, `min_child_samples` 15/20, `reg_lambda` 0.5/1 |
 | Neural network + text | random | 16 | `hidden_layer_sizes` (32), (64), (128), (256), (128, 64); `alpha` 0.3/1/3/10; `learning_rate_init` 0.0001/0.0003/0.001; `batch_size` 128/256 |
+| Blend | grid | 3 | `weights` (XGBoost + text score, NN) 0.5/0.5, 0.6/0.4, 0.7/0.3 |
+
+The XGBoost + text score and LightGBM spaces are centred on 60-trial Optuna
+searches run on the validation set (MODEL_DEVELOPMENT.md, section 4).
 
 All trials: `reports/tuning_results.csv`. Model choices:
 [`MODEL_DEVELOPMENT.md`](MODEL_DEVELOPMENT.md).
@@ -438,10 +467,12 @@ promotion, no promotion, manual rollback.
 
 - **Settings**: all in `params.yaml`.
 - **Tests**: `cd Model-Pipeline && pip install -r requirements-dev.txt && pytest -q tests`
-  (73 tests: every stage, bias gate, fallback, calibration, serving,
+  (78 tests: every stage, bias gate, fallback, calibration, serving,
   registry, MLflow sign-in).
 - **Adding a model**: add a build function returning an object with
   `fit(X, y, sample_weight)` and `predict_proba(X)` to `FAMILIES` in
   `models.py`, and its search space under `models` in `params.yaml`. It is
   then tuned, validated, bias-checked and compared like the others
-  (`text_features: true` adds the BioBERT text).
+  (`text_features: true` adds the 96 BioBERT PCA columns, `text_score: true`
+  the text score). `family: blend` with `members: [a, b]` averages the best
+  models of two earlier entries, with `weights` as its search space.
