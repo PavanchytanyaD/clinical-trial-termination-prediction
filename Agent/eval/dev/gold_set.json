@@ -1,0 +1,70 @@
+[
+ {
+  "nct_id": "NCT04192019",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Prioritization of other projects",
+  "gold_themes": [
+   "sponsor_decision"
+  ]
+ },
+ {
+  "nct_id": "NCT04195958",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Due to low enrollment, this study was terminated early.",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04176913",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Both the sponsors and collaborator are considering terminating the study",
+  "gold_themes": [
+   "sponsor_decision"
+  ]
+ },
+ {
+  "nct_id": "NCT04149821",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Terminated due to low accrual",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04197102",
+  "kind": "stopped",
+  "overall_status": "SUSPENDED",
+  "why_stopped": "Suspended (The UT IRB determined that CBD oil is being used as a drug as defined by the FDA. Therefore, an IND must be obtained for the use of CBD oil in this research study in accordance with FDA regulations, 21 CFR 312.)",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04175054",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Study no longer feasible.",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04205097",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04142983",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ }
+]

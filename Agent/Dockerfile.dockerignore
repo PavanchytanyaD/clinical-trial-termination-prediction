@@ -1,0 +1,7 @@
+# Used by `docker build -f Agent/Dockerfile .` (BuildKit): send only what the
+# image needs.
+*
+!Agent/requirements.txt
+!Agent/agent/
+!Model-Pipeline/model_pipeline/
+**/__pycache__

@@ -1,0 +1,48 @@
+{
+  "data_version": "20261115",
+  "writer_model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "prompt_version": "writer-v3+review-v1",
+  "n_trials": 8,
+  "n_errors": 0,
+  "n_stopped": 6,
+  "n_completed": 2,
+  "n_declined": 1,
+  "decline_rate": 0.125,
+  "citation_validity": 1.0,
+  "citation_validity_first_attempt": 1.0,
+  "reports_all_citations_valid_first_attempt": 1.0,
+  "n_citations": 61,
+  "grounding": 1.0,
+  "grounding_claim_level": 1.0,
+  "n_graded": 7,
+  "reason_match": 0.8,
+  "reason_match_top1": 0.4,
+  "reason_match_counting_declines_as_misses": 0.6667,
+  "n_matched_graded": 5,
+  "theme_match_top3_code": 0.8,
+  "theme_match_top1_code": 0.4,
+  "baseline_common_themes": [
+    "Enrollment or recruitment",
+    "COVID-19 disruption",
+    "Investigator, site or regulatory issues"
+  ],
+  "baseline_theme_match_top3": 0.6,
+  "baseline_theme_match_top1": 0.4,
+  "gold_theme_counts": {
+    "Sponsor or business decision": 2,
+    "Enrollment or recruitment": 2,
+    "Investigator, site or regulatory issues": 2
+  },
+  "mean_seconds_per_trial": 48.3,
+  "targets": {
+    "citation_validity": 0.98,
+    "grounding": 0.9,
+    "reason_match": 0.7
+  },
+  "meets_targets": {
+    "citation_validity": true,
+    "grounding": true,
+    "reason_match": true
+  }
+}
