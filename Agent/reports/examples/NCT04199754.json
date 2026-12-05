@@ -1,0 +1,529 @@
+{
+  "nct_id": "NCT04199754",
+  "title": "IV Contrast-Enhanced Cone Beam Computed Tomography (CBCT) in Radiotherapy",
+  "phase": "EARLY_PHASE1",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Columbia University",
+  "conditions": "Pelvic Cancer; Abdominal Cancer",
+  "registered": "2019-12-05",
+  "planned_start": "2020-10-01",
+  "generated_at": "2026-12-05T18:23:38+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.8762,
+    "threshold": 0.5,
+    "flagged": true,
+    "probability": 0.6441,
+    "band": "high",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.596
+        },
+        {
+          "element": "description wording",
+          "contribution": 0.315
+        },
+        {
+          "element": "FDA-regulated drug",
+          "contribution": 0.242
+        },
+        {
+          "element": "FDA-regulated device",
+          "contribution": 0.16
+        },
+        {
+          "element": "outcome wording",
+          "contribution": 0.14
+        }
+      ],
+      "down": []
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.37,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 19,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.442,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.536,
+      "share_all_stopped": 0.3269,
+      "n_trials": 16,
+      "examples": [
+        "NCT04105634",
+        "NCT04023240",
+        "NCT04149353",
+        "NCT04069910"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.422,
+      "share_all_stopped": 0.1887,
+      "n_trials": 13,
+      "examples": [
+        "NCT04614389",
+        "NCT03812289",
+        "NCT04098887",
+        "NCT04063410"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.145,
+      "share_all_stopped": 0.1192,
+      "n_trials": 5,
+      "examples": [
+        "NCT04016818",
+        "NCT04044872",
+        "NCT03812562",
+        "NCT03874325"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.039,
+      "share_all_stopped": 0.2154,
+      "n_trials": 1,
+      "examples": [
+        "NCT03910439"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.036,
+      "share_all_stopped": 0.1665,
+      "n_trials": 1,
+      "examples": [
+        "NCT04040400"
+      ]
+    },
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.035,
+      "share_all_stopped": 0.1305,
+      "n_trials": 1,
+      "examples": [
+        "NCT03844750"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model rates this single-arm, early phase 1 academic imaging pilot as high risk, with a stop probability of 0.6441 against an average stop rate of 0.184. Among the 100 most similar trials, the stop rate was 0.37. The most common stop reasons among similar stopped trials were enrollment (share 0.536), investigator, site or regulatory issues (0.422) and funding (0.145).",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment is the most common stop reason among similar stopped trials, with a share of 0.536. Several similar academic imaging trials stopped because they enrolled few or no patients.",
+      "citations": [
+        {
+          "nct_id": "NCT04105634",
+          "quote": "Low accrual"
+        },
+        {
+          "nct_id": "NCT04149353",
+          "quote": "Low recruitment"
+        },
+        {
+          "nct_id": "NCT04023240",
+          "quote": "no patients enrolled into study"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues have a share of 0.422 among similar stopped trials. Some similar academic trials were stopped by PI or team decision, or because continuing was judged not feasible.",
+      "citations": [
+        {
+          "nct_id": "NCT03812289",
+          "quote": "PI decision"
+        },
+        {
+          "nct_id": "NCT04614389",
+          "quote": "this study would not be feasible to continue"
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    },
+    {
+      "theme": "funding",
+      "explanation": "Funding has a share of 0.145 among similar stopped trials. Two similar early phase 1 academic imaging trials stopped over funding. This trial lists no collaborators.",
+      "citations": [
+        {
+          "nct_id": "NCT04016818",
+          "quote": "Awaiting more funding to build a more stable technology."
+        },
+        {
+          "nct_id": "NCT04044872",
+          "quote": "investigator decision to no longer pursue grant funding to support the study"
+        }
+      ],
+      "label": "Funding"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "More inclusion criteria than similar completed trials",
+      "explanation": "This trial has 10 inclusion criteria. The median is 11 for similar stopped trials and 7 for similar completed trials, so its count is closer to the stopped trials.",
+      "nct_ids": [
+        "NCT04105634",
+        "NCT04149353",
+        "NCT03812289",
+        "NCT04044872"
+      ]
+    },
+    {
+      "factor": "More exclusion criteria than similar completed trials",
+      "explanation": "This trial has 8 exclusion criteria. The median is 9 for similar stopped trials and 7 for similar completed trials.",
+      "nct_ids": [
+        "NCT04149353",
+        "NCT04069910",
+        "NCT04044872"
+      ]
+    },
+    {
+      "factor": "Two conditions",
+      "explanation": "This trial covers 2 conditions (pelvic and abdominal cancer). The median is 2 for similar stopped trials and 1 for similar completed trials.",
+      "nct_ids": [
+        "NCT04069910",
+        "NCT04044872"
+      ]
+    },
+    {
+      "factor": "FDA-regulated drug",
+      "explanation": "The model lists FDA-regulated drug as a driver that raises risk, and this trial is flagged as one.",
+      "nct_ids": [
+        "NCT04105634",
+        "NCT04023240",
+        "NCT04016818",
+        "NCT04044872"
+      ]
+    },
+    {
+      "factor": "Planned start year",
+      "explanation": "The model lists planned start year as a driver that raises risk. The context notes say this reflects timing near the COVID-19 pandemic, not a design choice. COVID-19 has a share of only 0.039 among similar stopped trials.",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Run a recruitment feasibility check before starting. Estimate how many radiotherapy patients with abdominal or pelvic tumors would meet all 10 inclusion and 8 exclusion criteria.",
+    "Review the eligibility criteria and remove any that are not needed. Similar completed trials had a median of 7 inclusion and 7 exclusion criteria.",
+    "Consider adding collaborators to support enrollment and continuity. This trial currently lists 0 collaborators.",
+    "Secure funding for the full study before activation, because some similar early phase 1 imaging trials stopped over funding."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT04105634",
+      "brief_title": "Molecular Imaging of the Underlying Mechanism of Cardiotoxicity in Patients With Light Chain Amyloidosis Using PET/CT",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Low accrual",
+      "themes": "enrollment",
+      "phase": "EARLY_PHASE1",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "congenital, hereditary, and neonatal diseases and abnormalities|nervous system diseases|nutritional and metabolic diseases",
+      "lead_sponsor": "University of Pennsylvania",
+      "registered": "2019-09-18",
+      "n_arms": 2,
+      "n_inclusion": 11,
+      "n_exclusion": 4,
+      "criteria_words": 307,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 3,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.442
+    },
+    {
+      "nct_id": "NCT04149353",
+      "brief_title": "PET/MR in Surgical Planning for Breast CA Treated With Neoadj Chemo",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Low recruitment",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "UNC Lineberger Comprehensive Cancer Center",
+      "registered": "2019-03-14",
+      "n_arms": 1,
+      "n_inclusion": 10,
+      "n_exclusion": 9,
+      "criteria_words": 287,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.342
+    },
+    {
+      "nct_id": "NCT04023240",
+      "brief_title": "68-Ga-FAPI PET Imaging in Malignancy",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "no patients enrolled into study",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms",
+      "lead_sponsor": "Stanford University",
+      "registered": "2019-07-15",
+      "n_arms": 1,
+      "n_inclusion": 4,
+      "n_exclusion": 1,
+      "criteria_words": 42,
+      "min_age_years": 19.0,
+      "max_age_years": 99.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.358
+    },
+    {
+      "nct_id": "NCT03812289",
+      "brief_title": "Stereotactic Body Radiation Therapy in Treating Patients With Liver Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "PI decision",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|neoplasms",
+      "lead_sponsor": "OHSU Knight Cancer Institute",
+      "registered": "2019-01-18",
+      "n_arms": 1,
+      "n_inclusion": 11,
+      "n_exclusion": 12,
+      "criteria_words": 462,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 7,
+      "n_collaborators": 2,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.347
+    },
+    {
+      "nct_id": "NCT04614389",
+      "brief_title": "Utility of Contrast-Enhanced Sonography and Shear Wave Elastography",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The research team (PI and Sponsor) have agreed that this study would not be feasible to continue.",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "endocrine system diseases|neoplasms",
+      "lead_sponsor": "University of Southern California",
+      "registered": "2019-09-25",
+      "n_arms": 1,
+      "n_inclusion": 3,
+      "n_exclusion": 2,
+      "criteria_words": 84,
+      "min_age_years": 18.0,
+      "max_age_years": 70.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.348
+    },
+    {
+      "nct_id": "NCT04016818",
+      "brief_title": "Pilot Breast-Dedicated PET Camera With 1 Millimeter Spatial Resolution",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Awaiting more funding to build a more stable technology.",
+      "themes": "funding",
+      "phase": "EARLY_PHASE1",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "Stanford University",
+      "registered": "2019-07-02",
+      "n_arms": 1,
+      "n_inclusion": 3,
+      "n_exclusion": 3,
+      "criteria_words": 68,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.289
+    },
+    {
+      "nct_id": "NCT04044872",
+      "brief_title": "Hyperpolarized Carbon 13-Based Metabolic Imaging to Detect Radiation-Induced Cardiotoxicity",
+      "overall_status": "TERMINATED",
+      "why_stopped": "It has been terminated due to investigator decision to no longer pursue grant funding to support the study.",
+      "themes": "funding|operations",
+      "phase": "EARLY_PHASE1",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|chemically-induced disorders|neoplasms|pathological conditions, signs and symptoms|skin and connective tissue diseases|wounds and injuries",
+      "lead_sponsor": "University of Texas Southwestern Medical Center",
+      "registered": "2019-07-10",
+      "n_arms": 1,
+      "n_inclusion": 13,
+      "n_exclusion": 9,
+      "criteria_words": 386,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 0,
+      "n_conditions": 2,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.256
+    },
+    {
+      "nct_id": "NCT04069910",
+      "brief_title": "Stereotactic Radiation Therapy Before Surgery for the Treatment of Resectable Brain Metastases",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "no enrollment",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|nervous system diseases",
+      "lead_sponsor": "Jonsson Comprehensive Cancer Center",
+      "registered": "2019-08-21",
+      "n_arms": 2,
+      "n_inclusion": 9,
+      "n_exclusion": 9,
+      "criteria_words": 273,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 9,
+      "n_collaborators": 0,
+      "n_conditions": 2,
+      "n_interventions": 4,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.339
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 8,
+    "n_valid": 8,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1",
+  "actual_outcome": {
+    "overall_status": "TERMINATED",
+    "why_stopped": "Slow accrual rate due to national contrast shortage"
+  }
+}
