@@ -53,6 +53,9 @@ case "${1:-}" in
       printf '%s' "${code}" | gc secrets create agent-passcode --data-file=-
       echo "access code for writing new reports: ${code}"
     fi
+    # reports written in the cloud are kept in gs://BUCKET/agent/reports/
+    gc storage buckets add-iam-policy-binding "gs://${BUCKET}" \
+      --member "serviceAccount:${SA}" --role roles/storage.objectUser >/dev/null
     for s in agent-passcode claude-oauth-token; do
       if gc secrets describe "${s}" >/dev/null 2>&1; then
         gc secrets add-iam-policy-binding "${s}" --member "serviceAccount:${SA}" \
@@ -67,7 +70,10 @@ case "${1:-}" in
       --service-account "${SA}" --allow-unauthenticated \
       --cpu 2 --memory 4Gi --timeout 900 --concurrency 8 \
       --min-instances 0 --max-instances 2 --cpu-boost \
-      --set-env-vars "AGENT_REPORTS_DIR=/tmp/reports,AGENT_MAX_RUNS=2" \
+      --execution-environment gen2 \
+      --add-volume "name=reports,type=cloud-storage,bucket=${BUCKET},mount-options=only-dir=agent/reports" \
+      --add-volume-mount "volume=reports,mount-path=/reports" \
+      --set-env-vars "AGENT_REPORTS_DIR=/reports,AGENT_MAX_RUNS=2" \
       --set-secrets "CLAUDE_CODE_OAUTH_TOKEN=claude-oauth-token:latest,AGENT_PASSCODE=agent-passcode:latest"
     ;;
   url)
