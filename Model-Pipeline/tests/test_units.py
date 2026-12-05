@@ -87,6 +87,74 @@ def test_nn_fits_and_scores():
     assert s.shape == (3000,) and s[y == 1].mean() > s[y == 0].mean() + .3
 
 
+def test_lightgbm_fits_scores_and_explains():
+    import pandas as pd
+
+    from model_pipeline.sensitivity import shap_importance
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(2000, 4))
+    y = (X[:, 0] + rng.normal(scale=0.5, size=2000) > 1).astype(int)
+    hp = {"n_estimators": 50, "num_leaves": 8, "learning_rate": 0.1}
+    model = models.fit(models.build_lightgbm(hp, y, 0), X, y)
+    s = models.predict(model, X)
+    assert s.shape == (2000,) and s[y == 1].mean() > s[y == 0].mean() + .3
+    imp = shap_importance(model, "lightgbm", X[:100], list("abcd"), 0)
+    assert isinstance(imp, pd.Series) and imp.index[0] == "a"
+
+
+def test_blend_averages_members_on_their_own_columns(tmp_path):
+    import joblib
+
+    from tests.helpers import Constant
+    a, b = Constant(0.2), Constant(0.8)
+    X = np.zeros((5, 4))
+    blend = models.build_blend([a, b], [[0, 1], [2, 3]],
+                               {"weights": [3, 1]})
+    np.testing.assert_allclose(models.predict(blend, X), 0.35)
+    assert models.fit(blend, X, np.zeros(5)) is blend
+    # members see only their columns
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 3))
+    y = (X[:, 0] > 0).astype(int)
+    first = models.fit(models.build_logreg({}, y, 0), X[:, [0]], y)
+    second = models.fit(models.build_logreg({}, y, 0), X[:, [1, 2]], y)
+    blend = models.build_blend([first, second], [[0], [1, 2]], {})
+    expected = (models.predict(first, X[:, [0]])
+                + models.predict(second, X[:, [1, 2]])) / 2
+    np.testing.assert_allclose(models.predict(blend, X), expected)
+    # pickles with joblib, as the packaged model does
+    joblib.dump(blend, tmp_path / "blend.joblib")
+    again = joblib.load(tmp_path / "blend.joblib")
+    np.testing.assert_allclose(models.predict(again, X), expected)
+    with pytest.raises(ValueError):
+        models.build_blend([first, second], [[0], [1]], {"weights": [1]})
+
+
+def test_text_score_is_out_of_fold_on_train():
+    import pandas as pd
+
+    rng = np.random.default_rng(0)
+    n = 600
+    ids = [f"NCT{i:08d}" for i in range(n)]
+    y = (rng.random(n) < 0.3).astype(int)
+    arrays = {"title": rng.normal(size=(n, 16)).astype(np.float32),
+              "outcomes": rng.normal(size=(n, 16)).astype(np.float32)}
+    arrays["title"][:, 0] += 2 * y
+    frame = pd.DataFrame({"nct_id": ids, "label": y})
+    parts = {"train": frame.iloc[:400], "val": frame.iloc[400:]}
+    scorer = data.text_score(parts, (ids, arrays), ["title", "outcomes"],
+                             {"C": 0.1, "folds": 4}, 0)
+    full = np.hstack([arrays["title"], arrays["outcomes"]])
+    # validation: the scorer fitted on all of train
+    np.testing.assert_allclose(parts["val"]["txt_score"],
+                               scorer.predict_proba(full[400:])[:, 1])
+    # train: out-of-fold, so not the fitted scorer's own (optimistic) score
+    in_sample = scorer.predict_proba(full[:400])[:, 1]
+    assert not np.allclose(parts["train"]["txt_score"], in_sample)
+    assert parts["val"]["txt_score"][y[400:] == 1].mean() > \
+        parts["val"]["txt_score"][y[400:] == 0].mean()
+
+
 def test_calibrator_moves_scores_to_the_stop_rate():
     from model_pipeline import calibrate
     rng = np.random.default_rng(0)

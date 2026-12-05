@@ -6,8 +6,10 @@ folder, and the same files in the bucket for every registry version):
                        per-group thresholds if it is a group_thresholds
                        model), calibration, metrics and the data version
     calibrator.joblib  raw score -> probability of stopping (optional)
-    text_pca.joblib    BioBERT vectors -> the model's txt_* features, for a
-                       model with text features (optional)
+    text_pca.joblib    BioBERT vectors -> the model's txt_* features (PCA
+                       per field, and the text-only scorer behind
+                       txt_score), for a model with text features
+                       (optional)
 
 Used by the serving container and by the register stage (to score the
 current champion on the new test set). Loading is generic: joblib/pickle
@@ -101,7 +103,7 @@ class PackagedModel:
         vector, as in training."""
         if self.text is None:
             raise ValueError("this model has no text features")
-        out = {}
+        out, vectors = {}, []
         for field in self.text["fields"]:
             pca = self.text["reducers"][field]
             vec = embeddings.get(field)
@@ -110,10 +112,17 @@ class PackagedModel:
             if vec.shape != (pca.n_features_in_,):
                 raise ValueError(f"{field}: {vec.size} numbers, expected "
                                  f"{pca.n_features_in_}")
+            vectors.append(vec)
             comps = pca.transform(vec.reshape(1, -1))[0]
             prefix = f"txt_{field}_"
             names = [c for c in self.text["columns"] if c.startswith(prefix)]
             out.update(zip(names, comps))
+        # text score: the text-only model on all fields side by side
+        scorer = self.text.get("scorer")
+        if scorer is not None:
+            row = np.concatenate(vectors).astype(np.float32).reshape(1, -1)
+            out[self.text["score_column"]] = float(
+                scorer.predict_proba(row)[0, 1])
         return out
 
     def missing_columns(self, available):
