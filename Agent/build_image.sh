@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Build the agent image from a small staged context: only the files the
+# image needs (Agent/agent, Agent/requirements.txt and the model pipeline's
+# package loader), so the local data cache and virtual environments are
+# never sent to Docker. Works with or without BuildKit.
+#   Agent/build_image.sh [tag]        (default tag: ctt-agent)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+TAG="${1:-ctt-agent}"
+CTX="$(mktemp -d)"
+trap 'rm -rf "$CTX"' EXIT
+mkdir -p "$CTX/Agent" "$CTX/Model-Pipeline"
+cp Agent/Dockerfile Agent/requirements.txt "$CTX/Agent/"
+rsync -a --exclude __pycache__ Agent/agent "$CTX/Agent/"
+rsync -a --exclude __pycache__ Model-Pipeline/model_pipeline \
+    "$CTX/Model-Pipeline/"
+docker build -f "$CTX/Agent/Dockerfile" -t "$TAG" "$CTX"
