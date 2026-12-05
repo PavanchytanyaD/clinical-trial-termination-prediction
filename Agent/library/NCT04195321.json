@@ -1,0 +1,561 @@
+{
+  "nct_id": "NCT04195321",
+  "title": "Norepinephrine Versus Phenylephrine for Preventing Spinal Anesthesia Induced Hypotension in Elderly",
+  "phase": "PHASE4",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Kasr El Aini Hospital",
+  "conditions": "Elderly; Spinal Induced Hypotension",
+  "registered": "2019-12-06",
+  "planned_start": "2020-01-01",
+  "generated_at": "2026-12-05T19:01:06+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.518,
+    "threshold": 0.5,
+    "flagged": true,
+    "probability": 0.2082,
+    "band": "moderate",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.874
+        },
+        {
+          "element": "phase",
+          "contribution": 0.032
+        },
+        {
+          "element": "healthy volunteers accepted",
+          "contribution": 0.029
+        },
+        {
+          "element": "number of inclusion criteria",
+          "contribution": 0.025
+        }
+      ],
+      "down": [
+        {
+          "element": "summary wording",
+          "contribution": -0.266
+        },
+        {
+          "element": "inclusion criteria wording",
+          "contribution": -0.149
+        },
+        {
+          "element": "FDA-regulated drug",
+          "contribution": -0.128
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.07,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 29,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.46,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.322,
+      "share_all_stopped": 0.3269,
+      "n_trials": 9,
+      "examples": [
+        "NCT03990038",
+        "NCT04021264",
+        "NCT03945630",
+        "NCT03973177"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.302,
+      "share_all_stopped": 0.1887,
+      "n_trials": 9,
+      "examples": [
+        "NCT03899701",
+        "NCT03893318",
+        "NCT03823417",
+        "NCT03877549"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.254,
+      "share_all_stopped": 0.2154,
+      "n_trials": 8,
+      "examples": [
+        "NCT03945630",
+        "NCT03973177",
+        "NCT03939832",
+        "NCT03901612"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.118,
+      "share_all_stopped": 0.1665,
+      "n_trials": 4,
+      "examples": [
+        "NCT04015284",
+        "NCT04026451",
+        "NCT03967288",
+        "NCT03994887"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.1,
+      "share_all_stopped": 0.1192,
+      "n_trials": 3,
+      "examples": [
+        "NCT03940651",
+        "NCT03907033",
+        "NCT03906838"
+      ]
+    },
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.038,
+      "share_all_stopped": 0.1305,
+      "n_trials": 1,
+      "examples": [
+        "NCT04002271"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model puts this trial at moderate risk of stopping (0.2082 against an average stop rate of 0.184). Among the 100 most similar trials, the stop rate is 0.07. Similar stopped trials most often cite recruitment problems, then investigator or site issues, then COVID-19 disruption. This trial was planned to start on 2020-01-01, so the COVID-19 period may matter here.",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment is the most common theme among similar stopped trials (share 0.322). The cited trials are randomized, two-arm, academic-sponsored surgical or anesthesia studies that stopped because they could not enroll enough patients. This trial enrolls only patients aged 65 or older having hip arthroplasty, which may narrow the pool.",
+      "citations": [
+        {
+          "nct_id": "NCT03990038",
+          "quote": "Recruitment problems making the study completion unlikely"
+        },
+        {
+          "nct_id": "NCT04021264",
+          "quote": "Inability to enroll participants."
+        },
+        {
+          "nct_id": "NCT03945630",
+          "quote": "unable to recruit patients"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "covid",
+      "explanation": "COVID-19 disruption has a share of 0.254 among similar stopped trials. The context notes say the pandemic began in early 2020, and this trial's planned start was 2020-01-01. Similar stopped trials, including one in total hip arthroplasty, recorded that COVID-19 blocked recruitment.",
+      "citations": [
+        {
+          "nct_id": "NCT03945630",
+          "quote": "unable to recruit patients due to COVID19"
+        },
+        {
+          "nct_id": "NCT03973177",
+          "quote": "Covid restrictions on recruitment"
+        }
+      ],
+      "label": "COVID-19 disruption"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues have a share of 0.302 among similar stopped trials, compared with 0.1887 among all stopped trials. In the cited academic trials, the study stopped or was withdrawn when the principal investigator left. This trial has a single lead sponsor and no collaborators.",
+      "citations": [
+        {
+          "nct_id": "NCT03899701",
+          "quote": "the PI has left the institution"
+        },
+        {
+          "nct_id": "NCT03893318",
+          "quote": "PI moved to a different institution."
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Planned start year",
+      "explanation": "This is a model driver that raises risk. It reflects when the trial was set to run (start 2020-01-01, at the start of the COVID-19 period), not a flaw in the design.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Phase 4",
+      "explanation": "Phase is a model driver that raises risk. Several similar stopped trials were also Phase 4.",
+      "nct_ids": [
+        "NCT03940651",
+        "NCT04002271",
+        "NCT03907033",
+        "NCT03893318",
+        "NCT03973177"
+      ]
+    },
+    {
+      "factor": "Very few inclusion criteria",
+      "explanation": "The number of inclusion criteria is a model driver that raises risk. This trial has 1 inclusion criterion, the same as some similar stopped trials.",
+      "nct_ids": [
+        "NCT03907033",
+        "NCT03899701"
+      ]
+    },
+    {
+      "factor": "Eligibility criteria length",
+      "explanation": "This trial's eligibility text is 75 words. That is closer to the median for similar stopped trials (81) than for similar completed trials (63).",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Run a recruitment feasibility check before starting. Estimate how many patients aged 65 or older have hip arthroplasty under spinal anesthesia at the site each year, and set the target and timeline from that number.",
+    "Add more recruiting sites or collaborators, so that enrollment does not depend on the lead sponsor alone.",
+    "Name a co-principal investigator and write a handover plan, so the study can continue if the lead investigator leaves.",
+    "Write a contingency plan for recruitment pauses, like the COVID-19 disruption reported by similar trials. Include rules for pausing and restarting recruitment."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT03990038",
+      "brief_title": "Comparison of Two Multimodal Analgesia Regimens in Total Knee Arthroplasty",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Recruitment problems making the study completion unlikely",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "pathological conditions, signs and symptoms",
+      "lead_sponsor": "Ciusss de L'Est de l'\u00cele de Montr\u00e9al",
+      "registered": "2019-06-15",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 11,
+      "criteria_words": 97,
+      "min_age_years": 18.0,
+      "max_age_years": 80.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 18,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.46
+    },
+    {
+      "nct_id": "NCT04021264",
+      "brief_title": "The Impact of an Epidural Anesthetic on the Consumption of Sevoflurane in Major Abdominal Surgery",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Inability to enroll participants.",
+      "themes": "enrollment",
+      "phase": "PHASE2/PHASE3",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases",
+      "lead_sponsor": "University of Alberta",
+      "registered": "2019-07-10",
+      "n_arms": 2,
+      "n_inclusion": 4,
+      "n_exclusion": 8,
+      "criteria_words": 81,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 10,
+      "n_collaborators": 0,
+      "n_conditions": 4,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.404
+    },
+    {
+      "nct_id": "NCT03945630",
+      "brief_title": "Quadratus Lumborum Block in Total Hip Arthroplasty - Effect on Analgesia and Early Physiotherapy",
+      "overall_status": "SUSPENDED",
+      "why_stopped": "unable to recruit patients due to COVID19",
+      "themes": "enrollment|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Medical University of Gdansk",
+      "registered": "2019-05-08",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 10,
+      "criteria_words": 94,
+      "min_age_years": 18.0,
+      "max_age_years": 90.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 11,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.351
+    },
+    {
+      "nct_id": "NCT03973177",
+      "brief_title": "Phenol Neurolysis of Genicular Nerves for Chronic Knee Pain",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Covid restrictions on recruitment",
+      "themes": "enrollment|covid",
+      "phase": "PHASE4",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "pathological conditions, signs and symptoms",
+      "lead_sponsor": "Northwestern University",
+      "registered": "2019-05-28",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 5,
+      "criteria_words": 97,
+      "min_age_years": 40.0,
+      "max_age_years": 95.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 22,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.347
+    },
+    {
+      "nct_id": "NCT03899701",
+      "brief_title": "Effective Use of Pecs and Transversus Thoracics Plane Blocks for Subcutaneous Cardiac Pacemaker Insertion: A Case Series",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "The study was never initiated and the PI has left the institution",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Montefiore Medical Center",
+      "registered": "2019-03-28",
+      "n_arms": 1,
+      "n_inclusion": 1,
+      "n_exclusion": 6,
+      "criteria_words": 57,
+      "min_age_years": 18.0,
+      "max_age_years": 80.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.374
+    },
+    {
+      "nct_id": "NCT03893318",
+      "brief_title": "IV Lidocaine in Pediatric AIS",
+      "overall_status": "TERMINATED",
+      "why_stopped": "PI moved to a different institution.",
+      "themes": "operations",
+      "phase": "PHASE4",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Washington University School of Medicine",
+      "registered": "2019-02-21",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 11,
+      "criteria_words": 122,
+      "min_age_years": 12.0,
+      "max_age_years": 18.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.323
+    },
+    {
+      "nct_id": "NCT03940651",
+      "brief_title": "Cardiac and Renal Biomarkers in Arthroplasty Surgery",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Funding ended",
+      "themes": "funding",
+      "phase": "PHASE4",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Washington University School of Medicine",
+      "registered": "2019-04-03",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 3,
+      "criteria_words": 48,
+      "min_age_years": 60.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 11,
+      "n_secondary_outcomes": 13,
+      "n_collaborators": 2,
+      "n_conditions": 5,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.349
+    },
+    {
+      "nct_id": "NCT04002271",
+      "brief_title": "Total Knee Replacement TIVA With Robotic Arm Assisted",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "The study was never initiated, and a decision has been made to terminate it.",
+      "themes": "sponsor_decision",
+      "phase": "PHASE4",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "pathological conditions, signs and symptoms",
+      "lead_sponsor": "The University of Hong Kong",
+      "registered": "2019-06-26",
+      "n_arms": 3,
+      "n_inclusion": 4,
+      "n_exclusion": 20,
+      "criteria_words": 152,
+      "min_age_years": 18.0,
+      "max_age_years": 80.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 6,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.394
+    },
+    {
+      "nct_id": "NCT03907033",
+      "brief_title": "Liposomal Bupivacaine in Vaginal Hysterectomy",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Insufficient funding to continue with study activities",
+      "themes": "funding",
+      "phase": "PHASE4",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Mayo Clinic",
+      "registered": "2019-04-05",
+      "n_arms": 2,
+      "n_inclusion": 1,
+      "n_exclusion": 8,
+      "criteria_words": 141,
+      "min_age_years": 18.0,
+      "max_age_years": 85.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 6,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.337
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 10,
+    "n_valid": 10,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

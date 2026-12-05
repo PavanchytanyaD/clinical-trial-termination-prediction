@@ -1,0 +1,500 @@
+{
+  "nct_id": "NCT04186377",
+  "title": "Application of S26E for Diabetic Foot Ulcer Healing",
+  "phase": "PHASE2",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "National and Kapodistrian University of Athens",
+  "conditions": "Diabetic Foot; Neuropathic Foot Ulcer; Chronic Diabetic Ulcer of Left Foot (Diagnosis); Chronic Diabetic Foot Ulcer of Right Foot",
+  "registered": "2019-12-02",
+  "planned_start": "2020-05-15",
+  "generated_at": "2026-12-05T18:53:52+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.6218,
+    "threshold": 0.5,
+    "flagged": true,
+    "probability": 0.2711,
+    "band": "moderate",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.838
+        },
+        {
+          "element": "outcome wording",
+          "contribution": 0.161
+        },
+        {
+          "element": "length of eligibility criteria",
+          "contribution": 0.035
+        },
+        {
+          "element": "healthy volunteers accepted",
+          "contribution": 0.034
+        },
+        {
+          "element": "masking (blinding)",
+          "contribution": 0.026
+        }
+      ],
+      "down": [
+        {
+          "element": "summary wording",
+          "contribution": -0.275
+        },
+        {
+          "element": "inclusion criteria wording",
+          "contribution": -0.106
+        },
+        {
+          "element": "description wording",
+          "contribution": -0.101
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.24,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 3,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.324,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.471,
+      "share_all_stopped": 0.3269,
+      "n_trials": 14,
+      "examples": [
+        "NCT04087941",
+        "NCT03876548",
+        "NCT03935659",
+        "NCT04123093"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.298,
+      "share_all_stopped": 0.2154,
+      "n_trials": 9,
+      "examples": [
+        "NCT03958539",
+        "NCT04123093",
+        "NCT03995407",
+        "NCT03869710"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.139,
+      "share_all_stopped": 0.1665,
+      "n_trials": 4,
+      "examples": [
+        "NCT04021316",
+        "NCT04086212",
+        "NCT04035317",
+        "NCT04051866"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.133,
+      "share_all_stopped": 0.1887,
+      "n_trials": 4,
+      "examples": [
+        "NCT04087941",
+        "NCT03963102",
+        "NCT04040127",
+        "NCT03840343"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.129,
+      "share_all_stopped": 0.1192,
+      "n_trials": 4,
+      "examples": [
+        "NCT03958539",
+        "NCT03921073",
+        "NCT04073134",
+        "NCT04055012"
+      ]
+    },
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.068,
+      "share_all_stopped": 0.1305,
+      "n_trials": 2,
+      "examples": [
+        "NCT04082000",
+        "NCT03851952"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model puts this Phase 2 open-label academic trial of topical seed oil for diabetic foot ulcers in the moderate risk band, with a stopping probability of 0.2711 against an average of 0.184. Among similar stopped trials, the most common stop reasons were enrollment problems (share 0.471) and COVID-19 disruption (share 0.298). The trial's planned start of May 2020 falls in the pandemic period.",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment was the most common stop reason among similar stopped trials (share 0.471). Several similar trials, including wound care trials, stopped because they could not recruit. One of them linked this to strict inclusion criteria.",
+      "citations": [
+        {
+          "nct_id": "NCT03935659",
+          "quote": "not recruiting patients."
+        },
+        {
+          "nct_id": "NCT04123093",
+          "quote": "Due to rigorous inclusion criteria and the constraints brought on the health care system from the COVID 19 pandemic which adversely effected enrollment"
+        },
+        {
+          "nct_id": "NCT03876548",
+          "quote": "Recruitment Challenges"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "covid",
+      "explanation": "COVID-19 disruption was the second most common theme (share 0.298). This trial was registered in December 2019 with a planned start of 2020-05-15, the period when the pandemic disrupted many trials. A similar diabetic foot ulcer trial in the evidence stopped over funding during the pandemic.",
+      "citations": [
+        {
+          "nct_id": "NCT03958539",
+          "quote": "Funding during the pandemic"
+        },
+        {
+          "nct_id": "NCT04123093",
+          "quote": "the constraints brought on the health care system from the COVID 19 pandemic"
+        }
+      ],
+      "label": "COVID-19 disruption"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues accounted for a share of 0.133 of similar stopped trials. Two academic-sponsored trials with no collaborators stopped early. One lacked staff. The other never made an ethics (IRB) application. This trial also lists no collaborators.",
+      "citations": [
+        {
+          "nct_id": "NCT03963102",
+          "quote": "Lack of appropriate personnel."
+        },
+        {
+          "nct_id": "NCT04087941",
+          "quote": "there was no IRB application and no participants were enrolled."
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Many listed conditions",
+      "explanation": "This trial lists 4 conditions. The median is 2 for similar stopped trials and 1 for similar completed trials.",
+      "nct_ids": [
+        "NCT04123093",
+        "NCT03958539"
+      ]
+    },
+    {
+      "factor": "No healthy volunteers accepted",
+      "explanation": "18% of similar stopped trials accepted healthy volunteers, against 38% of similar completed trials. The model also lists healthy volunteer status as a driver raising risk.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Open label (no masking)",
+      "explanation": "The model lists masking as a driver raising risk. Several similar stopped trials were also open label.",
+      "nct_ids": [
+        "NCT04021316",
+        "NCT03958539",
+        "NCT03935659"
+      ]
+    },
+    {
+      "factor": "Eligibility criteria length and outcome wording",
+      "explanation": "The model lists the length of the eligibility criteria (133 words here) and the outcome wording as drivers raising risk.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Planned start year",
+      "explanation": "This is a model driver, but it reflects the planned 2020 start during the COVID-19 period. It is not a design flaw.",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Run a recruitment feasibility check before starting. Confirm how many eligible patients with non-infected diabetic foot ulcers the site sees, and add sites if needed.",
+    "Review the inclusion and exclusion criteria and the list of 4 conditions. Remove restrictions that do not protect safety or the primary outcome.",
+    "Make sure funding and staff are in place for the whole study, and name a backup investigator. Consider adding collaborating centres.",
+    "Write a contingency plan for disruption to health care services, such as pausing and restarting enrollment, with funding that covers delays."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT03935659",
+      "brief_title": "Negative Pressure Wound Therapy for Surgical Site Infection Prevention in Common Femoral Artery Exposure",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "not recruiting patients.",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "infections|pathological conditions, signs and symptoms",
+      "lead_sponsor": "Henry Ford Health System",
+      "registered": "2019-04-25",
+      "n_arms": 2,
+      "n_inclusion": 8,
+      "n_exclusion": 5,
+      "criteria_words": 79,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 0,
+      "n_conditions": 2,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.27
+    },
+    {
+      "nct_id": "NCT04123093",
+      "brief_title": "Safety and Efficacy of the Noxsano Wound Care Bandage",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Due to rigorous inclusion criteria and the constraints brought on the health care system from the COVID 19 pandemic which adversely effected enrollment, the sponsor and collaborator have decided to halt enrollment and officially close out the study.",
+      "themes": "enrollment|safety|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|endocrine system diseases|skin and connective tissue diseases",
+      "lead_sponsor": "OhioHealth",
+      "registered": "2019-09-18",
+      "n_arms": 2,
+      "n_inclusion": 15,
+      "n_exclusion": 22,
+      "criteria_words": 466,
+      "min_age_years": 18.0,
+      "max_age_years": 79.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 1,
+      "n_conditions": 6,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.264
+    },
+    {
+      "nct_id": "NCT03876548",
+      "brief_title": "Initial Assessment of a Topical Cadexomer Iodine Gel Efficacy on Keloid Scar Revision",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Recruitment Challenges",
+      "themes": "enrollment",
+      "phase": "EARLY_PHASE1",
+      "sponsor_class": "INDUSTRY",
+      "therapeutic_area": "pathological conditions, signs and symptoms|skin and connective tissue diseases",
+      "lead_sponsor": "Next Science TM",
+      "registered": "2019-03-12",
+      "n_arms": 1,
+      "n_inclusion": 23,
+      "n_exclusion": 14,
+      "criteria_words": 508,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 4,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 1,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.308
+    },
+    {
+      "nct_id": "NCT03958539",
+      "brief_title": "Prevention of Primary Foot Ulcers in High-risk Diabetes Patients",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Funding during the pandemic",
+      "themes": "funding|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|endocrine system diseases|nutritional and metabolic diseases|skin and connective tissue diseases",
+      "lead_sponsor": "Countess of Chester NHS Foundation Trust",
+      "registered": "2019-05-15",
+      "n_arms": 2,
+      "n_inclusion": 6,
+      "n_exclusion": 7,
+      "criteria_words": 108,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 6,
+      "n_collaborators": 2,
+      "n_conditions": 3,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.318
+    },
+    {
+      "nct_id": "NCT03963102",
+      "brief_title": "Duration of Ameluz Application in Acral Actinic Keratoses Response",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Lack of appropriate personnel. Dr Xie abroad on other research, current PI Dr John Frewen not at main centre, no other available PI identified. Study suspended.",
+      "themes": "operations",
+      "phase": "PHASE4",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "Royal Cornwall Hospitals Trust",
+      "registered": "2019-03-19",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 10,
+      "criteria_words": 256,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 0,
+      "n_conditions": 2,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.265
+    },
+    {
+      "nct_id": "NCT04087941",
+      "brief_title": "Efficacy and Safety of VM202 in Painful Diabetic Peripheral Neuropathy -The HOPES Trial",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "This study never left the planning stages: there was no IRB application and no participants were enrolled.",
+      "themes": "enrollment|operations",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "endocrine system diseases|nervous system diseases",
+      "lead_sponsor": "Brigham and Women's Hospital",
+      "registered": "2019-09-11",
+      "n_arms": 2,
+      "n_inclusion": 11,
+      "n_exclusion": 27,
+      "criteria_words": 766,
+      "min_age_years": 18.0,
+      "max_age_years": 75.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 7,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.264
+    },
+    {
+      "nct_id": "NCT04021316",
+      "brief_title": "Decellularised Dermis Allograft for the Treatment of Chronic Venous Leg Ulceration",
+      "overall_status": "TERMINATED",
+      "why_stopped": "DMC noted that the primary end point of healed index ulcer at 12 weeks was reached only in 11.5%, whereas a higher figure of 42.5% had been used for the original power calculation, suggesting the trial is significantly underpowered.",
+      "themes": "other",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|pathological conditions, signs and symptoms|skin and connective tissue diseases",
+      "lead_sponsor": "Imperial College London",
+      "registered": "2019-07-09",
+      "n_arms": 2,
+      "n_inclusion": 8,
+      "n_exclusion": 6,
+      "criteria_words": 194,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 8,
+      "n_collaborators": 7,
+      "n_conditions": 2,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.324
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 8,
+    "n_valid": 8,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

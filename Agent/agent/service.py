@@ -1,9 +1,20 @@
-"""HTTP service for the explainer agent.
+"""HTTP service for the explainer agent, with its web page.
 
-    GET  /health    data version, model run, index size, whether Claude is on
-    POST /explain   {"nct_id": "NCT04137159", "format": "json"}
-                    format "json" (default): report, markdown and html
-                    format "markdown" or "html": the report as text
+    GET  /                       the web page (Agent/web/)
+    GET  /health                 data version, model run, index size, Claude on
+    GET  /api/meta               the same, plus the agent's evaluation results
+    GET  /api/trials?q=&limit=   test-split trials to explain (no outcomes)
+    GET  /api/report/{nct_id}    a saved report, if there is one
+    POST /api/explain/stream     run the agent, streamed as server-sent events
+    POST /explain                {"nct_id": "NCT04137159", "format": "json"}
+                                 format "json" (default): report, markdown
+                                 and html; "markdown" or "html": text only
+
+Reports are saved once written (Agent/library/ holds the ones shipped with
+the image, AGENT_REPORTS_DIR the ones written since), so opening a trial a
+second time costs no Claude call. If AGENT_PASSCODE is set, writing a new
+report needs that code in the X-Access-Code header; saved reports stay open
+to everyone.
 
 Run locally:
 
@@ -14,25 +25,94 @@ bucket first if the cache is empty). PORT is read by `python -m
 agent.service` (Cloud Run sets it).
 """
 
+import asyncio
+import json
 import logging
 import os
 import re
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import (FileResponse, HTMLResponse, PlainTextResponse,
+                               StreamingResponse)
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from agent import config, llm
 
 logger = logging.getLogger("service")
 NCT_RE = re.compile(r"^NCT\d{8}$")
+WEB_DIR = config.AGENT_ROOT / "web"
+LIBRARY_DIR = Path(os.environ.get("AGENT_LIBRARY_DIR",
+                                  config.AGENT_ROOT / "library"))
+EVAL_SUMMARY = config.AGENT_ROOT / "eval" / "results" / "summary.json"
+
+# What each graph node is called on the page while it runs.
+STEPS = {
+    "load_trial": "Reading the trial design",
+    "score_trial": "Scoring the stop risk",
+    "retrieve": "Finding similar past trials",
+    "group_reasons": "Grouping their stop reasons",
+    "compare_design": "Comparing the designs",
+    "decline": "Too little close evidence",
+    "write_report": "Writing the explanation",
+    "code_writer": "Writing the explanation",
+    "review_draft": "Checking it against the evidence",
+    "check_citations": "Checking every citation",
+    "repair": "Removing unsupported claims",
+    "render_report": "Finishing the report",
+}
 
 
 class ExplainRequest(BaseModel):
     nct_id: str = Field(..., examples=["NCT04137159"])
     format: Literal["json", "markdown", "html"] = "json"
+
+
+class StreamRequest(BaseModel):
+    nct_id: str = Field(..., examples=["NCT04137159"])
+
+
+def _clean_id(raw):
+    nct = (raw or "").strip().upper()
+    if not NCT_RE.match(nct):
+        raise HTTPException(422, "nct_id must look like NCT01234567")
+    return nct
+
+
+def saved_report(nct):
+    """A report written before: shipped with the image or saved since."""
+    for folder in (config.REPORTS_DIR, LIBRARY_DIR):
+        path = Path(folder) / f"{nct}.json"
+        if path.exists():
+            try:
+                return json.loads(path.read_text())
+            except (OSError, ValueError):
+                logger.warning("unreadable saved report %s", path)
+    return None
+
+
+def save_report(report):
+    out = Path(config.REPORTS_DIR)
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{report['nct_id']}.json").write_text(
+            json.dumps(report, indent=2, default=str))
+    except OSError as exc:
+        logger.warning("could not save report: %s", exc)
+
+
+def with_outcome(report, index):
+    """Add what really happened to the trial (shown on request only)."""
+    rec = index.record(report["nct_id"])
+    status = rec.get("overall_status")
+    report = dict(report)
+    report["actual_outcome"] = {
+        "overall_status": status if isinstance(status, str) else None,
+        "why_stopped": rec.get("why_stopped") or ""}
+    return report
 
 
 def create_app(explainer_factory=None):
@@ -45,13 +125,14 @@ def create_app(explainer_factory=None):
         else:
             from agent.runner import Explainer
             app.state.explainer = Explainer()
+        app.state.busy = asyncio.Semaphore(
+            int(os.environ.get("AGENT_MAX_RUNS", "2")))
         yield
 
     app = FastAPI(title="Clinical trial stop-risk explainer",
-                  version="1.0", lifespan=lifespan)
+                  version="1.1", lifespan=lifespan)
 
-    @app.get("/health")
-    def health():
+    def info():
         ex = app.state.explainer
         index = ex.resources.index
         card = getattr(ex.resources.scorer, "card", {}) or {}
@@ -62,11 +143,124 @@ def create_app(explainer_factory=None):
                 "llm": "on" if ex.resources.use_llm else "off",
                 "writer_model": config.CLAUDE_MODEL}
 
+    @app.get("/health")
+    def health():
+        return info()
+
+    @app.get("/api/meta")
+    def meta():
+        out = info()
+        out["passcode_required"] = bool(os.environ.get("AGENT_PASSCODE"))
+        try:
+            ev = json.loads(EVAL_SUMMARY.read_text())
+            out["evaluation"] = {k: ev.get(k) for k in (
+                "n_trials", "n_declined", "citation_validity", "grounding",
+                "reason_match", "targets", "mean_seconds_per_trial")}
+        except (OSError, ValueError):
+            out["evaluation"] = None
+        card = getattr(app.state.explainer.resources.scorer, "card",
+                       {}) or {}
+        out["model"] = {"name": (card.get("candidate") or {}).get("name"),
+                        "test_metrics": {k: (card.get("test_metrics") or {})
+                                         .get(k) for k in ("pr_auc",
+                                                           "roc_auc")}}
+        return out
+
+    @app.get("/api/trials")
+    def trials(q: str = "", limit: int = 60):
+        index = app.state.explainer.resources.index
+        t = index.table
+        rows = t[(t["split"] == "test") & t["label"].notna()]
+        q = q.strip().lower()
+        if q:
+            hay = (rows["nct_id"].str.lower() + " "
+                   + rows["brief_title"].fillna("").str.lower() + " "
+                   + rows["conditions"].fillna("").str.lower() + " "
+                   + rows["lead_sponsor"].fillna("").str.lower())
+            rows = rows[hay.str.contains(re.escape(q), regex=True)]
+        saved = {p.stem for d in (LIBRARY_DIR, Path(config.REPORTS_DIR))
+                 if Path(d).exists() for p in Path(d).glob("NCT*.json")}
+        rows = rows.assign(saved=rows["nct_id"].isin(saved))
+        rows = rows.sort_values(["saved", "registered"],
+                                ascending=[False, False])
+        limit = max(1, min(int(limit), 200))
+        out = []
+        for _, r in rows.head(limit).iterrows():
+            out.append({"nct_id": r["nct_id"],
+                        "title": r.get("brief_title") or "",
+                        "phase": r.get("phase") or "NA",
+                        "sponsor": r.get("lead_sponsor") or "",
+                        "conditions": r.get("conditions") or "",
+                        "registered": str(r.get("registered") or ""),
+                        "saved": bool(r["saved"])})
+        return {"total": int(len(rows)), "trials": out}
+
+    @app.get("/api/report/{nct_id}")
+    def get_report(nct_id: str, outcome: bool = False):
+        nct = _clean_id(nct_id)
+        rep = saved_report(nct)
+        if rep is None:
+            raise HTTPException(404, "no saved report")
+        index = app.state.explainer.resources.index
+        rep.pop("actual_outcome", None)
+        return with_outcome(rep, index) if outcome else rep
+
+    @app.get("/api/outcome/{nct_id}")
+    def outcome(nct_id: str):
+        nct = _clean_id(nct_id)
+        index = app.state.explainer.resources.index
+        if not index.has(nct):
+            raise HTTPException(404, "unknown trial")
+        return with_outcome({"nct_id": nct}, index)["actual_outcome"]
+
+    @app.post("/api/explain/stream")
+    async def explain_stream(req: StreamRequest,
+                             x_access_code: str | None = Header(None)):
+        nct = _clean_id(req.nct_id)
+        ex = app.state.explainer
+        if not ex.resources.index.has(nct):
+            raise HTTPException(404, f"{nct} is not in data version "
+                                     f"{config.DATA_VERSION}")
+        code = os.environ.get("AGENT_PASSCODE")
+        if code and x_access_code != code:
+            raise HTTPException(401, "an access code is needed to write a "
+                                     "new report")
+
+        async def events():
+            def sse(kind, payload):
+                return f"event: {kind}\ndata: {json.dumps(payload)}\n\n"
+
+            yield sse("start", {"nct_id": nct})
+            async with app.state.busy:
+                try:
+                    async for kind, node, data in ex.stream(nct):
+                        if kind == "step":
+                            msg = {"node": node,
+                                   "label": STEPS.get(node, node)}
+                            if node == "score_trial" and "score" in data:
+                                msg["score"] = data["score"]
+                            yield sse("step", msg)
+                        else:
+                            rep = data.get("report")
+                            if rep:
+                                save_report(rep)
+                            yield sse("report", rep or {})
+                except llm.LLMError as exc:
+                    logger.error("writer failed for %s: %s", nct, exc)
+                    yield sse("error", {"detail": "The report writer "
+                                        "(Claude) is not available right "
+                                        "now. Try again later."})
+                except Exception as exc:  # report the failure to the page
+                    logger.exception("run failed for %s", nct)
+                    yield sse("error", {"detail": f"The run failed: {exc}"})
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache",
+                                          "X-Accel-Buffering": "no"})
+
     @app.post("/explain")
     async def explain(req: ExplainRequest):
-        nct = req.nct_id.strip().upper()
-        if not NCT_RE.match(nct):
-            raise HTTPException(422, "nct_id must look like NCT01234567")
+        nct = _clean_id(req.nct_id)
         ex = app.state.explainer
         if not ex.resources.index.has(nct):
             raise HTTPException(404, f"{nct} is not in data version "
@@ -84,6 +278,13 @@ def create_app(explainer_factory=None):
             return HTMLResponse(state["html"])
         return {"nct_id": nct, "report": state["report"],
                 "markdown": state["markdown"], "html": state["html"]}
+
+    if WEB_DIR.exists():
+        app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+
+        @app.get("/", include_in_schema=False)
+        def page():
+            return FileResponse(WEB_DIR / "index.html")
 
     return app
 

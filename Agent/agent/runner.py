@@ -24,6 +24,19 @@ class Explainer:
         self.resources = resources or default_resources()
         self.graph = build_graph(self.resources)
 
+    async def stream(self, nct_id):
+        """Run the graph and yield ("step", node_name, node_output) after
+        every node, then ("done", None, final_state)."""
+        state = {}
+        async for mode, chunk in self.graph.astream(
+                {"nct_id": nct_id}, stream_mode=["updates", "values"]):
+            if mode == "values":
+                state = chunk
+            else:
+                for node, update in chunk.items():
+                    yield "step", node, update or {}
+        yield "done", None, state
+
     async def explain(self, nct_id, show_outcome=False):
         """Final graph state for one trial (report, markdown, html)."""
         state = await self.graph.ainvoke({"nct_id": nct_id})

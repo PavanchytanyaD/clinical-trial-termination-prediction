@@ -1,0 +1,537 @@
+{
+  "nct_id": "NCT04161989",
+  "title": "Omega 3 Plus Vaginal Progesterone on Birth Weight of Constitutionally Small for Gestational Age Fetuses",
+  "phase": "NA",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Assiut University",
+  "conditions": "Small for Gestational Age at Delivery",
+  "registered": "2019-11-11",
+  "planned_start": "2020-05-01",
+  "generated_at": "2026-12-05T19:02:26+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.4992,
+    "threshold": 0.5,
+    "flagged": false,
+    "probability": 0.2082,
+    "band": "moderate",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.798
+        },
+        {
+          "element": "length of eligibility criteria",
+          "contribution": 0.033
+        },
+        {
+          "element": "healthy volunteers accepted",
+          "contribution": 0.029
+        },
+        {
+          "element": "masking (blinding)",
+          "contribution": 0.023
+        }
+      ],
+      "down": [
+        {
+          "element": "title wording",
+          "contribution": -0.307
+        },
+        {
+          "element": "summary wording",
+          "contribution": -0.231
+        },
+        {
+          "element": "inclusion criteria wording",
+          "contribution": -0.164
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.13,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 20,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.424,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.309,
+      "share_all_stopped": 0.3269,
+      "n_trials": 9,
+      "examples": [
+        "NCT03934918",
+        "NCT04092829",
+        "NCT04013126",
+        "NCT03873792"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.251,
+      "share_all_stopped": 0.1887,
+      "n_trials": 7,
+      "examples": [
+        "NCT03938532",
+        "NCT03902652",
+        "NCT03940807",
+        "NCT03979196"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.186,
+      "share_all_stopped": 0.1665,
+      "n_trials": 6,
+      "examples": [
+        "NCT03796416",
+        "NCT04003428",
+        "NCT04020042",
+        "NCT04026451"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.181,
+      "share_all_stopped": 0.2154,
+      "n_trials": 6,
+      "examples": [
+        "NCT03996317",
+        "NCT03938402",
+        "NCT03857659",
+        "NCT03982342"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.171,
+      "share_all_stopped": 0.1192,
+      "n_trials": 5,
+      "examples": [
+        "NCT03934918",
+        "NCT04037098",
+        "NCT03868891",
+        "NCT03910413"
+      ]
+    },
+    {
+      "theme": "safety",
+      "label": "Safety",
+      "share_similar": 0.036,
+      "share_all_stopped": 0.0267,
+      "n_trials": 1,
+      "examples": [
+        "NCT03863613"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model gives this randomized, open-label academic trial a moderate stop risk of 0.2082, close to the average stop rate of 0.184. It is not flagged. The most common stop reason among similar stopped trials is enrollment (share 0.309). The planned start of 2020-05-01 also falls in the period when COVID-19 disrupted many trials. Investigator, site or regulatory issues are the second most common theme (share 0.251).",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment is the most common stop theme among similar stopped trials (share 0.309). Several similar pregnancy or women's health trials led by academic or other sponsors stopped because of low or slow recruitment.",
+      "citations": [
+        {
+          "nct_id": "NCT04092829",
+          "quote": "under-recruitment"
+        },
+        {
+          "nct_id": "NCT04013126",
+          "quote": "slow recruitment rate"
+        },
+        {
+          "nct_id": "NCT03934918",
+          "quote": "Lack of enrollment"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "covid",
+      "explanation": "The planned start of 2020-05-01 falls in the period when, per the context notes, the COVID-19 pandemic disrupted many trials. COVID-19 disruption has a share of 0.181 among similar stopped trials.",
+      "citations": [
+        {
+          "nct_id": "NCT03996317",
+          "quote": "COVID-19"
+        },
+        {
+          "nct_id": "NCT03938402",
+          "quote": "As a result of COVID-19 pandemics"
+        }
+      ],
+      "label": "COVID-19 disruption"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues have a share of 0.251 among similar stopped trials, above the 0.1887 share among all stopped trials. In similar trials this included a study that never started at its site and a study product that the manufacturer discontinued.",
+      "citations": [
+        {
+          "nct_id": "NCT03902652",
+          "quote": "Study never commenced at trial site."
+        },
+        {
+          "nct_id": "NCT03938532",
+          "quote": "Discontinuation of the study Product by manufacturer"
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Many exclusion criteria",
+      "explanation": "This trial has 8 exclusion criteria. The median is 6 for similar stopped trials and 4.5 for similar completed trials. More exclusions may shrink the pool of eligible participants.",
+      "nct_ids": [
+        "NCT04092829",
+        "NCT03934918",
+        "NCT04037098"
+      ]
+    },
+    {
+      "factor": "Does not accept healthy volunteers",
+      "explanation": "This trial does not accept healthy volunteers. Only 32% of similar stopped trials accept them, compared with 45% of similar completed trials. The model also lists healthy volunteer status as a driver raising risk.",
+      "nct_ids": [
+        "NCT04092829",
+        "NCT03902652",
+        "NCT03938532",
+        "NCT03938402"
+      ]
+    },
+    {
+      "factor": "Open label (no masking)",
+      "explanation": "The model lists masking as a driver that raises risk. This trial is open label, as are some similar stopped trials.",
+      "nct_ids": [
+        "NCT04092829",
+        "NCT04013126",
+        "NCT03934918",
+        "NCT03996317"
+      ]
+    },
+    {
+      "factor": "Long eligibility criteria",
+      "explanation": "The model lists eligibility criteria length as a driver that raises risk. This trial's criteria run to 141 words.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Planned start year",
+      "explanation": "This model driver reflects when the trial was planned to start, early in the COVID-19 period. It is not a design flaw.",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Before starting, run a recruitment feasibility check: estimate how many eligible constitutionally small for gestational age pregnancies the study sites see per month.",
+    "Review the 8 exclusion criteria and the 141-word eligibility text, and drop or simplify any that are not needed for safety or the primary outcome.",
+    "Plan for disruption, for example a pandemic, by adding contingency procedures and a realistic timeline, and confirm the study sites are ready to start.",
+    "The trial lists no collaborators. Consider adding sites or collaborators to support recruitment and operations."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT04092829",
+      "brief_title": "Impact of Corpus Luteum Presence or Absence in the Incidence of Preeclampsia After Frozen Embryo Transfer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "under-recruitment",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "urogenital diseases",
+      "lead_sponsor": "Instituto Valenciano de Infertilidad, IVI VALENCIA",
+      "registered": "2019-09-13",
+      "n_arms": 2,
+      "n_inclusion": 2,
+      "n_exclusion": 8,
+      "criteria_words": 67,
+      "min_age_years": 18.0,
+      "max_age_years": 44.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 11,
+      "n_collaborators": 8,
+      "n_conditions": 2,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.46
+    },
+    {
+      "nct_id": "NCT04013126",
+      "brief_title": "Endothelial Dysfunction Among Woman With Endometriosis",
+      "overall_status": "TERMINATED",
+      "why_stopped": "slow recruitment rate",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "urogenital diseases",
+      "lead_sponsor": "HaEmek Medical Center, Israel",
+      "registered": "2019-07-04",
+      "n_arms": 2,
+      "n_inclusion": 1,
+      "n_exclusion": 6,
+      "criteria_words": 68,
+      "min_age_years": 18.0,
+      "max_age_years": 60.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 2,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.381
+    },
+    {
+      "nct_id": "NCT03934918",
+      "brief_title": "Outpatient Cervical Preparation to Reduce Induction Duration in NTSV Women",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Lack of enrollment \\& funding",
+      "themes": "enrollment|funding",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "University of California, Davis",
+      "registered": "2019-04-18",
+      "n_arms": 2,
+      "n_inclusion": 5,
+      "n_exclusion": 11,
+      "criteria_words": 97,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 0,
+      "n_conditions": 5,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.424
+    },
+    {
+      "nct_id": "NCT03996317",
+      "brief_title": "Maternal Hyperoxygenation for Intrapartum Fetal Heart Rate Tracing Abnormalities",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "COVID-19",
+      "themes": "covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|congenital, hereditary, and neonatal diseases and abnormalities|nervous system diseases|pathological conditions, signs and symptoms|respiratory tract diseases|urogenital diseases",
+      "lead_sponsor": "Loma Linda University",
+      "registered": "2019-06-18",
+      "n_arms": 2,
+      "n_inclusion": 4,
+      "n_exclusion": 5,
+      "criteria_words": 70,
+      "min_age_years": 18.0,
+      "max_age_years": 55.0,
+      "n_primary_outcomes": 8,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 7,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.385
+    },
+    {
+      "nct_id": "NCT03938402",
+      "brief_title": "Intraocular Pressure and Optic Nerve Sheath Diameter Changes at Different PEEP Levels",
+      "overall_status": "TERMINATED",
+      "why_stopped": "As a result of COVID-19 pandemics",
+      "themes": "covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Marmara University",
+      "registered": "2019-04-27",
+      "n_arms": 3,
+      "n_inclusion": 3,
+      "n_exclusion": 3,
+      "criteria_words": 29,
+      "min_age_years": 18.0,
+      "max_age_years": 65.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 3,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.272
+    },
+    {
+      "nct_id": "NCT03902652",
+      "brief_title": "Does Higher (100% Oxygen) Versus Lower (21% Oxygen) During CC+SI During CPR of Asphyxiated Newborns Improve Time to ROSC",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Study never commenced at trial site.",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|congenital, hereditary, and neonatal diseases and abnormalities",
+      "lead_sponsor": "University of Alberta",
+      "registered": "2019-04-02",
+      "n_arms": 2,
+      "n_inclusion": 2,
+      "n_exclusion": 3,
+      "criteria_words": 44,
+      "min_age_years": 0.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 3,
+      "n_collaborators": 0,
+      "n_conditions": 3,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.406
+    },
+    {
+      "nct_id": "NCT03938532",
+      "brief_title": "Feasibility and Impact of Volume Targeted Ventilation in the Delivery Room",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Discontinuation of the study Product by manufacturer",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "congenital, hereditary, and neonatal diseases and abnormalities|respiratory tract diseases|urogenital diseases",
+      "lead_sponsor": "Baystate Medical Center",
+      "registered": "2019-04-24",
+      "n_arms": 2,
+      "n_inclusion": 4,
+      "n_exclusion": 2,
+      "criteria_words": 46,
+      "min_age_years": 0.0,
+      "max_age_years": 0.0001,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 3,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.448
+    },
+    {
+      "nct_id": "NCT04037098",
+      "brief_title": "Magnesium Lactate in the Reduction of Gestational Diabetes Incidence.",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Lack of financial support and pandemia",
+      "themes": "funding",
+      "phase": "NA",
+      "sponsor_class": "OTHER_GOV",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Coordinaci\u00f3n de Investigaci\u00f3n en Salud, Mexico",
+      "registered": "2019-07-26",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 9,
+      "criteria_words": 57,
+      "min_age_years": 19.0,
+      "max_age_years": 35.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.377
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 8,
+    "n_valid": 8,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

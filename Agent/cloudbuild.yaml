@@ -1,0 +1,28 @@
+# Builds the explainer agent image for Cloud Run and pushes it to Artifact
+# Registry. Run from the repository root:
+#   gcloud builds submit --config Agent/cloudbuild.yaml \
+#     --gcs-source-staging-dir gs://ctt-mlops-project-data/cloudbuild-source \
+#     --substitutions _TAG=$(git rev-parse --short=12 HEAD) .
+# The agent cache (data version, index, model) comes from the bucket; make it
+# once with Agent/deploy.sh cache.
+steps:
+  - id: cache
+    name: gcr.io/cloud-builders/gsutil
+    args: ["cp", "gs://ctt-mlops-project-data/agent/cache/${_DATA_VERSION}.tar.gz", "cache.tar.gz"]
+  - id: base
+    name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "Agent/Dockerfile", "-t", "ctt-agent-base", "."]
+  - id: cloud
+    name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "Agent/Dockerfile.cloud", "--build-arg", "BASE=ctt-agent-base",
+           "-t", "${_IMAGE}:${_TAG}", "-t", "${_IMAGE}:latest", "."]
+images: ["${_IMAGE}:${_TAG}", "${_IMAGE}:latest"]
+substitutions:
+  _IMAGE: us-central1-docker.pkg.dev/ctt-mlops-project/ctt-images/agent
+  _TAG: manual
+  _DATA_VERSION: "20261115"
+options:
+  machineType: E2_HIGHCPU_8
+timeout: 1800s

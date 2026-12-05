@@ -11,7 +11,9 @@ CTX="$(mktemp -d)"
 trap 'rm -rf "$CTX"' EXIT
 mkdir -p "$CTX/Agent" "$CTX/Model-Pipeline"
 cp Agent/Dockerfile Agent/requirements.txt "$CTX/Agent/"
-rsync -a --exclude __pycache__ Agent/agent "$CTX/Agent/"
+rsync -a --exclude __pycache__ Agent/agent Agent/web Agent/library "$CTX/Agent/"
+mkdir -p "$CTX/Agent/eval/results"
+cp Agent/eval/results/summary.json "$CTX/Agent/eval/results/"
 rsync -a --exclude __pycache__ Model-Pipeline/model_pipeline \
     "$CTX/Model-Pipeline/"
 docker build -f "$CTX/Agent/Dockerfile" -t "$TAG" "$CTX"

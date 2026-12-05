@@ -1,0 +1,8 @@
+# Cloud image of the explainer agent: the base image (Agent/Dockerfile) plus
+# the agent's cache baked in (data version, trial index and the champion
+# model package), so the service starts in seconds without reading the
+# bucket. Built by Agent/cloudbuild.yaml, which downloads cache.tar.gz
+# (gs://ctt-mlops-project-data/agent/cache/<data version>.tar.gz) first.
+ARG BASE=ctt-agent
+FROM ${BASE}
+ADD --chown=app cache.tar.gz /data/

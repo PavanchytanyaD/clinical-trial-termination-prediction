@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trial Stop-Risk Review</title>
+<meta name="description" content="Scores how likely a registered clinical trial is to stop early and explains why, citing similar past trials.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5d73'/%3E%3Cpath d='M8 20h4l3-9 3 13 2-7h4' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Trial Stop-Risk Review, home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M8 20h4l3-9 3 13 2-7h4"/></svg>
+    <span>Trial Stop-Risk Review</span>
+  </a>
+  <div class="bar-meta" id="barMeta"></div>
+</header>
+
+<main class="layout">
+  <aside class="pane list-pane" aria-label="Trials">
+    <div class="list-head">
+      <label class="search">
+        <span class="sr-only">Search trials</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+        <input id="q" type="search" placeholder="NCT id, condition, sponsor" autocomplete="off">
+      </label>
+      <p class="list-count" id="count">Loading trials</p>
+    </div>
+    <ul class="trials" id="trials" role="listbox" aria-label="Trials registered in late 2019"></ul>
+  </aside>
+
+  <section class="pane doc-pane" id="doc" aria-live="polite"></section>
+</main>
+
+<template id="tpl-empty">
+  <div class="intro">
+    <p class="eyebrow">Design-stage review</p>
+    <h1>How likely is this trial to stop early, and why?</h1>
+    <p class="lede">Pick a trial on the left. A model trained on 2019 ClinicalTrials.gov registrations scores its risk of being terminated, withdrawn or suspended. An agent then finds similar past trials that stopped, reads the reasons they recorded, and writes an explanation that cites them. Every citation is checked against the registry before the report is shown.</p>
+    <ol class="how">
+      <li><b>Score</b><span>Gradient-boosted model on 155 design features and BioBERT text vectors.</span></li>
+      <li><b>Retrieve</b><span>Closest past trials by text and design, out of the indexed 2019 trials.</span></li>
+      <li><b>Explain</b><span>Claude groups their recorded stop reasons and compares the designs.</span></li>
+      <li><b>Verify</b><span>Each cited trial and quoted reason is checked in code.</span></li>
+    </ol>
+    <div class="numbers" id="numbers"></div>
+    <p class="fine">The trials listed are the newest 20% of 2019 registrations, held out from both the model and the agent's index. Their real outcome is hidden until you ask for it.</p>
+  </div>
+</template>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>

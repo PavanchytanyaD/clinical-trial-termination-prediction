@@ -1,0 +1,558 @@
+{
+  "nct_id": "NCT04209790",
+  "title": "Neoadjuvant Chemoradiation for Resectable Glioblastoma",
+  "phase": "PHASE2",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Geisinger Clinic",
+  "conditions": "Surgery; Glioblastoma; High Grade Glioma",
+  "registered": "2019-12-17",
+  "planned_start": "2020-04-01",
+  "generated_at": "2026-12-05T18:59:15+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.898,
+    "threshold": 0.5,
+    "flagged": true,
+    "probability": 0.7692,
+    "band": "high",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.541
+        },
+        {
+          "element": "description wording",
+          "contribution": 0.317
+        },
+        {
+          "element": "title wording",
+          "contribution": 0.261
+        },
+        {
+          "element": "FDA-regulated drug",
+          "contribution": 0.24
+        },
+        {
+          "element": "summary wording",
+          "contribution": 0.205
+        }
+      ],
+      "down": []
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.42,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 40,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.495,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.503,
+      "share_all_stopped": 0.3269,
+      "n_trials": 15,
+      "examples": [
+        "NCT03822936",
+        "NCT03871153",
+        "NCT03945227",
+        "NCT03991104"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.245,
+      "share_all_stopped": 0.1887,
+      "n_trials": 7,
+      "examples": [
+        "NCT04090463",
+        "NCT03871153",
+        "NCT03945227",
+        "NCT03972046"
+      ]
+    },
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.128,
+      "share_all_stopped": 0.1305,
+      "n_trials": 4,
+      "examples": [
+        "NCT04016142",
+        "NCT03838692",
+        "NCT03988647",
+        "NCT03982004"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.127,
+      "share_all_stopped": 0.1665,
+      "n_trials": 4,
+      "examples": [
+        "NCT03904108",
+        "NCT03979508",
+        "NCT04084158",
+        "NCT03973918"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.106,
+      "share_all_stopped": 0.1192,
+      "n_trials": 3,
+      "examples": [
+        "NCT04090463",
+        "NCT04170959",
+        "NCT03872505"
+      ]
+    },
+    {
+      "theme": "safety",
+      "label": "Safety",
+      "share_similar": 0.101,
+      "share_all_stopped": 0.0267,
+      "n_trials": 3,
+      "examples": [
+        "NCT03945227",
+        "NCT03818776",
+        "NCT04046887"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model rates this single-arm, academic Phase II glioblastoma trial as high risk (probability of stopping 0.7692 vs an average stop rate of 0.184), and 0.42 of the 100 most similar trials stopped. Low enrollment was the most common stop reason among similar stopped trials (share 0.503). Investigator, site or regulatory issues came next (share 0.245). Being an FDA-regulated drug trial is the one design feature listed that is more common in stopped trials, and the timing of its planned start also raises the score.",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment is the most common theme among similar stopped trials (share 0.503 vs 0.3269 among all stopped). Several academic oncology trials using radiation or chemoradiation in the evidence stopped because too few patients enrolled.",
+      "citations": [
+        {
+          "nct_id": "NCT03822936",
+          "quote": "The study was early closed due to low accrual"
+        },
+        {
+          "nct_id": "NCT03991104",
+          "quote": "No eligible patients enrolled."
+        },
+        {
+          "nct_id": "NCT03871153",
+          "quote": "halt study due to low accrual"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues are the second most common theme (share 0.245 vs 0.1887 among all stopped). In similar academic trials, losing the principal investigator or running into logistic problems stopped or suspended the study.",
+      "citations": [
+        {
+          "nct_id": "NCT03972046",
+          "quote": "Principal investigator leaving study site; no replacement PI will be sought"
+        },
+        {
+          "nct_id": "NCT04090463",
+          "quote": "Logistic and financial reasons"
+        },
+        {
+          "nct_id": "NCT03871153",
+          "quote": "Investigator decided to halt study"
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    },
+    {
+      "theme": "funding",
+      "explanation": "Funding was a recorded reason in a share of 0.106 of similar stopped trials. This trial lists no collaborators, so it may depend on a single source of support. Similar academic trials were stopped or suspended for financial reasons.",
+      "citations": [
+        {
+          "nct_id": "NCT04170959",
+          "quote": "Loss of external funding"
+        },
+        {
+          "nct_id": "NCT04090463",
+          "quote": "Logistic and financial reasons"
+        }
+      ],
+      "label": "Funding"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "FDA-regulated drug",
+      "explanation": "This trial involves an FDA-regulated drug. That is true of 65% of similar stopped trials vs 43% of similar completed trials, and the model also lists it as a driver that raises risk.",
+      "nct_ids": [
+        "NCT03822936",
+        "NCT03871153",
+        "NCT03904108",
+        "NCT03972046",
+        "NCT03838692",
+        "NCT03979508"
+      ]
+    },
+    {
+      "factor": "Planned start year",
+      "explanation": "This driver reflects when the trial was due to start (April 2020), not a design flaw. The context notes say that COVID-19 disrupted many trials running or about to start in early 2020.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Title, summary and description wording",
+      "explanation": "The model flags the wording of the text fields as raising risk. The summary describes a study of feasibility and efficacy that goes on to further treatment only after meeting pre-specified events in an initial phase.",
+      "nct_ids": []
+    },
+    {
+      "factor": "No collaborators",
+      "explanation": "The trial lists 0 collaborators and has an academic lead sponsor. A similar academic trial with no collaborators was suspended for logistic and financial reasons.",
+      "nct_ids": [
+        "NCT04090463"
+      ]
+    }
+  ],
+  "design_suggestions": [
+    "Run a recruitment feasibility check before starting. Estimate how many patients with resectable glioblastoma the participating centres see each year and how many would meet all 13 inclusion and 19 exclusion criteria.",
+    "Review the exclusion criteria and drop any that are not needed for safety, so that fewer screened patients are excluded.",
+    "Add sites or collaborating centres, and name a backup principal investigator, so the study can continue if accrual is slow or key staff leave.",
+    "Secure funding for the full planned enrollment and follow-up before activation, and consider adding a collaborator to share costs."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT03822936",
+      "brief_title": "Carbon Ions Radiation Therapy for Resectable or Borderline Resectable Pancreas Adenocarcinoma",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The study was early closed due to low accrual in August 2022.",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|endocrine system diseases|neoplasms",
+      "lead_sponsor": "CNAO National Center of Oncological Hadrontherapy",
+      "registered": "2019-01-25",
+      "n_arms": 1,
+      "n_inclusion": 10,
+      "n_exclusion": 13,
+      "criteria_words": 162,
+      "min_age_years": 18.0,
+      "max_age_years": 75.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 1,
+      "n_conditions": 3,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.471
+    },
+    {
+      "nct_id": "NCT03991104",
+      "brief_title": "SOX-based CRT for Esophageal Cancer.",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "No eligible patients enrolled. We have to withdraw the trial.",
+      "themes": "enrollment",
+      "phase": "PHASE1/PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|neoplasms",
+      "lead_sponsor": "Zhejiang Provincial People's Hospital",
+      "registered": "2019-06-15",
+      "n_arms": 1,
+      "n_inclusion": 9,
+      "n_exclusion": 8,
+      "criteria_words": 309,
+      "min_age_years": 18.0,
+      "max_age_years": 70.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.504
+    },
+    {
+      "nct_id": "NCT03871153",
+      "brief_title": "Chemoradiation Plus Durvalumab Followed by Surgery Followed by Adjuvant Durvalumab in Patients With Surgically Resectable Stage III (N2) Non-Small Cell Lung Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Investigator decided to halt study due to low accrual.",
+      "themes": "enrollment|operations",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|respiratory tract diseases",
+      "lead_sponsor": "Greg Durm, MD",
+      "registered": "2019-03-05",
+      "n_arms": 1,
+      "n_inclusion": 22,
+      "n_exclusion": 30,
+      "criteria_words": 1320,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 3,
+      "n_collaborators": 2,
+      "n_conditions": 2,
+      "n_interventions": 5,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.459
+    },
+    {
+      "nct_id": "NCT03972046",
+      "brief_title": "Neoadjuvant Use of Talimogene Laherparepvec and BRAF/MEK Inhibitor for Advanced Nodal BRAF Mutant Melanoma",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Principal investigator leaving study site; no replacement PI will be sought",
+      "themes": "operations",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "TriHealth Inc.",
+      "registered": "2019-05-31",
+      "n_arms": 1,
+      "n_inclusion": 19,
+      "n_exclusion": 32,
+      "criteria_words": 1004,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 17,
+      "n_collaborators": 5,
+      "n_conditions": 5,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.439
+    },
+    {
+      "nct_id": "NCT04090463",
+      "brief_title": "IORT on Borderline Resectable Pancreatic Cancer",
+      "overall_status": "SUSPENDED",
+      "why_stopped": "Logistic and financial reasons",
+      "themes": "funding|operations",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|endocrine system diseases|neoplasms",
+      "lead_sponsor": "Universita di Verona",
+      "registered": "2019-09-10",
+      "n_arms": 1,
+      "n_inclusion": 6,
+      "n_exclusion": 5,
+      "criteria_words": 145,
+      "min_age_years": 18.0,
+      "max_age_years": 80.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.495
+    },
+    {
+      "nct_id": "NCT04170959",
+      "brief_title": "The Addition of Metformin to Definitive Radiotherapy in Patients With Stage III NSCLC",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Loss of external funding",
+      "themes": "funding",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|respiratory tract diseases",
+      "lead_sponsor": "ethisch.comite@uza.be",
+      "registered": "2019-05-24",
+      "n_arms": 3,
+      "n_inclusion": 10,
+      "n_exclusion": 7,
+      "criteria_words": 344,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 2,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.463
+    },
+    {
+      "nct_id": "NCT03904108",
+      "brief_title": "Platinum-Based Chemotherapy Plus Ramucirumab in Patients With Advanced NSCLC Who Have Progressed on First Line Anti-PD-1 Immunotherapy",
+      "overall_status": "TERMINATED",
+      "why_stopped": "insufficient patient population to complete trial as planned",
+      "themes": "other",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|respiratory tract diseases",
+      "lead_sponsor": "ROGER S KERESZTES MD",
+      "registered": "2019-04-02",
+      "n_arms": 1,
+      "n_inclusion": 20,
+      "n_exclusion": 25,
+      "criteria_words": 1080,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.454
+    },
+    {
+      "nct_id": "NCT03838692",
+      "brief_title": "Ponatinib in Advanced or Metastatic Medullary Thyroid Cancer",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Closed by sponsor",
+      "themes": "sponsor_decision",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms",
+      "lead_sponsor": "Antonio Fojo",
+      "registered": "2019-02-11",
+      "n_arms": 1,
+      "n_inclusion": 14,
+      "n_exclusion": 14,
+      "criteria_words": 509,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.41
+    },
+    {
+      "nct_id": "NCT03979508",
+      "brief_title": "Abemaciclib in Treating Patients With Surgically Resectable, Chemotherapy Resistant, Triple Negative Breast Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The primary biomarker (CD8/FOXP3) was rarely observed to be \\< 1.6 in residual tumors examined in first stage of study.",
+      "themes": "other",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "Mayo Clinic",
+      "registered": "2019-06-05",
+      "n_arms": 2,
+      "n_inclusion": 36,
+      "n_exclusion": 31,
+      "criteria_words": 1088,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 3,
+      "n_collaborators": 0,
+      "n_conditions": 18,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.4
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 11,
+    "n_valid": 11,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

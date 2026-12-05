@@ -3,5 +3,8 @@
 *
 !Agent/requirements.txt
 !Agent/agent/
+!Agent/web/
+!Agent/library/
+!Agent/eval/results/summary.json
 !Model-Pipeline/model_pipeline/
 **/__pycache__
