@@ -30,6 +30,9 @@ logger = logging.getLogger(__name__)
 
 def shap_importance(model: Any, family: str, X: np.ndarray, columns: list[str],
                     seed: int, background: int = 100) -> pd.Series:
+    """Mean |SHAP value| per feature, largest first. Tree families use
+    TreeExplainer; others a permutation explainer on the stop
+    probability, with a background sample of the rows."""
     import shap
     if family in ("xgboost", "lightgbm"):
         values = shap.TreeExplainer(model).shap_values(X)
@@ -58,6 +61,8 @@ def text_field_importance(imp: pd.Series) -> pd.Series:
 
 
 def hyperparameter_sensitivity(tuning: pd.DataFrame) -> pd.DataFrame:
+    """Mean validation PR-AUC per value of every tuned hyperparameter
+    and its spread (max - min), per family, largest spread first."""
     rows = []
     skip = {"family", "trial"}
     for family, g in tuning.groupby("family"):
@@ -75,6 +80,9 @@ def hyperparameter_sensitivity(tuning: pd.DataFrame) -> pd.DataFrame:
 
 
 def run(ctx: Context) -> None:
+    """SHAP importance of the selected model (skipped with a warning if
+    it fails) and hyperparameter sensitivity; writes
+    reports/sensitivity/ and logs it to MLflow."""
     out = ctx.path("reports", "sensitivity", ".keep").parent
     selected = ctx.read_json("reports/selection.json")["selected"]
     cand = next(c for c in ctx.read_json("candidates.json")
