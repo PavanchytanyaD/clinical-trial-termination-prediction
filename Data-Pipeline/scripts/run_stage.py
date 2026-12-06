@@ -68,15 +68,18 @@ DEFAULT_STATE_URI = "gs://ctt-mlops-project-data/data-pipeline/state"
 
 # ---------------------------------------------------------------- dvc.yaml
 def stages() -> dict[str, Any]:
+    """The stages section of dvc.yaml."""
     return yaml.safe_load(DVC_FILE.read_text())["stages"]
 
 
 def _paths(entries: list[str | dict[str, Any]] | None) -> Iterator[str]:
+    """Path of each deps/outs entry (a dict entry is {path: options})."""
     for e in entries or []:
         yield next(iter(e)) if isinstance(e, dict) else e
 
 
 def stage_deps(stage: str) -> list[str]:
+    """Dependency paths of one stage in dvc.yaml."""
     return list(_paths(stages()[stage].get("deps")))
 
 
@@ -96,6 +99,7 @@ def produced_by() -> dict[str, str]:
 
 # ---------------------------------------------------------------- params
 def parse_override(text: str) -> tuple[str, str, str]:
+    """(section, key, value) of a section.key=value override."""
     key, sep, value = text.partition("=")
     section, dot, name = key.partition(".")
     if not sep or not dot or not section or not name or "." in name:
@@ -152,6 +156,8 @@ def set_params(overrides: Sequence[str], path: Path = PARAMS_FILE) -> None:
 
 # ---------------------------------------------------------------- dvc
 def dvc(*args: str, check: bool = True) -> int:
+    """Run a dvc command in the repo root and return its exit code;
+    raise RuntimeError on failure when check is set."""
     cmd = [sys.executable, "-m", "dvc", *args]
     logger.info("$ dvc %s", " ".join(args))
     rc = subprocess.run(cmd, cwd=ROOT).returncode
@@ -196,15 +202,18 @@ def remote_url() -> str | None:
 # The state folder is a gs:// URI or a local folder; every function below
 # works on both.
 def _gcs() -> storage.Client:
+    """A GCS client; the library is imported only when needed."""
     from google.cloud import storage
     return storage.Client()
 
 
 def _is_gcs(uri: str) -> bool:
+    """True for a gs:// URI, False for a local path."""
     return str(uri).startswith("gs://")
 
 
 def _split(uri: str) -> tuple[str, str]:
+    """(bucket, object name) of a gs:// URI, without edge slashes."""
     if not _is_gcs(uri):
         raise ValueError(f"not a gs:// URI: {uri}")
     bucket, _, prefix = uri[5:].partition("/")
@@ -212,6 +221,7 @@ def _split(uri: str) -> tuple[str, str]:
 
 
 def download(uri: str, path: Path) -> bool:
+    """Copy a state file (GCS or local) to path; False if there is none."""
     if not _is_gcs(uri):
         if not Path(uri).is_file():
             return False
@@ -230,6 +240,7 @@ def download(uri: str, path: Path) -> bool:
 
 
 def upload(path: Path, uri: str) -> None:
+    """Copy a file to a state location (GCS or local)."""
     if not _is_gcs(uri):
         Path(uri).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, uri)
@@ -318,6 +329,7 @@ def download_tree(uri: str, folder: Path) -> bool:
 
 
 def upload_tree(folder: Path, uri: str) -> None:
+    """Upload every file under folder to uri/, keeping relative paths."""
     folder = Path(folder)
     for p in sorted(folder.rglob("*")):
         if p.is_file():
@@ -328,10 +340,13 @@ class State:
     """The run's shared files in the state folder (GCS or local)."""
 
     def __init__(self, uri: str, rid: str) -> None:
+        """Keep the state folder and this run's folder (runs/<run id>)."""
         self.uri = uri.rstrip("/")
         self.run = f"{self.uri}/runs/{rid}"
 
     def pull(self, have_overrides: bool) -> None:
+        """Download the shared dvc.lock, the run's params.yaml (unless this
+        task sets overrides) and the baseline, if there is one."""
         download(f"{self.uri}/dvc.lock", LOCK_FILE)
         if not have_overrides:  # later tasks reuse the first task's params
             download(f"{self.run}/params.yaml", PARAMS_FILE)
@@ -339,6 +354,7 @@ class State:
             logger.info("using the baseline in %s/baseline", self.uri)
 
     def push_params(self) -> None:
+        """Upload params.yaml as the run's params for later tasks."""
         upload(PARAMS_FILE, f"{self.run}/params.yaml")
 
     def push_lock(self, stage: str, attempts: int = 20) -> None:
@@ -366,6 +382,7 @@ class State:
         raise RuntimeError(f"could not update {uri} after {attempts} tries")
 
     def push_artifacts(self, stage: str) -> None:
+        """Upload logs/ and reports/ under the run's folder for this stage."""
         for d in UPLOAD_DIRS:
             if (ROOT / d).exists():
                 upload_tree(ROOT / d, f"{self.run}/{stage}/{d}")
@@ -382,6 +399,9 @@ def open_state() -> State:
 
 
 def run_stage(stage: str, overrides: Sequence[str] = ()) -> None:
+    """Run one dvc.yaml stage: pull its inputs, repro it, then push the
+    outputs and merge dvc.lock. Logs and reports are uploaded even when
+    it fails."""
     if stage not in stages():
         raise ValueError(f"unknown stage {stage!r}; stages: {list(stages())}")
     state = open_state()
@@ -495,6 +515,8 @@ def alert_failure(stage: str, error: str) -> None:
 
 
 def main() -> None:
+    """Command line entry: run a stage, publish or freeze. On failure,
+    send the alert and exit with code 1."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
