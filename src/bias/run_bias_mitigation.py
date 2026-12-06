@@ -101,6 +101,27 @@ def _clean(value: float) -> float | None:
     return value
 
 
+def _apply_method(
+    df: pd.DataFrame, weights: pd.Series, cfg: dict, out_dir: Path
+) -> tuple[pd.DataFrame, float]:
+    """Apply the configured method; return the before/after table and the
+    overall stopped rate after mitigation. Resampling also writes its data."""
+    label, sep, slices = cfg["label_column"], cfg["multi_value_sep"], cfg["slices"]
+    method = cfg["method"]
+    if method == "reweight":
+        table = before_after(df, df, slices, label, cfg["min_share"], sep, after_weights=weights)
+        rate_after = overall_stopped_rate(df, label, weights)
+    elif method == "resample":
+        sampled = resample(df, weights, seed=cfg["random_seed"])
+        sampled.to_csv(out_dir / RESAMPLED_FILE, index=False)
+        table = before_after(df, sampled, slices, label, cfg["min_share"], sep)
+        rate_after = overall_stopped_rate(sampled, label)
+        logger.info("resample kept %d unique trials", sampled[cfg["id_column"]].nunique())
+    else:
+        raise ValueError(f"unknown mitigation method '{method}' (use reweight or resample)")
+    return table, rate_after
+
+
 def run(config: dict) -> dict:
     cfg = {**DEFAULTS, **(config.get("mitigation") or {})}
     out_dir = Path(cfg["output_dir"])
@@ -131,19 +152,8 @@ def run(config: dict) -> dict:
     )
 
     method = cfg["method"]
-    if method == "reweight":
-        table = before_after(df, df, slices, label, cfg["min_share"], sep, after_weights=weights)
-        rate_after = overall_stopped_rate(df, label, weights)
-        ess = effective_sample_size(weights)
-    elif method == "resample":
-        sampled = resample(df, weights, seed=cfg["random_seed"])
-        sampled.to_csv(out_dir / RESAMPLED_FILE, index=False)
-        table = before_after(df, sampled, slices, label, cfg["min_share"], sep)
-        rate_after = overall_stopped_rate(sampled, label)
-        ess = effective_sample_size(weights)
-        logger.info("resample kept %d unique trials", sampled[cfg["id_column"]].nunique())
-    else:
-        raise ValueError(f"unknown mitigation method '{method}' (use reweight or resample)")
+    table, rate_after = _apply_method(df, weights, cfg, out_dir)
+    ess = effective_sample_size(weights)
 
     table.to_csv(out_dir / BEFORE_AFTER_FILE, index=False)
 
