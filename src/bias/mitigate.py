@@ -98,6 +98,27 @@ def _boost_factor(share: pd.Series, min_share: float) -> pd.Series:
     return min_share * (1 - share) / (share * (1 - min_share))
 
 
+def _validate_settings(
+    df: pd.DataFrame,
+    slices: list[str],
+    min_share: float,
+    max_weight: float,
+    min_group_size: int,
+) -> None:
+    """Raise if compute_weights was given settings or data it cannot use."""
+    if not 0 < min_share < 1:
+        raise ValueError("min_share must be between 0 and 1")
+    if max_weight < 1:
+        raise ValueError("max_weight must be at least 1")
+    if df.empty:
+        raise ValueError("no finished trials to weight")
+    if min_group_size < 0:
+        raise ValueError("min_group_size must be 0 or more")
+    for col in slices:
+        if col not in df.columns:
+            raise KeyError(f"slice column '{col}' not found in slice table")
+
+
 def compute_weights(
     df: pd.DataFrame,
     slices: list[str],
@@ -125,18 +146,7 @@ def compute_weights(
     Returns the weights (same index as df), the boosted groups, and the groups
     that were too small to boost.
     """
-    # --- check the inputs ---
-    if not 0 < min_share < 1:
-        raise ValueError("min_share must be between 0 and 1")
-    if max_weight < 1:
-        raise ValueError("max_weight must be at least 1")
-    if df.empty:
-        raise ValueError("no finished trials to weight")
-    if min_group_size < 0:
-        raise ValueError("min_group_size must be 0 or more")
-    for col in slices:
-        if col not in df.columns:
-            raise KeyError(f"slice column '{col}' not found in slice table")
+    _validate_settings(df, slices, min_share, max_weight, min_group_size)
 
     tol = SHARE_TOL * min_share
     # Per slice: each trial's list of groups, and trial counts per group.
