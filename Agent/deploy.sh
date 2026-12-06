@@ -114,7 +114,7 @@ verify() {
     run="$(printf '%s' "${health}" | "${PYTHON}" -c 'import json,sys; print(json.load(sys.stdin).get("model_run",""))' 2>/dev/null || true)"
     if [ -n "${run}" ] && { [ -z "${MODEL_RUN:-}" ] || [ "${run}" = "${MODEL_RUN}" ]; }; then
       log "healthy: ${health}"
-      nct="$(curl -fsS "${url}/api/trials?limit=1" | "${PYTHON}" -c 'import json,sys; print(json.load(sys.stdin)[0]["nct_id"])')"
+      nct="$(curl -fsS "${url}/api/trials?limit=1" | "${PYTHON}" -c 'import json,sys; print(json.load(sys.stdin)["trials"][0]["nct_id"])')"
       log "inference check: $(curl -fsS "${url}/api/score/${nct}")"
       log "service: ${url}"
       return 0
