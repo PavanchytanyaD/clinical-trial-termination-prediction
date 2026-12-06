@@ -1,11 +1,22 @@
 """Bias mitigation for the data-level slices (guideline section 3, part 3).
 
-Starts from the per-trial slice table written by bias detection
-(one row per trial: nct_id, label, and one column per slice).
+Input:
+  The per-trial slice table written by bias detection: one row per trial
+  with nct_id, label (1 = stopped, 0 = completed, empty = unfinished) and
+  one column per slice. A multi-value slice (e.g. therapeutic_area) holds
+  its groups joined by "|".
+
+Outputs:
+  compute_weights()  one weight per trial (mean 1), plus the groups that were
+                     boosted and the groups too small to boost
+  resample()         a weighted resample of the trials, same size as the input
+  before_after()     each group's share and stopped rate before and after
 
 Two methods, chosen in the config:
-  reweight  - give each trial a weight so small groups count more
-  resample  - draw a weighted resample of the same size
+  reweight  - give each trial a weight so small groups count more; the data
+              itself is unchanged and the weights go to the training step
+  resample  - draw a weighted resample of the same size, so small groups
+              appear more often; useful for models that cannot take weights
 
 before_after() shows how each group's share and stopped rate change,
 so we can prove the mitigation did what we wanted.
