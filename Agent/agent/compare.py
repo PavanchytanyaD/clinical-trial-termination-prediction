@@ -44,6 +44,7 @@ MAX_FACTORS = 6    # risk factors returned, strongest first
 
 
 def _num(v):
+    """v as a float, or None if it is missing, NaN or not a number."""
     try:
         v = float(v)
     except (TypeError, ValueError):
