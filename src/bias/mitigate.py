@@ -87,6 +87,17 @@ def group_shares(
     return exploded.groupby("group")["w"].sum() / w.sum()
 
 
+def _boost_factor(share: pd.Series, min_share: float) -> pd.Series:
+    """Weight multiplier that lifts each group from its share to min_share.
+
+    Multiplying a group's weights by f changes its share from s to
+    f*s / (f*s + (1 - s)), since everyone else keeps their weight. Setting
+    that equal to m and solving for f gives f = m(1 - s) / (s(1 - m)), so
+    the group lands at exactly min_share (before the weight cap).
+    """
+    return min_share * (1 - share) / (share * (1 - min_share))
+
+
 def compute_weights(
     df: pd.DataFrame,
     slices: list[str],
@@ -150,7 +161,7 @@ def compute_weights(
             small = boostable(col, group_shares(df, col, sep, w))
             if small.empty:
                 continue
-            group_factor = (min_share * (1 - small) / (small * (1 - min_share))).to_dict()
+            group_factor = _boost_factor(small, min_share).to_dict()
             factor = groups[col].map(lambda gs: max(group_factor.get(g, 1.0) for g in gs))
             new_w = np.minimum(w * factor.to_numpy(dtype=float), max_weight)
             if not np.allclose(new_w, w):
