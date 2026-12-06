@@ -146,6 +146,8 @@ def gaps_by_slice(table: pd.DataFrame, min_group_size: int, min_stopped: int) ->
 
 def overall_metrics(y_true: np.ndarray, y_score: np.ndarray,
                     threshold: float) -> dict[str, float | None]:
+    """Metrics over all test trials; PR-AUC and ROC-AUC are None when only
+    one class is present."""
     from sklearn.metrics import (average_precision_score, precision_score,
                                  recall_score, roc_auc_score)
     both = len(set(y_true)) == 2
@@ -162,6 +164,8 @@ def overall_metrics(y_true: np.ndarray, y_score: np.ndarray,
 
 
 def with_slices(df: pd.DataFrame, slices: pd.DataFrame, slice_names: list[str]) -> pd.DataFrame:
+    """nct_id and label of df joined with each trial's slice groups;
+    a missing group becomes UNKNOWN."""
     out = df[["nct_id", "label"]].merge(slices, on="nct_id", how="left")
     for name in slice_names:
         out[name] = out[name].fillna("UNKNOWN").astype(str)
@@ -193,6 +197,8 @@ def evaluate(
 
 
 def markdown(summary: dict[str, Any], gaps: pd.DataFrame) -> str:
+    """The readable report (bias_model.md): overall metrics, gaps per slice
+    and the flagged gaps."""
     lines = ["# Baseline model: performance per subgroup", "",
              f"Logistic regression on {summary['n_features']} structured "
              f"features; trained on {summary['n_train']} finished trials, "
@@ -231,6 +237,8 @@ def markdown(summary: dict[str, Any], gaps: pd.DataFrame) -> str:
 
 
 def run(params: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+    """Train the baseline and both mitigations, evaluate them per group,
+    write every report to reports/bias_model/ and return the summary."""
     p = {**DEFAULTS, **params}
     model_cfg = config.get("model", {})
     threshold = float(model_cfg.get("threshold", 0.5))
@@ -307,6 +315,7 @@ def run(params: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Run the stage and record its metrics in the tracked run."""
     with tracked_step("bias_model") as run_record:
         summary = run(load_params().get("bias_model", {}), bias_config())
         for name, m in summary["overall"].items():

@@ -40,6 +40,8 @@ METHODS = ("sigmoid", "isotonic")
 def fit_calibrator(
     method: str, s: np.ndarray, y: np.ndarray,
 ) -> LogisticRegression | IsotonicRegression:
+    """A sigmoid (logistic regression) or isotonic calibrator fitted on
+    scores s and labels y."""
     if method == "sigmoid":
         from sklearn.linear_model import LogisticRegression
         return LogisticRegression(C=1e6).fit(np.reshape(s, (-1, 1)), y)
@@ -70,12 +72,14 @@ def cv_brier(method: str, s: np.ndarray, y: np.ndarray, seed: int,
 
 
 def selected_candidate(ctx: Context) -> dict[str, Any]:
+    """The candidate the select stage chose, from candidates.json."""
     name = ctx.read_json("reports/selection.json")["selected"]["name"]
     return next(c for c in ctx.read_json("candidates.json")
                 if c["name"] == name)
 
 
 def run(ctx: Context) -> dict[str, Any]:
+    """Calibrate the selected candidate; returns the calibration record."""
     return calibrate(ctx, selected_candidate(ctx))
 
 

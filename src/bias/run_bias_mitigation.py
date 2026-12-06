@@ -60,6 +60,7 @@ DEFAULTS = {
 
 
 def load_config(path: str | Path) -> dict:
+    """Read the YAML config; an empty file gives an empty dict."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"config file not found: {path}")
@@ -96,6 +97,12 @@ def _clean(value: float) -> float | None:
 
 
 def run(config: dict) -> dict:
+    """Weight or resample the finished trials and write the outputs.
+
+    Settings come from config["mitigation"], with DEFAULTS for any that
+    are missing. Returns the summary also written to
+    mitigation_summary.json.
+    """
     cfg = {**DEFAULTS, **(config.get("mitigation") or {})}
     out_dir = Path(cfg["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -176,6 +183,7 @@ def run(config: dict) -> dict:
 
 
 def _setup_logging(log_path: str = "logs/bias_mitigation.log") -> None:
+    """Log to the console and to log_path."""
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         level=logging.INFO,
@@ -185,6 +193,7 @@ def _setup_logging(log_path: str = "logs/bias_mitigation.log") -> None:
 
 
 def main() -> None:
+    """Command-line entry point; exits with code 1 if mitigation fails."""
     parser = argparse.ArgumentParser(description="Run bias mitigation on the slice table.")
     parser.add_argument("--config", default="configs/bias_config.yaml")
     args = parser.parse_args()

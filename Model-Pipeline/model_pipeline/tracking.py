@@ -68,6 +68,7 @@ def tracking_uri(ctx: Context) -> str:
 
 
 def _setup(ctx: Context) -> None:
+    """Point MLflow at this run's tracking URI and experiment."""
     uri = tracking_uri(ctx)
     mlflow_auth.ensure_token(uri)   # ID token for a Cloud Run server
     mlflow.set_tracking_uri(uri)
@@ -110,6 +111,8 @@ def log_params(ctx: Context, params: dict[str, Any]) -> None:
 
 def log_metrics(ctx: Context, metrics: dict[str, Any],
                 prefix: str = "") -> None:
+    """Log numeric metrics (None and NaN skipped) to the pipeline run,
+    with an optional name prefix."""
     # MLflow names cannot contain "+" (as in logreg+group_thresholds)
     clean = {f"{prefix}{k}".replace("+", "__"): float(v)
              for k, v in metrics.items()
@@ -121,12 +124,14 @@ def log_metrics(ctx: Context, metrics: dict[str, Any],
 
 def log_artifacts(ctx: Context, folder: Path,
                   artifact_path: str | None = None) -> None:
+    """Log a folder's files to the pipeline run."""
     with pipeline_run(ctx) as run:
         if run:
             mlflow.log_artifacts(str(folder), artifact_path)
 
 
 def set_tags(ctx: Context, tags: dict[str, str]) -> None:
+    """Set tags on the pipeline run."""
     with pipeline_run(ctx) as run:
         if run:
             mlflow.set_tags(tags)

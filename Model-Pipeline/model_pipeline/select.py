@@ -59,6 +59,8 @@ def markdown(
     tries: list[dict[str, Any]] | None = None,
     deployed: str | None = None,
 ) -> str:
+    """The selection.md text: rules, ranked candidates and, with tries,
+    the test-set attempts and the final model."""
     lines = ["# Model selection", "",
              "How the final model is chosen:", "",
              f"1. **Validation gate**: PR-AUC >= {gate['min_pr_auc']} and "
@@ -108,6 +110,10 @@ def markdown(
 
 
 def run(ctx: Context) -> dict[str, Any]:
+    """Rank the candidates by validation and bias results; writes
+    reports/selection.json and selection.md and logs them to MLflow.
+    Returns the winner, or alerts and stops the run if none is
+    eligible; also alerts if the winner has a bias alert."""
     gate, gating = ctx.params["gate"], ctx.params["bias"]["gating_slices"]
     val = ctx.read_json("reports/val_metrics.json")
     bias = ctx.read_json("reports/bias/bias_summary.json")

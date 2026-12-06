@@ -78,6 +78,7 @@ def reliability(curves: dict[str, tuple[np.ndarray, np.ndarray]], path: Path,
 
 def histogram(values: pd.Series, path: Path, title: str, xlabel: str,
               bins: int = 30) -> None:
+    """Histogram of values (counts of trials)."""
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.hist(values, bins=bins)
     ax.set_title(title)
@@ -90,6 +91,7 @@ def histogram(values: pd.Series, path: Path, title: str, xlabel: str,
 
 def confusion(y: pd.Series, s: np.ndarray, threshold: float, path: Path,
               title: str) -> None:
+    """Confusion matrix of labels y against scores s >= threshold."""
     from sklearn.metrics import ConfusionMatrixDisplay
     fig, ax = plt.subplots(figsize=(4.5, 4))
     ConfusionMatrixDisplay.from_predictions(
@@ -146,6 +148,7 @@ def bias_gap_bars(slices: pd.DataFrame, metric: str, names: list[str],
 
 
 def bars(series: pd.Series, path: Path, title: str, xlabel: str) -> None:
+    """Horizontal bars of a series, sorted by value."""
     fig, ax = plt.subplots(figsize=(7, max(3, 0.3 * len(series))))
     series.sort_values().plot.barh(ax=ax)
     ax.set_title(title)

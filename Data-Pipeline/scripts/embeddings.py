@@ -93,6 +93,7 @@ EMBED_KEYS = ["model", "batch_size", "max_length", "stride", "max_trials"]
 
 # ---------------------------------------------------------------- embedding
 def read_texts(path: Path, max_trials: int = 0) -> list[dict[str, Any]]:
+    """Rows of a JSONL file, only the first max_trials (0 = all)."""
     rows = []
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -136,32 +137,38 @@ def embed_rows(rows: list[dict[str, Any]], out_dir: Path,
 
 # ---------------------------------------------------------------- GCS
 def _gcs() -> storage.Client:
+    """A GCS client; the library is imported only when needed."""
     from google.cloud import storage
     return storage.Client()
 
 
 def _split(uri: str) -> tuple[str, str]:
+    """(bucket, object name) of a gs:// URI, without a trailing slash."""
     bucket, _, name = uri[5:].partition("/")
     return bucket, name.rstrip("/")
 
 
 def gcs_upload(path: Path, uri: str) -> None:
+    """Upload one local file to a gs:// URI."""
     bucket, name = _split(uri)
     _gcs().bucket(bucket).blob(name).upload_from_filename(str(path))
 
 
 def gcs_download(uri: str, path: Path) -> None:
+    """Download one gs:// object to path, creating its folder."""
     bucket, name = _split(uri)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     _gcs().bucket(bucket).blob(name).download_to_filename(str(path))
 
 
 def gcs_upload_dir(folder: Path, uri: str) -> None:
+    """Upload every file directly in folder under the gs:// prefix uri."""
     for p in sorted(Path(folder).iterdir()):
         gcs_upload(p, f"{uri.rstrip('/')}/{p.name}")
 
 
 def gcs_download_dir(uri: str, folder: Path) -> None:
+    """Download every object under the gs:// prefix uri into folder."""
     bucket, prefix = _split(uri)
     for blob in _gcs().list_blobs(bucket, prefix=prefix + "/"):
         name = blob.name[len(prefix) + 1:]
@@ -172,6 +179,8 @@ def gcs_download_dir(uri: str, folder: Path) -> None:
 
 # ---------------------------------------------------------------- Vertex AI
 def _session(project: str) -> AuthorizedSession:
+    """An HTTP session with the default Google credentials, billed to
+    project."""
     import google.auth
     from google.auth.transport.requests import AuthorizedSession
     creds, _ = google.auth.default(
@@ -182,6 +191,8 @@ def _session(project: str) -> AuthorizedSession:
 
 def vertex_job_spec(p: dict[str, Any], input_uri: str, output_uri: str,
                     run_name: str) -> dict[str, Any]:
+    """Body of the Vertex AI customJobs request: one replica of the GPU
+    image running this module in worker mode (one accelerator, if set)."""
     machine = {"machineType": p["machine_type"]}
     if p.get("accelerator"):
         machine.update(acceleratorType=p["accelerator"], acceleratorCount=1)
@@ -213,6 +224,7 @@ DONE_STATES = {"JOB_STATE_SUCCEEDED", "JOB_STATE_FAILED",
 
 
 def _stop(signum: int, frame: FrameType | None) -> NoReturn:
+    """SIGTERM handler: exit, so wait_for_job cancels the job."""
     raise SystemExit(f"stopped by signal {signum}")
 
 
@@ -288,6 +300,8 @@ def worker(input_uri: str, output_uri: str, settings: dict[str, Any]) -> None:
 
 
 def stage() -> None:
+    """The pipeline stage: embed locally or on Vertex AI (per
+    PIPELINE_EMBEDDINGS) and record the result in the tracked run."""
     with tracked_step("embeddings") as run:
         p = {**DEFAULTS, **load_params().get("embeddings", {}),
              **deployment()}
@@ -303,6 +317,7 @@ def stage() -> None:
 
 
 def main() -> None:
+    """Run the stage, or the worker when --worker is given."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--input")
