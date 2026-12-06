@@ -72,11 +72,15 @@ COLUMNS = {
 
 
 def _flag(rng: np.random.Generator, p_true: float, p_missing: float = 0.05) -> str:
+    """An AACT flag: "t" with probability p_true, "" (missing) with
+    p_missing, else "f"."""
     r = rng.random()
     return "" if r < p_missing else ("t" if r < p_missing + p_true else "f")
 
 
 def _date(rng: np.random.Generator, first_year: int, last_year: int) -> str:
+    """A random date in first_year to last_year, as YYYY-MM-DD, or
+    YYYY-MM for about one in ten."""
     day = dt.date(first_year, 1, 1) + dt.timedelta(
         days=int(rng.integers(0, (last_year - first_year + 1) * 365)))
     return day.isoformat() if rng.random() > 0.1 else day.isoformat()[:7]
