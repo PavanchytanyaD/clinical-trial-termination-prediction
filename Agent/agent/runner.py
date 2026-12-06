@@ -11,6 +11,9 @@ logger = logging.getLogger(__name__)
 
 @lru_cache(maxsize=1)
 def default_resources():
+    """The index and the champion scorer of the configured data version,
+    downloaded and built if needed.
+    """
     from agent.index import TrialIndex
     from agent.scoring import get_scorer
 
@@ -20,7 +23,12 @@ def default_resources():
 
 
 class Explainer:
+    """Runs the explainer graph for one trial at a time; builds the graph once.
+    """
     def __init__(self, resources=None):
+        """Use the given resources (tests pass stubs) or load the real index
+        and model.
+        """
         self.resources = resources or default_resources()
         self.graph = build_graph(self.resources)
 
@@ -52,6 +60,9 @@ class Explainer:
 
 
 def save(state, out_dir=None):
+    """Write a run's report as Markdown and HTML into out_dir (default
+    config.REPORTS_DIR); returns both paths.
+    """
     out = out_dir or config.REPORTS_DIR
     out.mkdir(parents=True, exist_ok=True)
     nct = state["nct_id"]
