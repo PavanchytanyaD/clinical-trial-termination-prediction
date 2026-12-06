@@ -135,6 +135,38 @@ def _still_too_small(
     ]
 
 
+def _write_summary(
+    df: pd.DataFrame,
+    weights: pd.Series,
+    cfg: dict,
+    out_dir: Path,
+    rate_after: float,
+    boosted: list[dict],
+    too_few: list[dict],
+    still_small: pd.DataFrame,
+) -> dict:
+    """Build the summary of what changed, write it as JSON and return it."""
+    label = cfg["label_column"]
+    summary = {
+        "method": cfg["method"],
+        "n_trials": int(len(df)),
+        "effective_sample_size": round(effective_sample_size(weights), 1),
+        "overall_stopped_rate_before": round(overall_stopped_rate(df, label), 4),
+        "overall_stopped_rate_after": round(rate_after, 4),
+        "max_weight_used": round(float(weights.max()), 3),
+        "min_group_size": cfg["min_group_size"],
+        "boosted_groups": boosted,
+        "too_few_to_mitigate": too_few,
+        "still_too_small": [
+            {"slice": r.slice, "group": r.group, "share_after": _clean(float(r.share_after))}
+            for r in still_small.itertuples()
+        ],
+    }
+    with (out_dir / SUMMARY_FILE).open("w") as f:
+        json.dump(summary, f, indent=2, allow_nan=False)
+    return summary
+
+
 def run(config: dict) -> dict:
     cfg = {**DEFAULTS, **(config.get("mitigation") or {})}
     out_dir = Path(cfg["output_dir"])
@@ -164,9 +196,7 @@ def run(config: dict) -> dict:
         out_dir / WEIGHTS_FILE, index=False
     )
 
-    method = cfg["method"]
     table, rate_after = _apply_method(df, weights, cfg, out_dir)
-    ess = effective_sample_size(weights)
 
     table.to_csv(out_dir / BEFORE_AFTER_FILE, index=False)
 
@@ -177,23 +207,9 @@ def run(config: dict) -> dict:
             row.slice, row.group, row.share_after
         )
 
-    summary = {
-        "method": method,
-        "n_trials": int(len(df)),
-        "effective_sample_size": round(ess, 1),
-        "overall_stopped_rate_before": round(overall_stopped_rate(df, label), 4),
-        "overall_stopped_rate_after": round(rate_after, 4),
-        "max_weight_used": round(float(weights.max()), 3),
-        "min_group_size": cfg["min_group_size"],
-        "boosted_groups": boosted,
-        "too_few_to_mitigate": too_few,
-        "still_too_small": [
-            {"slice": r.slice, "group": r.group, "share_after": _clean(float(r.share_after))}
-            for r in still_small.itertuples()
-        ],
-    }
-    with (out_dir / SUMMARY_FILE).open("w") as f:
-        json.dump(summary, f, indent=2, allow_nan=False)
+    summary = _write_summary(
+        df, weights, cfg, out_dir, rate_after, boosted, too_few, still_small
+    )
     logger.info("wrote outputs to %s", out_dir)
     return summary
 
