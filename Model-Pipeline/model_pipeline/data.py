@@ -212,6 +212,9 @@ def text_features(
                for name, df in parts.items()}
     for field, array in arrays.items():
         def vectors(name: str) -> np.ndarray:
+            """BioBERT vectors of one split's trials in row order; a trial
+            without a vector gets zeros.
+            """
             pos = rows_of[name]
             out = np.zeros((len(pos), array.shape[1]), dtype=np.float32)
             found = ~np.isnan(pos)
@@ -263,6 +266,9 @@ def text_score(
     position = position[~position.index.duplicated()]
 
     def vectors(df: pd.DataFrame) -> np.ndarray:
+        """The text fields' BioBERT vectors of the rows of df, side by side
+        (zeros where a trial has none).
+        """
         pos = position.reindex(df["nct_id"]).to_numpy()
         found = ~np.isnan(pos)
         blocks = []
