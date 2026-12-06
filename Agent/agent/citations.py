@@ -17,6 +17,10 @@ MIN_QUOTE = 4
 
 
 def normalize(text):
+    """Text for comparing a quote with a recorded reason: no backslashes, one
+    kind of quote mark, single spaces, lower case, no surrounding
+    punctuation.
+    """
     t = (text or "").replace("\\", "")
     t = re.sub(r"[‘’“”\"`]", "'", t)
     t = re.sub(r"\s+", " ", t).strip().lower()
@@ -24,6 +28,7 @@ def normalize(text):
 
 
 def _strings(obj):
+    """Every string inside a nested dict or list."""
     if isinstance(obj, str):
         yield obj
     elif isinstance(obj, dict):
@@ -41,6 +46,7 @@ def check(draft, index, evidence_ids, query_id):
     evidence_ids = set(evidence_ids)
 
     def check_id(nct):
+        """Why this cited trial is not allowed, or None if it is."""
         if nct == query_id:
             return "cites the trial being explained"
         if not index.has(nct):
