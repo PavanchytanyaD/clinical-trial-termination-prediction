@@ -1,0 +1,15 @@
+{
+  "displayName": "ctt-agent: service down",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "/health uptime check failing in more than one region",
+    "conditionThreshold": {
+      "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"__CHECK_ID__\"",
+      "aggregations": [{"alignmentPeriod": "1200s", "perSeriesAligner": "ALIGN_NEXT_OLDER",
+                        "crossSeriesReducer": "REDUCE_COUNT_FALSE", "groupByFields": ["resource.label.*"]}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 1, "duration": "0s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "documentation": {"mimeType": "text/markdown", "content": "The agent's /health check fails. Look at the service logs (Cloud Run > ctt-agent > Logs) and `Agent/deploy.sh status`. Roll back with `gcloud run services update-traffic ctt-agent --to-revisions PREVIOUS=100 --region us-central1`."}
+}

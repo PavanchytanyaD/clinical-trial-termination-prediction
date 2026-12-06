@@ -35,7 +35,8 @@ Northeastern University · MLOps (IE 7305) · Data pipeline assignment · [Model
 10. [Code structure](#code-structure)
 11. [Component details](#component-details)
 12. [Model pipeline (next assignment)](#model-pipeline-next-assignment)
-13. [Explainer agent](#explainer-agent)
+13. [Model deployment](#model-deployment)
+14. [Explainer agent](#explainer-agent)
 
 ---
 
@@ -612,6 +613,12 @@ Findings, both mitigations and the trade-offs: [docs/bias_report.md](docs/bias_r
 The model pipeline lives in its own folder, [`Model-Pipeline/`](Model-Pipeline/README.md), with its own README, setup guide and CI workflow (`.github/workflows/model-pipeline.yml`). It reads a data version this pipeline published, trains and tunes four models (logistic regression, XGBoost, and XGBoost and a neural network on BioBERT text features), checks them for bias with Fairlearn, selects and calibrates the best one, and registers it in the Vertex AI Model Registry. It reuses this pipeline's bias code (`src/bias/`, `Data-Pipeline/scripts/bias_model.py`) and alert emails (`Data-Pipeline/scripts/alerts.py`) without changing them.
 
 The two pipelines run separately: changes under `Model-Pipeline/` start only the model pipeline's workflow, and changes to the data pipeline start only `ci.yml`, except the shared bias and alert code above, which starts both. Documentation changes (`*.md`, `docs/`) start neither.
+
+---
+
+## Model deployment
+
+The champion model and the explainer agent are deployed on Cloud Run (https://ctt-agent-431597074609.us-central1.run.app), redeployed by CI when the agent changes or the registry promotes a new champion, and monitored weekly for model decay and data shift, which starts retraining automatically. Setup from a fresh machine, deployment, verification, CI/CD, monitoring and rollback: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 

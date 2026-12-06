@@ -1,0 +1,15 @@
+{
+  "displayName": "ctt model: retraining needed (decay or data shift)",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "weekly model check crossed a threshold",
+    "conditionThreshold": {
+      "filter": "metric.type=\"custom.googleapis.com/ctt/model/retrain_needed\" AND resource.type=\"global\"",
+      "aggregations": [{"alignmentPeriod": "600s", "perSeriesAligner": "ALIGN_MAX", "crossSeriesReducer": "REDUCE_MAX"}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 0.5, "duration": "0s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "alertStrategy": {"autoClose": "604800s"},
+  "documentation": {"mimeType": "text/markdown", "content": "The model monitor (Agent/agent/monitor.py, workflow model-monitor) found model decay or data shift and started the model-pipeline workflow. The reasons are in gs://ctt-mlops-project-data/agent/monitoring/latest.json."}
+}

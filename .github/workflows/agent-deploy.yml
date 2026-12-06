@@ -1,0 +1,140 @@
+# CD for the explainer agent and the model it serves (Cloud Run).
+#
+# One job runs Agent/deploy.sh all: read the registry's champion model ->
+# make its agent cache (data version, trial index, model package) if the
+# bucket does not have it -> build the image with Cloud Build -> deploy to
+# Cloud Run -> wait until /health reports the champion and score one trial
+# through the API. The step fails (and the email says so) if any part fails.
+#
+# Runs when:
+#   - agent code is pushed to main (a new image with the same model);
+#   - the model-pipeline workflow finishes successfully on main: if the
+#     registry now has a new champion, it is deployed; if the champion did
+#     not change (the new model was not better), nothing is deployed;
+#   - by hand (Actions > agent-deploy > Run workflow), e.g. after moving
+#     the champion alias back for a rollback.
+#
+# Google Cloud sign-in: Workload Identity Federation, as in
+# model-pipeline.yml (cicd-sa needs roles/run.admin besides its build,
+# registry, storage and Vertex AI roles). Result emails use the SMTP_* and
+# ALERT_* repository secrets.
+name: agent-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Agent/**"
+      - "!Agent/**/*.md"
+      - "Model-Pipeline/model_pipeline/artifact.py"
+      - ".github/workflows/agent-deploy.yml"
+  workflow_run:
+    workflows: [model-pipeline]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Deploy even if the service already runs the champion"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-deploy
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  test:
+    name: test Agent/
+    if: >
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r Agent/requirements-dev.txt
+      - run: pytest -q tests
+        working-directory: Agent
+
+  deploy:
+    name: deploy the champion to Cloud Run
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write   # for Workload Identity Federation
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT || 'ctt-mlops-project' }}
+      WIF_PROVIDER: ${{ vars.WIF_PROVIDER || 'projects/431597074609/locations/global/workloadIdentityPools/github-pool/providers/github-provider' }}
+      CICD_SA: ${{ vars.CICD_SA || 'cicd-sa@ctt-mlops-project.iam.gserviceaccount.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r Agent/requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.CICD_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Is a new champion waiting?
+        id: check
+        run: |
+          champion="$(Agent/deploy.sh champion | head -1 | awk '{print $2}')"
+          live="$(curl -fsS --max-time 120 "$(Agent/deploy.sh url)/health" \
+            | python -c 'import json,sys; print(json.load(sys.stdin).get("model_run",""))' || true)"
+          echo "registry champion: ${champion}; service runs: ${live:-nothing}"
+          if [ "${{ github.event_name }}" = "workflow_run" ] && [ "${champion}" = "${live}" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::the service already runs the champion ${champion}; nothing to deploy"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" != "true" ] && [ "${champion}" = "${live}" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "champion=${champion}" >> "$GITHUB_OUTPUT"
+      - name: Deploy (champion -> cache -> image -> Cloud Run -> verify)
+        if: steps.check.outputs.deploy == 'true'
+        run: Agent/deploy.sh all 2>&1 | tee deploy.log
+      - name: Record the deployment
+        if: steps.check.outputs.deploy == 'true'
+        run: |
+          {
+            echo "## Agent deployed"
+            echo
+            echo '```'
+            grep '^\[deploy' deploy.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Email the result
+        if: always() && (steps.check.outputs.deploy == 'true' || failure())
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        working-directory: Model-Pipeline
+        run: |
+          pip install pyyaml==6.0.3 >/dev/null
+          if [ "${{ job.status }}" = "success" ]; then
+            subject="Agent deployed with model ${{ steps.check.outputs.champion }}"
+          else
+            subject="Agent deployment failed on ${GITHUB_REF_NAME}"
+          fi
+          python -m model_pipeline.notify "${subject}" \
+            --body "Trigger: ${{ github.event_name }}. Commit ${GITHUB_SHA::12}. Logs: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

@@ -1,0 +1,15 @@
+{
+  "displayName": "ctt-agent: report writer (Claude) failing",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Claude calls failing",
+    "conditionThreshold": {
+      "filter": "metric.type=\"logging.googleapis.com/user/agent_claude_failures\" AND resource.type=\"cloud_run_revision\"",
+      "aggregations": [{"alignmentPeriod": "600s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM"}],
+      "comparison": "COMPARISON_GT", "thresholdValue": 2, "duration": "0s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "alertStrategy": {"autoClose": "3600s"},
+  "documentation": {"mimeType": "text/markdown", "content": "New reports cannot be written: Claude calls fail (often an expired or revoked token: replace the claude-oauth-token secret, see Agent/deploy.sh, then redeploy). Saved reports and scores still work."}
+}

@@ -311,56 +311,12 @@ Python package. It uses whatever login it finds:
 
 ## Deploying on Google Cloud
 
-Nothing is deployed yet. What changes to run it on Google Cloud:
-
-1. **Image**: push to Artifact Registry.
-
-   ```bash
-   docker tag ctt-agent us-central1-docker.pkg.dev/ctt-mlops-project/ctt/ctt-agent:v1
-   ```
-
-   ```bash
-   docker push us-central1-docker.pkg.dev/ctt-mlops-project/ctt/ctt-agent:v1
-   ```
-
-2. **Secret**: keep the Claude token or API key in Secret Manager, never in
-   the image or the repository.
-
-   ```bash
-   printf %s "$ANTHROPIC_API_KEY" | gcloud secrets create claude-api-key --data-file=-
-   ```
-
-   Give the service's service account `roles/secretmanager.secretAccessor`
-   on it, and `roles/storage.objectViewer` on the bucket.
-
-3. **Cloud Run** (simplest; scales to zero):
-
-   ```bash
-   gcloud run deploy ctt-agent --image us-central1-docker.pkg.dev/ctt-mlops-project/ctt/ctt-agent:v1 --region us-central1 --memory 4Gi --cpu 2 --timeout 300 --concurrency 4 --min-instances 1 --set-secrets ANTHROPIC_API_KEY=claude-api-key:latest --service-account ctt-agent@ctt-mlops-project.iam.gserviceaccount.com
-   ```
-
-   The container downloads the data version and the model at start-up and
-   builds the index (about a minute), so `--min-instances 1` avoids slow
-   first requests. To start faster, mount a prepared cache read-only with a
-   Cloud Storage volume (`--add-volume` and `--add-volume-mount` at `/data`),
-   or bake the cache into the image in a Cloud Build step. A report takes
-   about one minute (two Claude calls), hence the 300 s timeout.
-
-4. **GKE** (the scoping document's choice for serving): the same image in a
-   Deployment with a Service; the secret through the Secret Manager CSI
-   driver or a Kubernetes Secret synced from it; Workload Identity for the
-   bucket; the cache on a read-only volume; readiness probe on `/health`; a
-   HorizontalPodAutoscaler on CPU or request rate.
-
-5. **Model and data updates**: `AGENT_MODEL_URI` points at the registry
-   version to serve and `AGENT_DATA_VERSION` at the data version; a new
-   data version means rebuilding the index (`python -m agent.index`) and
-   rerunning the evaluation gate (`python -m agent.evaluate`) before
-   switching.
-
-6. **Monitoring**: log each report's citation check (it is in the JSON
-   response) and run the Claude judges on a sample of live reports, as in
-   section 10 of the scoping document.
+Deployed on Cloud Run: https://ctt-agent-431597074609.us-central1.run.app.
+`Agent/deploy.sh all` deploys the registry's champion model with the agent
+(cache, image, Cloud Run, verification); CI redeploys on agent changes and
+new champions, and `agent/monitor.py` checks the deployed model for decay
+and data shift every week. The full guide, with setup from a fresh machine,
+CI/CD, monitoring, alerts and rollback: [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 Gemini on Vertex AI is the scoping document's planned model; this build
 uses Claude as asked. Only [`agent/llm.py`](agent/llm.py) talks to the

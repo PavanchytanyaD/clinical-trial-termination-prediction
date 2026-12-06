@@ -1,5 +1,7 @@
 """The FastAPI service with the explainer stubbed."""
 
+import json
+
 from fastapi.testclient import TestClient
 
 from agent import llm
@@ -60,3 +62,26 @@ def test_bad_and_unknown_ids(tiny_index):
 def test_llm_down(tiny_index):
     with client(tiny_index, fail=True) as c:
         assert c.post("/explain", json={"nct_id": QUERY}).status_code == 503
+
+
+def test_score_and_predict_log_predictions(tiny_index, tmp_path,
+                                           monkeypatch, capsys):
+    logged = tmp_path / "predictions"
+    monkeypatch.setenv("AGENT_PREDICTIONS_DIR", str(logged))
+    monkeypatch.setenv("AGENT_MODEL_VERSION", "7")
+    with client(tiny_index) as c:
+        r = c.get(f"/api/score/{QUERY.lower()}")
+        assert r.status_code == 200
+        assert r.json()["probability"] == 0.35
+        assert c.get("/api/score/NCT00000000").status_code == 404
+        r = c.post("/predict", json={"instances": [QUERY, "bad",
+                                                   "NCT00000000"]})
+        preds = r.json()["predictions"]
+        assert preds[0]["flagged"] is True
+        assert preds[1]["error"] and preds[2]["error"] == "unknown trial"
+        assert c.get("/health").json()["model_version"] == "7"
+    files = sorted(logged.rglob("*.json"))
+    assert len(files) == 2   # the two scored trials, not the errors
+    rec = json.loads(files[0].read_text())
+    assert rec["nct_id"] == QUERY and rec["model_version"] == "7"
+    assert '"message": "prediction"' in capsys.readouterr().out

@@ -130,12 +130,13 @@ def download(force=False):
     return record
 
 
-def download_model(force=False):
-    """Copy the champion model package to config.MODEL_DIR."""
-    dest = config.MODEL_DIR
+def download_model(force=False, uri=None, dest=None):
+    """Copy the champion model package (config.MODEL_URI, or `uri`) to
+    config.MODEL_DIR (or `dest`)."""
+    dest = Path(dest or config.MODEL_DIR)
     if (dest / "model_card.json").exists() and not force:
         return dest
-    uri = config.MODEL_URI
+    uri = uri or config.MODEL_URI
     if not uri.startswith("gs://"):
         return Path(uri)
     import gcsfs

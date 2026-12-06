@@ -5,6 +5,8 @@
     GET  /api/meta               the same, plus the agent's evaluation results
     GET  /api/trials?q=&limit=   test-split trials to explain (no outcomes)
     GET  /api/report/{nct_id}    a saved report, if there is one
+    GET  /api/score/{nct_id}     the model's stop-risk score only (no Claude)
+    POST /predict                {"instances": ["NCT04137159", ...]} -> scores
     POST /api/explain/stream     run the agent, streamed as server-sent events
     POST /explain                {"nct_id": "NCT04137159", "format": "json"}
                                  format "json" (default): report, markdown
@@ -15,6 +17,11 @@ the image, AGENT_REPORTS_DIR the ones written since), so opening a trial a
 second time costs no Claude call. If AGENT_PASSCODE is set, writing a new
 report needs that code in the X-Access-Code header; saved reports stay open
 to everyone.
+
+Every score the service returns is logged for model monitoring
+(agent/monitor.py): one JSON line on stdout (Cloud Logging) and, if
+AGENT_PREDICTIONS_DIR is set, one JSON file per prediction in that folder
+(on Cloud Run, a bucket folder: gs://<bucket>/agent/predictions/).
 
 Run locally:
 
@@ -30,7 +37,9 @@ import json
 import logging
 import os
 import re
+import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -73,6 +82,38 @@ class ExplainRequest(BaseModel):
 
 class StreamRequest(BaseModel):
     nct_id: str = Field(..., examples=["NCT04137159"])
+
+
+class PredictRequest(BaseModel):
+    instances: list[str] = Field(..., min_length=1, max_length=100,
+                                 examples=[["NCT04137159", "NCT04199754"]])
+
+
+PREDICTION_FIELDS = ("model_run", "raw_score", "threshold", "flagged",
+                     "probability", "band")
+
+
+def log_prediction(nct, score, source):
+    """Record one served prediction for monitoring (never fails a
+    request)."""
+    now = datetime.now(timezone.utc)
+    rec = {"nct_id": nct, "time": now.isoformat(timespec="seconds"),
+           "source": source, "data_version": config.DATA_VERSION,
+           "model_version": os.environ.get("AGENT_MODEL_VERSION"),
+           **{k: score.get(k) for k in PREDICTION_FIELDS}}
+    # one JSON line on stdout: Cloud Logging stores it as jsonPayload
+    print(json.dumps({"severity": "INFO", "message": "prediction", **rec}),
+          flush=True)
+    folder = os.environ.get("AGENT_PREDICTIONS_DIR")
+    if not folder:
+        return
+    try:
+        out = Path(folder) / now.strftime("%Y-%m-%d")
+        out.mkdir(parents=True, exist_ok=True)
+        name = f"{now:%H%M%S}-{nct}-{uuid.uuid4().hex[:6]}.json"
+        (out / name).write_text(json.dumps(rec))
+    except OSError as exc:
+        logger.warning("prediction not logged: %s", exc)
 
 
 def _clean_id(raw):
@@ -139,6 +180,8 @@ def create_app(explainer_factory=None):
         return {"status": "ok",
                 "data_version": config.DATA_VERSION,
                 "model_run": card.get("run_id"),
+                "model_version": os.environ.get("AGENT_MODEL_VERSION"),
+                "model_uri": config.MODEL_URI,
                 "index_trials": index.meta.get("n_index"),
                 "llm": "on" if ex.resources.use_llm else "off",
                 "writer_model": config.CLAUDE_MODEL}
@@ -205,6 +248,37 @@ def create_app(explainer_factory=None):
         rep.pop("actual_outcome", None)
         return with_outcome(rep, index) if outcome else rep
 
+    def score_one(nct, source):
+        ex = app.state.explainer
+        if not ex.resources.index.has(nct):
+            raise KeyError(nct)
+        score = ex.resources.scorer.score(nct)
+        log_prediction(nct, score, source)
+        return score
+
+    @app.get("/api/score/{nct_id}")
+    def score(nct_id: str):
+        nct = _clean_id(nct_id)
+        try:
+            return {"nct_id": nct, **score_one(nct, "score")}
+        except KeyError:
+            raise HTTPException(404, f"{nct} is not in data version "
+                                     f"{config.DATA_VERSION}")
+
+    @app.post("/predict")
+    def predict(req: PredictRequest):
+        out = []
+        for raw in req.instances:
+            nct = (raw or "").strip().upper()
+            if not NCT_RE.match(nct):
+                out.append({"nct_id": raw, "error": "not an NCT number"})
+                continue
+            try:
+                out.append({"nct_id": nct, **score_one(nct, "predict")})
+            except KeyError:
+                out.append({"nct_id": nct, "error": "unknown trial"})
+        return {"predictions": out}
+
     @app.get("/api/outcome/{nct_id}")
     def outcome(nct_id: str):
         nct = _clean_id(nct_id)
@@ -239,6 +313,8 @@ def create_app(explainer_factory=None):
                                    "label": STEPS.get(node, node)}
                             if node == "score_trial" and "score" in data:
                                 msg["score"] = data["score"]
+                                log_prediction(nct, data["score"],
+                                               "explain")
                             yield sse("step", msg)
                         else:
                             rep = data.get("report")
@@ -271,6 +347,8 @@ def create_app(explainer_factory=None):
             logger.error("writer failed for %s: %s", nct, exc)
             raise HTTPException(503, "the report writer (Claude) is not "
                                      "available; try again later")
+        if state.get("score"):
+            log_prediction(nct, state["score"], "explain")
         if req.format == "markdown":
             return PlainTextResponse(state["markdown"],
                                      media_type="text/markdown")
