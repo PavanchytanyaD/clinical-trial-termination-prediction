@@ -31,13 +31,12 @@ import logging
 import re
 import time
 from collections import Counter
-from pathlib import Path
 
 import numpy as np
 
 from agent import config, llm, prompts
 from agent.runner import Explainer
-from agent.themes import THEMES, classify, label
+from agent.themes import classify, label
 
 logger = logging.getLogger("evaluate")
 OUT = config.AGENT_ROOT / "eval" / "results"
@@ -46,6 +45,10 @@ TARGETS = {"citation_validity": 0.98, "grounding": 0.90, "reason_match": 0.70}
 
 
 def gold_set(index, n_stopped, n_completed, seed, exclude=()):
+    """Draw the evaluation trials from the test split with a fixed seed:
+    stopped trials with a recorded reason (and the themes of that reason)
+    and completed trials. Trials used while tuning the prompts are excluded.
+    """
     t = index.table
     test = t[(t["split"] == "test") & ~t["nct_id"].isin(set(exclude))]
     stopped = test[test["stopped"] & (test["why_stopped"] != "")]
@@ -68,12 +71,18 @@ def gold_set(index, n_stopped, n_completed, seed, exclude=()):
 
 
 def _report_text(rep):
+    """The written parts of a report (summary, reasons, risk factors,
+    suggestions) as JSON for the judges.
+    """
     keep = {k: rep.get(k) for k in ("summary", "likely_reasons",
                                     "risk_factors", "design_suggestions")}
     return json.dumps(keep, indent=1, ensure_ascii=False)
 
 
 async def judge_grounding(state, model):
+    """Ask a Claude judge whether every factual claim of the report is
+    supported by the evidence pack the agent was given.
+    """
     prompt = ("Evidence pack the agent was given (JSON):\n"
               + json.dumps(state["pack"], indent=1, ensure_ascii=False)
               + "\n\nThe agent's explanation (JSON):\n"
@@ -87,6 +96,9 @@ async def judge_grounding(state, model):
 
 
 async def judge_match(state, recorded, model):
+    """Ask a Claude judge whether one of the report's likely reasons matches
+    the reason the trial really recorded when it stopped.
+    """
     predicted = [{"rank": i + 1, "theme": r["label"],
                   "explanation": r["explanation"]}
                  for i, r in enumerate(state["report"]["likely_reasons"])]
@@ -98,6 +110,9 @@ async def judge_match(state, recorded, model):
 
 
 async def evaluate_one(explainer, item, model, sem):
+    """Explain one evaluation trial and run the judges on the report; a failure
+    is recorded as an error, not raised.
+    """
     async with sem:
         t0 = time.time()
         out = {**item}
@@ -154,6 +169,9 @@ async def evaluate_one(explainer, item, model, sem):
 
 
 def _rate(num, den):
+    """num / den rounded to 4 decimals, or None when there is nothing to divide
+    by.
+    """
     return None if den == 0 else round(num / den, 4)
 
 
@@ -165,8 +183,8 @@ def wilson(k, n, z=1.96):
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) \
         / (1 + z * z / n)
-    return [round(max(0.0, centre - half), 3), round(min(1.0, centre + half),
-                                                      3)]
+    low, high = centre - half, centre + half
+    return [round(max(0.0, low), 3), round(min(1.0, high), 3)]
 
 
 def theme_check_all(index):
@@ -199,6 +217,10 @@ def theme_check_all(index):
 
 
 def summarize(results, index):
+    """The evaluation numbers: citation validity (final and first attempt),
+    grounding, reason match, decline rate and time per trial, each with a
+    95% interval, and whether each scoping target is met.
+    """
     ok = [r for r in results if "error" not in r]
     answered = [r for r in ok if not r["declined"]]
     stopped = [r for r in ok if r["kind"] == "stopped"]
@@ -288,14 +310,20 @@ def summarize(results, index):
 
 
 def to_markdown(s, results):
+    """The evaluation summary as a Markdown report (eval/results/summary.md).
+    """
     def pct(x):
+        """A share as a percentage with one decimal, or n/a."""
         return "n/a" if x is None else f"{x:.1%}"
 
     def ci(key):
+        """The 95% interval of a summary number, as text."""
         c = s.get(key + "_ci95")
         return "" if not c else f" ({c[0]:.0%} to {c[1]:.0%})"
 
     def ci2(key):
+        """The 95% interval of a number of the code-only theme check, as text.
+        """
         c = s["theme_check_all_test"].get(key + "_ci95")
         return "" if not c else f" ({c[0]:.0%} to {c[1]:.0%})"
 
@@ -403,6 +431,7 @@ async def rejudge(model, workers):
     sem = asyncio.Semaphore(workers)
 
     async def one(r):
+        """Judge the reason match of one stopped trial again."""
         if r["kind"] != "stopped" or r.get("declined") or "error" in r:
             return
         reasons = likely_reasons_of(r["nct_id"])
@@ -419,6 +448,9 @@ async def rejudge(model, workers):
 
 
 def summarize_only():
+    """Recompute the summary from saved results without running the agent
+    again.
+    """
     from agent.index import TrialIndex
     index = TrialIndex.load()
     gold = json.loads((OUT / "gold_set.json").read_text())
@@ -434,6 +466,10 @@ def summarize_only():
 
 
 async def run(args):
+    """Run the evaluation: draw the trials, explain and judge each (resuming
+    from saved results unless --fresh), then write the results and the
+    summary.
+    """
     explainer = Explainer()
     index = explainer.resources.index
     OUT.mkdir(parents=True, exist_ok=True)
@@ -469,6 +505,7 @@ async def run(args):
 
 
 def main():
+    """Command line of the evaluation."""
     p = argparse.ArgumentParser(description="Evaluate the explainer agent.")
     p.add_argument("--n-stopped", type=int, default=40)
     p.add_argument("--n-completed", type=int, default=10)
