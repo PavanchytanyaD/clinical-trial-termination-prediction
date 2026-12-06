@@ -70,6 +70,7 @@ def fit_threshold_steps(
 def apply_threshold_steps(scores: np.ndarray, slices: dict[str, np.ndarray],
                           steps: list[dict[str, Any]],
                           threshold: float) -> np.ndarray:
+    """Move scores by fitted threshold steps, one slice after the other."""
     s = np.asarray(scores, dtype=float)
     for step in steps:
         s = shift_for_groups(s, slices[step["slice"]], step["cuts"],
@@ -220,10 +221,12 @@ def assess_split(
 # ---------- report ----------
 
 def f3(v: float | None) -> str:
+    """A number with 3 decimals, or "n/a" if missing."""
     return "n/a" if v is None or pd.isna(v) else f"{v:.3f}"
 
 
 def gap_cell(r: Any) -> str:
+    """Report cell of one slice gap row: gap [interval] (worst group)."""
     if r.status == "insufficient data":
         return f"n/a ({r.n_qualified} qualified)"
     return (f"{f3(r.gap)} [{f3(r.ci_low)}, {f3(r.ci_high)}] "
@@ -232,6 +235,8 @@ def gap_cell(r: Any) -> str:
 
 def rules_text(b: dict[str, Any], gate: dict[str, Any], gating: list[str],
                report: list[str], split: str = "validation") -> list[str]:
+    """Markdown bullets explaining the bias gate rule with this
+    config's values."""
     level = int(round(100 * float(b.get("ci_level", 0.9))))
     return [
         f"- **Gap** of a metric for a group = overall value minus the "
@@ -264,6 +269,8 @@ def markdown(
     candidates: list[dict[str, Any]],
     val: pd.DataFrame,
 ) -> str:
+    """The bias_report.md text: gate rule, decision per candidate, gaps
+    per slice, per-group metrics, mitigation trade-offs and limits."""
     b, gate = ctx.params["bias"], ctx.params["gate"]
     names, gating = slice_roles(ctx, val)
     report = [s for s in names if s not in gating]
@@ -408,6 +415,11 @@ def markdown(
 
 
 def run(ctx: Context) -> dict[str, dict[str, Any]]:
+    """Score every candidate on the validation set, add the
+    group_thresholds candidates (rewrites candidates.json and
+    val_metrics.json), check per-group gaps and write reports/bias/.
+    Logs gaps to MLflow, sends an alert if a candidate is blocked or
+    lacks data, and returns the summary per candidate."""
     b, gate = ctx.params["bias"], ctx.params["gate"]
     threshold = ctx.params["evaluation"]["threshold"]
     seed = int(ctx.params["seed"])
