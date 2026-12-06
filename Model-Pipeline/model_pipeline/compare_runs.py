@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_EXPERIMENT = "ctt-model-development"
 DEFAULT_METRIC = "test_pr_auc"
+DEFAULT_OUT = "reports/run_comparison"  # where the table and chart go
 TAGS = ("selected_model", "registry_version")
 PARENT_TAG = "mlflow.parentRunId"
 
@@ -117,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
                              "to combine several")
     parser.add_argument("--experiment", default=DEFAULT_EXPERIMENT)
     parser.add_argument("--metric", default=DEFAULT_METRIC)
-    parser.add_argument("--out", default="reports/run_comparison")
+    parser.add_argument("--out", default=DEFAULT_OUT)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
