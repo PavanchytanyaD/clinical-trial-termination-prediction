@@ -1,0 +1,142 @@
+{
+  "nct_id": "NCT04163679",
+  "title": "Vaginal Preparation and Azithromycin to Reduce Post Cesarean Infections",
+  "phase": "NA",
+  "sponsor_class": "FED",
+  "lead_sponsor": "Womack Army Medical Center",
+  "conditions": "Infection; Obstetric Labor Complications; Endometritis; Cesarean Delivery Affecting Fetus; Wounds Injuries",
+  "registered": "2019-11-08",
+  "planned_start": "2019-09-18",
+  "generated_at": "2026-12-05T18:23:42+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.215,
+    "threshold": 0.5,
+    "flagged": false,
+    "probability": 0.0926,
+    "band": "low",
+    "drivers": {
+      "up": [
+        {
+          "element": "inclusion criteria wording",
+          "contribution": 0.157
+        }
+      ],
+      "down": [
+        {
+          "element": "summary wording",
+          "contribution": -0.489
+        },
+        {
+          "element": "title wording",
+          "contribution": -0.324
+        },
+        {
+          "element": "description wording",
+          "contribution": -0.257
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.09,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 1,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.292,
+    "weak": true
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.37,
+      "share_all_stopped": 0.3269,
+      "n_trials": 11,
+      "examples": [
+        "NCT03797833",
+        "NCT03990207",
+        "NCT04034615",
+        "NCT03913702"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.348,
+      "share_all_stopped": 0.1665,
+      "n_trials": 10,
+      "examples": [
+        "NCT04014400",
+        "NCT03866772",
+        "NCT03925818",
+        "NCT03816852"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.192,
+      "share_all_stopped": 0.2154,
+      "n_trials": 6,
+      "examples": [
+        "NCT04034615",
+        "NCT03857659",
+        "NCT04125498",
+        "NCT03859908"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.068,
+      "share_all_stopped": 0.1887,
+      "n_trials": 2,
+      "examples": [
+        "NCT03815500",
+        "NCT03925155"
+      ]
+    },
+    {
+      "theme": "efficacy",
+      "label": "Efficacy or futility",
+      "share_similar": 0.06,
+      "share_all_stopped": 0.0404,
+      "n_trials": 2,
+      "examples": [
+        "NCT03954990",
+        "NCT03881007"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.058,
+      "share_all_stopped": 0.1192,
+      "n_trials": 2,
+      "examples": [
+        "NCT04124809",
+        "NCT04053491"
+      ]
+    }
+  ],
+  "declined": true,
+  "decline_reason": "Only 1 past stopped trials are close enough to this trial (text similarity of at least 0.3; 3 are needed), so there is not enough evidence to say why it might stop. The risk score above still applies.",
+  "summary": null,
+  "likely_reasons": [],
+  "risk_factors": [],
+  "design_suggestions": [],
+  "evidence": [],
+  "citation_check": null,
+  "writer": "rule",
+  "reviewed": false,
+  "prompt_version": "writer-v3+review-v1",
+  "actual_outcome": {
+    "overall_status": "TERMINATED",
+    "why_stopped": "Enrollment issues"
+  }
+}

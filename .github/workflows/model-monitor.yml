@@ -1,0 +1,94 @@
+# Model monitoring and the retraining trigger (Agent/agent/monitor.py).
+#
+# Every Monday, and by hand: the model the Cloud Run service is serving
+# scores the newest data version's finished test trials; its PR-AUC,
+# ROC-AUC, precision, recall and F1 are compared with the model card, and
+# the feature and score distributions with the data it was validated on
+# (PSI), plus the predictions the service logged. The numbers go to Cloud
+# Monitoring (dashboard and alerts) and the report to
+# gs://ctt-mlops-project-data/agent/monitoring/.
+#
+# If a threshold in Agent/monitoring/thresholds.yaml is crossed, the job
+# starts the model-pipeline workflow on the newest data version (retrain,
+# validate, test, promote only if better than the champion); when that
+# finishes, agent-deploy deploys the new champion, or keeps the current
+# one if the new model was not better. An email goes out when retraining
+# is triggered and when this job fails.
+name: model-monitor
+
+on:
+  schedule:
+    - cron: "0 13 * * 1"   # Mondays 13:00 UTC
+  workflow_dispatch:
+    inputs:
+      data_version:
+        description: "Data version to check (empty: the newest)"
+        default: ""
+      trigger:
+        description: "Start retraining if a threshold is crossed"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  monitor:
+    name: check the deployed model
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write    # start the model-pipeline workflow
+      id-token: write   # for Workload Identity Federation
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT || 'ctt-mlops-project' }}
+      GCP_PROJECT: ${{ vars.GCP_PROJECT || 'ctt-mlops-project' }}
+      WIF_PROVIDER: ${{ vars.WIF_PROVIDER || 'projects/431597074609/locations/global/workloadIdentityPools/github-pool/providers/github-provider' }}
+      CICD_SA: ${{ vars.CICD_SA || 'cicd-sa@ctt-mlops-project.iam.gserviceaccount.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r Agent/requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.CICD_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Monitor decay and data shift
+        id: monitor
+        working-directory: Agent
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          args=(--service-url "$(./deploy.sh url)")
+          [ -n "${{ inputs.data_version }}" ] && args+=(--data-version "${{ inputs.data_version }}")
+          [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.trigger }}" = "true" ] && args+=(--trigger)
+          python -m agent.monitor "${args[@]}"
+      - name: Email the retraining trigger or a failure
+        if: steps.monitor.outputs.retrain == 'true' || failure()
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        working-directory: Model-Pipeline
+        run: |
+          pip install pyyaml==6.0.3 >/dev/null
+          if [ "${{ steps.monitor.outputs.retrain }}" = "true" ]; then
+            subject="Model monitoring started retraining"
+            body="Reasons: ${{ steps.monitor.outputs.reasons }}"
+          else
+            subject="Model monitoring job failed"
+            body="The weekly check did not finish."
+          fi
+          python -m model_pipeline.notify "${subject}" \
+            --body "${body}. Logs: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

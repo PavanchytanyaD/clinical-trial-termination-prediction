@@ -1,0 +1,440 @@
+[
+ {
+  "nct_id": "NCT04174911",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "covid 19",
+  "gold_themes": [
+   "covid"
+  ]
+ },
+ {
+  "nct_id": "NCT04186377",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Inability to recruit subjects",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04173325",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Closed by the IRB 5/26/22 due to non-compliance",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04153071",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Per Investigator and sponsor decision",
+  "gold_themes": [
+   "sponsor_decision",
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04169360",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "The FDA determined that there is not adequate safety information to continue clinical investigations using ANS-6637 and Amygdala Neurosciences, the product company of ANS-6637, is no longer pursuing research with this compound.",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04197219",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "PI is leaving institution",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04154150",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Midway through this pilot study, funding was obtained to support a much larger study of the same interventions in this clinical population. Therefore the pilot study was halted so as not to compete with enrollment for the larger study.",
+  "gold_themes": [
+   "enrollment",
+   "funding"
+  ]
+ },
+ {
+  "nct_id": "NCT04150666",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "No subjects are willing to participating.",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04180761",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "No partecipants Enrolled",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04209790",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Suspended to identify a permanent PI at site level. Decision to Terminate was made on 7/29/25 because no other PI able to take on project.",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04720742",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Due to the COVID-19 pandemic the financial sponsor of the trial suspended the study funding due to funding limitations and based on various considerations, including the uncertainties of conducting the study in the volatile scenario of this pandemic.",
+  "gold_themes": [
+   "funding",
+   "covid"
+  ]
+ },
+ {
+  "nct_id": "NCT04199754",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Slow accrual rate due to national contrast shortage",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04140513",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "PI decision",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04131556",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "The study was stopped because based on the planned interim analysis of the data of Part 1, palatability of both pediatric formulations was not acceptable.",
+  "gold_themes": [
+   "efficacy"
+  ]
+ },
+ {
+  "nct_id": "NCT04154033",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Funding",
+  "gold_themes": [
+   "funding"
+  ]
+ },
+ {
+  "nct_id": "NCT04129320",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Change in study design",
+  "gold_themes": [
+   "other"
+  ]
+ },
+ {
+  "nct_id": "NCT04182945",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Not enough patients having fever symptoms",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04149522",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "The mepitel film was expired and was no longer available.",
+  "gold_themes": [
+   "other"
+  ]
+ },
+ {
+  "nct_id": "NCT04201145",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Funding complications coupled with competing scientific objectives",
+  "gold_themes": [
+   "funding",
+   "safety"
+  ]
+ },
+ {
+  "nct_id": "NCT04145674",
+  "kind": "stopped",
+  "overall_status": "SUSPENDED",
+  "why_stopped": "budget issues",
+  "gold_themes": [
+   "funding"
+  ]
+ },
+ {
+  "nct_id": "NCT04227327",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Difficulties in patient recruitment",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04166929",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "low recruitment",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04197362",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "The study was terminated due to the PI leaving for sabbatical.",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04199520",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "In clinical treatment, most patients with stage IV breast cancer received surgical treatment, which made it difficult to enroll this project, so this study was terminated.",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04181957",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "COVID-19",
+  "gold_themes": [
+   "covid"
+  ]
+ },
+ {
+  "nct_id": "NCT04163679",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Enrollment issues",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04165148",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "There is no more material",
+  "gold_themes": [
+   "other"
+  ]
+ },
+ {
+  "nct_id": "NCT04163718",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Drug no longer available",
+  "gold_themes": [
+   "other"
+  ]
+ },
+ {
+  "nct_id": "NCT04197999",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "After demonstrating the on target effect of GMI-1359 via pharmacodynamic markers (CXCR4 and E-selectin), Sponsor terminated the trial due to COVID-related slow enrollment.",
+  "gold_themes": [
+   "enrollment",
+   "safety",
+   "covid"
+  ]
+ },
+ {
+  "nct_id": "NCT04165408",
+  "kind": "stopped",
+  "overall_status": "SUSPENDED",
+  "why_stopped": "One site still open but on hold due to financial issues. Enrollment will resume once payments are started up again. Other sites closed.",
+  "gold_themes": [
+   "enrollment",
+   "funding",
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04206761",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "issues related to Covid-19 restrictions/shutdowns",
+  "gold_themes": [
+   "covid"
+  ]
+ },
+ {
+  "nct_id": "NCT04216472",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "\\<75% participation",
+  "gold_themes": [
+   "other"
+  ]
+ },
+ {
+  "nct_id": "NCT04207320",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Study terminated by PI",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04178564",
+  "kind": "stopped",
+  "overall_status": "SUSPENDED",
+  "why_stopped": "Covid-19 pandemic",
+  "gold_themes": [
+   "covid"
+  ]
+ },
+ {
+  "nct_id": "NCT04175132",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "New efficacy data from another study",
+  "gold_themes": [
+   "efficacy"
+  ]
+ },
+ {
+  "nct_id": "NCT04232852",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "lack of funding",
+  "gold_themes": [
+   "funding"
+  ]
+ },
+ {
+  "nct_id": "NCT04182867",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Participant recruitment difficulties within the time frame",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04202211",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "Protocol changed substantially enough to warrant a separate submission",
+  "gold_themes": [
+   "operations"
+  ]
+ },
+ {
+  "nct_id": "NCT04176419",
+  "kind": "stopped",
+  "overall_status": "TERMINATED",
+  "why_stopped": "Workforce shortage",
+  "gold_themes": [
+   "other"
+  ]
+ },
+ {
+  "nct_id": "NCT04178642",
+  "kind": "stopped",
+  "overall_status": "WITHDRAWN",
+  "why_stopped": "no participants enrolled",
+  "gold_themes": [
+   "enrollment"
+  ]
+ },
+ {
+  "nct_id": "NCT04195828",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04201353",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04195321",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04191876",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04152668",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04161989",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04144426",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04183140",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04163406",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ },
+ {
+  "nct_id": "NCT04210440",
+  "kind": "completed",
+  "overall_status": "COMPLETED",
+  "why_stopped": "",
+  "gold_themes": []
+ }
+]

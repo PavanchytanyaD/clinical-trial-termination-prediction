@@ -1,0 +1,7 @@
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+# reports written by the CLI; the examples are kept
+reports/*
+!reports/examples/
