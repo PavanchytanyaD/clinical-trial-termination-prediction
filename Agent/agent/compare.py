@@ -51,6 +51,11 @@ def _num(v):
     return None if math.isnan(v) else v
 
 
+def _values(rows, field):
+    """Numeric values of one field across rows, skipping missing ones."""
+    return [x for x in (_num(r.get(field)) for r in rows) if x is not None]
+
+
 def design_of(record):
     out = {}
     for f in [*NUMERIC, *BINARY]:
@@ -65,10 +70,8 @@ def compare(trial, stopped_rows, completed_rows):
     factors, table = [], []
     for field, name in NUMERIC.items():
         v = _num(trial.get(field))
-        s = [x for x in (_num(r.get(field)) for r in stopped_rows)
-             if x is not None]
-        c = [x for x in (_num(r.get(field)) for r in completed_rows)
-             if x is not None]
+        s = _values(stopped_rows, field)
+        c = _values(completed_rows, field)
         if v is None or len(s) < MIN_GROUP or len(c) < MIN_GROUP:
             continue
         ms, mc = float(np.median(s)), float(np.median(c))
@@ -88,10 +91,8 @@ def compare(trial, stopped_rows, completed_rows):
                          f"{mc:g}")})
     for field, name in BINARY.items():
         v = _num(trial.get(field))
-        s = [x for x in (_num(r.get(field)) for r in stopped_rows)
-             if x is not None]
-        c = [x for x in (_num(r.get(field)) for r in completed_rows)
-             if x is not None]
+        s = _values(stopped_rows, field)
+        c = _values(completed_rows, field)
         if v is None or len(s) < MIN_GROUP or len(c) < MIN_GROUP:
             continue
         rs, rc = float(np.mean(s)), float(np.mean(c))
