@@ -23,6 +23,9 @@ class Context:
 
     def __init__(self, work: str | Path, params: dict[str, Any],
                  snapshot: str | None = None, source: str | None = None) -> None:
+        """Create the run's work folder; snapshot and source, when given,
+        override params.yaml for this run.
+        """
         self.work = Path(work)
         self.work.mkdir(parents=True, exist_ok=True)
         self.params = params
