@@ -20,7 +20,13 @@ from src.bias.run_bias_mitigation import run
 
 
 def make_trials(n_big=95, n_small=3, n_unknown=2):
-    """Toy slice table: one big sponsor group, one small one, a few UNKNOWN."""
+    """Toy slice table: one big sponsor group, one small one, a few UNKNOWN.
+
+    With the defaults there are 100 trials: 95 INDUSTRY, 3 NIH (a 3% share,
+    below the 5% min_share most tests use) and 2 with no sponsor (UNKNOWN,
+    which is never boosted). Labels alternate 0/1, and every trial has the
+    same therapeutic_area, so that slice has nothing to boost.
+    """
     sponsors = ["INDUSTRY"] * n_big + ["NIH"] * n_small + [None] * n_unknown
     n = len(sponsors)
     return pd.DataFrame(
@@ -33,7 +39,7 @@ def make_trials(n_big=95, n_small=3, n_unknown=2):
     )
 
 
-# --- small helpers -----------------------------------------------------------
+# --- labeled_trials, split_values, group_shares ------------------------------
 
 
 def test_labeled_trials_drops_unfinished():
@@ -60,7 +66,7 @@ def test_group_shares_counts_multi_value_trial_in_each_group():
     assert shares["b"] == pytest.approx(0.25)
 
 
-# --- weights -----------------------------------------------------------------
+# --- compute_weights ---------------------------------------------------------
 
 
 def test_small_group_gets_higher_weight():
@@ -163,12 +169,27 @@ def test_missing_slice_column_raises():
         compute_weights(make_trials(), ["region"], 0.05, 10)
 
 
+# --- effective_sample_size ---------------------------------------------------
+
+
 def test_effective_sample_size():
     assert effective_sample_size([1, 1, 1, 1]) == pytest.approx(4)
     assert effective_sample_size([4, 0, 0, 0]) == pytest.approx(1)
 
 
-# --- before/after and resampling --------------------------------------------
+# --- resample ----------------------------------------------------------------
+
+
+def test_resample_same_size_and_reproducible():
+    df = make_trials()
+    w, _, _ = compute_weights(df, ["sponsor_class"], min_share=0.05, max_weight=10)
+    a = resample(df, w, seed=1)
+    b = resample(df, w, seed=1)
+    assert len(a) == len(df)
+    assert a["nct_id"].tolist() == b["nct_id"].tolist()
+
+
+# --- before_after ------------------------------------------------------------
 
 
 def test_reweight_lifts_small_group_share():
@@ -181,16 +202,7 @@ def test_reweight_lifts_small_group_share():
     assert nih["too_small_before"] and not nih["too_small_after"]
 
 
-def test_resample_same_size_and_reproducible():
-    df = make_trials()
-    w, _, _ = compute_weights(df, ["sponsor_class"], min_share=0.05, max_weight=10)
-    a = resample(df, w, seed=1)
-    b = resample(df, w, seed=1)
-    assert len(a) == len(df)
-    assert a["nct_id"].tolist() == b["nct_id"].tolist()
-
-
-# --- end to end --------------------------------------------------------------
+# --- run (end to end) --------------------------------------------------------
 
 
 def _config(tmp_path, method="reweight"):

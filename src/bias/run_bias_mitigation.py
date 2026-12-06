@@ -33,6 +33,12 @@ from src.bias.mitigate import (
 
 logger = logging.getLogger("bias_mitigation")
 
+# Output files, written to the config's output_dir.
+WEIGHTS_FILE = "trial_weights.csv"
+RESAMPLED_FILE = "resampled_trials.csv"
+BEFORE_AFTER_FILE = "mitigation_before_after.csv"
+SUMMARY_FILE = "mitigation_summary.json"
+
 # Used when a setting is missing from the config's "mitigation" section.
 DEFAULTS = {
     "input_path": "data/processed/trial_slices.csv",
@@ -84,7 +90,7 @@ def read_slices(path: str | Path, id_col: str) -> pd.DataFrame:
         raise KeyError(f"id column '{id_col}' not found in {path}")
     dupes = int(df[id_col].duplicated().sum())
     if dupes:
-        logger.warning("dropping %d duplicate trials", dupes)
+        logger.warning("dropped %d duplicate trials", dupes)
         df = df.drop_duplicates(subset=id_col)
     return df
 
@@ -94,6 +100,72 @@ def _clean(value: float) -> float | None:
     if isinstance(value, float) and value != value:
         return None
     return value
+
+
+def _apply_method(
+    df: pd.DataFrame, weights: pd.Series, cfg: dict, out_dir: Path
+) -> tuple[pd.DataFrame, float]:
+    """Apply the configured method; return the before/after table and the
+    overall stopped rate after mitigation. Resampling also writes its data."""
+    label, sep, slices = cfg["label_column"], cfg["multi_value_sep"], cfg["slices"]
+    method = cfg["method"]
+    if method == "reweight":
+        table = before_after(df, df, slices, label, cfg["min_share"], sep, after_weights=weights)
+        rate_after = overall_stopped_rate(df, label, weights)
+    elif method == "resample":
+        sampled = resample(df, weights, seed=cfg["random_seed"])
+        sampled.to_csv(out_dir / RESAMPLED_FILE, index=False)
+        table = before_after(df, sampled, slices, label, cfg["min_share"], sep)
+        rate_after = overall_stopped_rate(sampled, label)
+        logger.info("resample kept %d unique trials", sampled[cfg["id_column"]].nunique())
+    else:
+        raise ValueError(f"unknown mitigation method '{method}' (use reweight or resample)")
+    return table, rate_after
+
+
+def _still_too_small(
+    table: pd.DataFrame, too_few: list[dict], skip_groups: list[str]
+) -> pd.DataFrame:
+    """Rows of the before/after table for groups we tried to boost but the
+    weight cap stopped. Too-few groups are reported separately."""
+    too_few_keys = {(g["slice"], g["group"]) for g in too_few}
+    return table[
+        table["too_small_after"]
+        & ~table["group"].isin(skip_groups)
+        & ~pd.Series(list(zip(table["slice"], table["group"]))).isin(too_few_keys)
+    ]
+
+
+def _write_summary(
+    df: pd.DataFrame,
+    weights: pd.Series,
+    cfg: dict,
+    out_dir: Path,
+    rate_after: float,
+    boosted: list[dict],
+    too_few: list[dict],
+    still_small: pd.DataFrame,
+) -> dict:
+    """Build the summary of what changed, write it as JSON and return it."""
+    label = cfg["label_column"]
+    summary = {
+        "method": cfg["method"],
+        "n_trials": int(len(df)),
+        "effective_sample_size": round(effective_sample_size(weights), 1),
+        "overall_stopped_rate_before": round(overall_stopped_rate(df, label), 4),
+        "overall_stopped_rate_after": round(rate_after, 4),
+        "max_weight_used": round(float(weights.max()), 3),
+        "min_group_size": cfg["min_group_size"],
+        "boosted_groups": boosted,
+        "too_few_to_mitigate": too_few,
+        "still_too_small": [
+            {"slice": r.slice, "group": r.group, "share_after": _clean(float(r.share_after))}
+            for r in still_small.itertuples()
+        ],
+    }
+    with (out_dir / SUMMARY_FILE).open("w") as f:
+        json.dump(summary, f, indent=2, allow_nan=False)
+    return summary
 
 
 def run(config: dict) -> dict:
@@ -128,56 +200,23 @@ def run(config: dict) -> dict:
         )
 
     pd.DataFrame({cfg["id_column"]: df[cfg["id_column"]], "weight": weights}).to_csv(
-        out_dir / "trial_weights.csv", index=False
+        out_dir / WEIGHTS_FILE, index=False
     )
 
-    method = cfg["method"]
-    if method == "reweight":
-        table = before_after(df, df, slices, label, cfg["min_share"], sep, after_weights=weights)
-        rate_after = overall_stopped_rate(df, label, weights)
-        ess = effective_sample_size(weights)
-    elif method == "resample":
-        sampled = resample(df, weights, seed=cfg["random_seed"])
-        sampled.to_csv(out_dir / "resampled_trials.csv", index=False)
-        table = before_after(df, sampled, slices, label, cfg["min_share"], sep)
-        rate_after = overall_stopped_rate(sampled, label)
-        ess = effective_sample_size(weights)
-        logger.info("resample kept %d unique trials", sampled[cfg["id_column"]].nunique())
-    else:
-        raise ValueError(f"unknown mitigation method '{method}' (use reweight or resample)")
+    table, rate_after = _apply_method(df, weights, cfg, out_dir)
 
-    table.to_csv(out_dir / "mitigation_before_after.csv", index=False)
+    table.to_csv(out_dir / BEFORE_AFTER_FILE, index=False)
 
-    # Groups we tried to boost but the weight cap stopped. Too-few groups are reported separately.
-    too_few_keys = {(g["slice"], g["group"]) for g in too_few}
-    still_small = table[
-        table["too_small_after"]
-        & ~table["group"].isin(cfg["skip_groups"])
-        & ~pd.Series(list(zip(table["slice"], table["group"]))).isin(too_few_keys)
-    ]
+    still_small = _still_too_small(table, too_few, cfg["skip_groups"])
     for row in still_small.itertuples():
         logger.warning(
             "still too small after mitigation: %s=%s (share %.4f)",
             row.slice, row.group, row.share_after
         )
 
-    summary = {
-        "method": method,
-        "n_trials": int(len(df)),
-        "effective_sample_size": round(ess, 1),
-        "overall_stopped_rate_before": round(overall_stopped_rate(df, label), 4),
-        "overall_stopped_rate_after": round(rate_after, 4),
-        "max_weight_used": round(float(weights.max()), 3),
-        "min_group_size": cfg["min_group_size"],
-        "boosted_groups": boosted,
-        "too_few_to_mitigate": too_few,
-        "still_too_small": [
-            {"slice": r.slice, "group": r.group, "share_after": _clean(float(r.share_after))}
-            for r in still_small.itertuples()
-        ],
-    }
-    with (out_dir / "mitigation_summary.json").open("w") as f:
-        json.dump(summary, f, indent=2, allow_nan=False)
+    summary = _write_summary(
+        df, weights, cfg, out_dir, rate_after, boosted, too_few, still_small
+    )
     logger.info("wrote outputs to %s", out_dir)
     return summary
 
