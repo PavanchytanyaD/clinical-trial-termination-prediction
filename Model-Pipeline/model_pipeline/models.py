@@ -79,6 +79,9 @@ def build_nn(hp: dict[str, Any], y: np.ndarray, seed: int) -> Pipeline:
     from sklearn.preprocessing import StandardScaler
 
     def network(s: int) -> MLPClassifier:
+        """One neural network with the tuned settings and random seed s
+        (several seeds are averaged).
+        """
         return MLPClassifier(
             hidden_layer_sizes=tuple(hp.get("hidden_layer_sizes", (128,))),
             alpha=float(hp.get("alpha", 1.0)),
