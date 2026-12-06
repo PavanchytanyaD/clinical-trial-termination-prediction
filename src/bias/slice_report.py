@@ -5,17 +5,22 @@ trials and unfinished trials, then flags groups that are too small or whose
 stopped rate is far from the overall rate.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import pandas as pd
 
 
-def explode_slice(trials, slice_name):
+def explode_slice(trials: pd.DataFrame, slice_name: str) -> pd.DataFrame:
     """One row per (trial, group). A trial in "a|b" counts once in each."""
     out = trials.copy()
     out[slice_name] = out[slice_name].str.split("|")
     return out.explode(slice_name)
 
 
-def slice_table(trials, slice_name, n_finished_total, overall_rate):
+def slice_table(trials: pd.DataFrame, slice_name: str, n_finished_total: int,
+                overall_rate: float) -> pd.DataFrame:
     """Counts and stopped rate for each group of one slice."""
     rows = explode_slice(trials, slice_name)
     label = rows.groupby(slice_name)["label"]
@@ -36,7 +41,9 @@ def slice_table(trials, slice_name, n_finished_total, overall_rate):
     return table
 
 
-def data_slice_report(trials, slice_names, min_share, max_rate_gap):
+def data_slice_report(trials: pd.DataFrame, slice_names: list[str],
+                      min_share: float, max_rate_gap: float
+                      ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Return (report table, summary dict) for all slices."""
     finished = trials[trials.label.notna()]
     overall_rate = finished.label.mean()
@@ -49,7 +56,7 @@ def data_slice_report(trials, slice_names, min_share, max_rate_gap):
     report["too_small"] = report.share < min_share
     report["large_gap"] = report.rate_gap.abs() > max_rate_gap
 
-    def rounded(x):
+    def rounded(x: float) -> float | None:
         # NaN (group with no finished trials) is not valid JSON; use null.
         return None if pd.isna(x) else round(float(x), 4)
 
