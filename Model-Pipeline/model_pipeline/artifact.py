@@ -64,6 +64,7 @@ def threshold_steps(cand: dict[str, Any],
 
 
 def _load_model(path: Path) -> Any:
+    """torch.load for a .pt/.pth file, joblib.load otherwise."""
     if path.suffix in (".pt", ".pth"):
         import torch
         return torch.load(path, map_location="cpu", weights_only=False)
@@ -75,6 +76,9 @@ class PackagedModel:
     """A model artifact folder, ready to score rows."""
 
     def __init__(self, folder: str | Path) -> None:
+        """Load the model card, the model and, if present, the calibrator
+        and the text PCA bundle. Raises FileNotFoundError without a model
+        file and TypeError if the model has no predict_proba."""
         import joblib
 
         self.folder = Path(folder)
@@ -104,6 +108,7 @@ class PackagedModel:
 
     @property
     def has_groups(self) -> bool:
+        """True if the model has per-group threshold steps."""
         return bool(self.steps)
 
     def text_values(
@@ -137,9 +142,12 @@ class PackagedModel:
         return out
 
     def missing_columns(self, available: Iterable[str]) -> list[str]:
+        """Feature columns of the model not in available."""
         return [c for c in self.columns if c not in set(available)]
 
     def probabilities(self, X: np.ndarray | list[list[float]]) -> np.ndarray:
+        """Raw positive-class scores of the model, before any group
+        thresholds."""
         return np.asarray(self.model.predict_proba(
             np.asarray(X, dtype=float))[:, 1], dtype=float)
 
@@ -175,6 +183,8 @@ class PackagedModel:
         return s
 
     def group_threshold(self, group: str | None) -> float:
+        """Decision threshold of a group for a one-slice model; the overall
+        threshold for other groups and other models."""
         return float(self.cuts.get(group, self.threshold)) \
             if self.cuts else self.threshold
 
@@ -187,4 +197,5 @@ class PackagedModel:
 
 
 def load(folder: str | Path) -> PackagedModel:
+    """The PackagedModel in an artifact folder."""
     return PackagedModel(folder)
