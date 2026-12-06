@@ -41,6 +41,8 @@ logger = logging.getLogger("model_pipeline")
 
 
 def _sync(remote: str, local: Path, down: bool) -> None:
+    """Copy a gs:// work folder down to local (down=True) or local back
+    up to it."""
     import gcsfs
     fs = gcsfs.GCSFileSystem()
     remote = remote.removeprefix("gs://").rstrip("/")
@@ -68,10 +70,12 @@ def clean_outputs(work: str | Path) -> None:
 
 
 def new_run_id() -> str:
+    """run-<date>-<time>-<4 hex>."""
     return time.strftime("run-%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
 
 
 def run_stage(ctx: Context, name: str) -> Any:
+    """Import a stage's module and run it, logging how long it took."""
     module = importlib.import_module(f"model_pipeline.{STAGES[name]}")
     start = time.time()
     logger.info("stage %s: start", name)
@@ -81,6 +85,8 @@ def run_stage(ctx: Context, name: str) -> Any:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Command line: run one stage or all of them (see the module doc).
+    Sends an alert when a full run finishes or a stage fails."""
     parser = argparse.ArgumentParser(description="CTT model pipeline")
     parser.add_argument("--stage", default="all",
                         choices=["all", *STAGES])
