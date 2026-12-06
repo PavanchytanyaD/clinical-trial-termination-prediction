@@ -17,6 +17,12 @@ ties every part of the data pipeline assignment together:
 | Bias detection and mitigation | `scripts/bias.py` calls `../src/bias/` (data); `scripts/bias_model.py` (baseline model per group) |
 | BioBERT text embeddings | `scripts/text.py`, `scripts/embeddings.py` call `../src/features/`; GPU job on Vertex AI |
 
+What uses its output: the [model pipeline](../Model-Pipeline/README.md)
+trains on a published data version (read by md5 from the DVC store), and
+the [explainer agent](../Agent/README.md) builds its trial index from the
+same version; both are deployed together as TrialSight
+([DEPLOYMENT.md](../DEPLOYMENT.md)).
+
 The stages call the team's shared code in `../src/` (ingestion, features,
 bias, error handling). The same DAG runs in two places:
 

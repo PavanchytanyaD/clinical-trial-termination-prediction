@@ -8,9 +8,14 @@ reasons they recorded when they stopped.
 - Data: only data version `20261115` of the data pipeline (24,235 trials
   registered in 2019), fetched by md5 from the DVC store in
   `gs://ctt-mlops-project-data`.
-- Model: the champion package `xgboost_text` (run `run-20261115-200412`,
-  test PR-AUC 0.467, ROC-AUC 0.784), loaded with the model pipeline's own
-  loader. The agent reproduces the model card's test metrics exactly.
+- Model: whatever the Vertex AI Model Registry calls `champion`, loaded
+  with the model pipeline's own loader; the deployment picks it up
+  automatically. Now the blend (registry version 8, test PR-AUC 0.513,
+  ROC-AUC 0.796). The agent reproduces the model card's test metrics
+  exactly. The evaluation below was run with the earlier champion,
+  `xgboost_text` (test PR-AUC 0.467, ROC-AUC 0.784).
+- Product: the web app and API are deployed as **TrialSight** on Cloud Run:
+  https://ctt-agent-431597074609.us-central1.run.app
 - Writer: Claude (`claude-opus-5-5`) through the Claude Agent SDK,
   orchestrated with LangGraph.
 - `why_stopped` is never a model feature. It is the agent's reference data

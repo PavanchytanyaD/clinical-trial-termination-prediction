@@ -282,19 +282,28 @@ python Model-Pipeline/vertex/submit.py --snapshot 20261115 \
   --mlflow-uri https://ctt-mlflow-xlnvxclr5a-uc.a.run.app          # run the pipeline
 ```
 
-#### What we ran (2026-11-15)
+#### What we ran
 
-These cloud runs used the earlier candidate set (no LightGBM, text score
-or blend); the new candidates have only run locally so far.
+The first runs (2026-11-15 and 12-01) used the earlier candidate set; since
+2026-12-06 every run on Google Cloud includes LightGBM, the text score and
+the blend.
 
 | Run | Started by | How it ran | Result |
 |---|---|---|---|
 | `run-20261115-133055` | `submit.py` | `load_data` to `bias` as pipeline steps; Vertex AI had no machine for `select` for 20+ minutes, so `select` to `register` ran in one custom job on the same work folder (no retraining) | version 1, `champion` |
 | `run-20261115-200412` | GitHub Actions (push) | all ten steps, 31 minutes | version 2; tied version 1 on the same 3,362 test trials ("not worse"), so it became `champion` |
+| `run-20261201-170759` | GitHub Actions (push) | all ten steps | version 3, same `xgboost_text` (tied) |
+| `run-20261206-012258` | GitHub Actions (merge of the model improvements) | all ten steps, new candidate set | version 4: **blend**, test PR-AUC 0.513 vs the champion's 0.467 on the same rows, so it became `champion` |
+| `run-20261206-174822` to `run-20261206-213438` | GitHub Actions (team commits) | all ten steps | versions 5 to 8: the same blend with identical metrics, each promoted as "not worse"; version 8 is the current `champion` |
 
-Both picked `xgboost_text` with identical test metrics (PR-AUC 0.467
-(random 0.185), ROC-AUC 0.784, precision 0.327, recall 0.754, bias gap
-0.174): the run is reproducible.
+The first runs picked `xgboost_text` with identical test metrics (PR-AUC
+0.467 (random 0.185), ROC-AUC 0.784, precision 0.327, recall 0.754, bias
+gap 0.174). The runs since 2026-12-06 picked the **blend** with identical
+metrics every time: PR-AUC 0.513, ROC-AUC 0.796, recall 0.756, precision
+0.338, region recall gap 0.196 (alert, not blocked), so the runs are
+reproducible. On Google Cloud the blend ranks first (selection score 0.401
+vs 0.399 for LightGBM + text, reweighted); the local run above ranked them
+the other way by 0.003, a difference in the last digits between machines.
 
 #### Proof that every component ran
 
@@ -443,6 +452,13 @@ Charts and tables: `reports/sensitivity/`.
   python -m model_pipeline.registry status
   python -m model_pipeline.registry rollback --version 1
   ```
+
+- **Deployment**: the champion is served to users by TrialSight on Cloud
+  Run, together with the explainer agent. After every successful run,
+  `agent-deploy.yml` checks whether the champion changed and, if so,
+  rebuilds and redeploys the service; a weekly monitor checks the deployed
+  model for decay and data drift and starts this pipeline again when a
+  threshold is crossed. Details: [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 ---
 

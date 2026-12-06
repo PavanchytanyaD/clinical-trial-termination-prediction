@@ -2,7 +2,9 @@
 
 # Predicting Early Termination of Clinical Trials
 
-**An MLOps pipeline that turns the public ClinicalTrials.gov registry into versioned, validated, bias-checked training data, orchestrated by Airflow and versioned by DVC, on your laptop or on Google Cloud.**
+**TrialSight: predicts whether a registered clinical trial will stop early, and an AI agent explains why by citing similar past trials. Built end to end as an MLOps system on Google Cloud: a versioned data pipeline, an automated model pipeline, continuous deployment and monitoring.**
+
+**Live: [ctt-agent-431597074609.us-central1.run.app](https://ctt-agent-431597074609.us-central1.run.app)**
 
 [![CI](https://github.com/PavanchytanyaD/clinical-trial-termination-prediction/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PavanchytanyaD/clinical-trial-termination-prediction/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
@@ -11,9 +13,10 @@
 ![Great Expectations](https://img.shields.io/badge/Great%20Expectations-1.24-FF6310)
 ![Fairlearn](https://img.shields.io/badge/Fairlearn-0.15-4B8BBE)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Composer%20%7C%20Vertex%20AI%20%7C%20GCS-4285F4?logo=googlecloud&logoColor=white)
+![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Composer%20%7C%20Vertex%20AI%20%7C%20Cloud%20Run%20%7C%20GCS-4285F4?logo=googlecloud&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-agent-1C3C3C)
 
-Northeastern University · MLOps (IE 7305) · Data pipeline assignment · [Model pipeline assignment →](Model-Pipeline/README.md)
+Northeastern University · MLOps (IE 7305) · [Data pipeline](Data-Pipeline/README.md) · [Model pipeline](Model-Pipeline/README.md) · [Deployment](DEPLOYMENT.md) · [Explainer agent](Agent/README.md)
 
 </div>
 
@@ -22,6 +25,7 @@ Northeastern University · MLOps (IE 7305) · Data pipeline assignment · [Model
 ## Contents
 
 1. [The project](#the-project)
+   - [The whole system at a glance](#the-whole-system-at-a-glance)
 2. [The data pipeline at a glance](#the-data-pipeline-at-a-glance)
 3. [How to run the pipeline: two ways](#how-to-run-the-pipeline-two-ways)
    - [Way 1: on your machine (Docker)](#way-1-on-your-machine-docker)
@@ -34,9 +38,9 @@ Northeastern University · MLOps (IE 7305) · Data pipeline assignment · [Model
 9. [Tests and code quality](#tests-and-code-quality)
 10. [Code structure](#code-structure)
 11. [Component details](#component-details)
-12. [Model pipeline (next assignment)](#model-pipeline-next-assignment)
+12. [Model pipeline](#model-pipeline)
 13. [Model deployment](#model-deployment)
-14. [Explainer agent](#explainer-agent)
+14. [Explainer agent (TrialSight)](#explainer-agent-trialsight)
 
 ---
 
@@ -49,9 +53,35 @@ Clinical trials are expensive, and many are stopped early (terminated, withdrawn
 | **Data** | [ClinicalTrials.gov](https://clinicaltrials.gov) through the [AACT](https://aact.ctti-clinicaltrials.org/) database (about 600,000 trials, refreshed daily). One row is one trial (NCT ID). |
 | **Label** | 1 = terminated, withdrawn or suspended; 0 = completed; trials still running are left out of training |
 | **Features** | 155 structured design features (phase, design, sponsor, sites, eligibility, conditions) plus BioBERT embeddings of the trial text |
-| **Models (next assignments)** | a classical baseline on the structured features, then BioBERT embeddings + structured features in a neural network; an agent that explains predictions |
-| **This assignment** | the **data pipeline** that produces that data, monthly, versioned and checked |
-| **Model pipeline** | trains, tunes, bias-checks and registers the model on that data: [`Model-Pipeline/`](Model-Pipeline/README.md) |
+| **Model** | seven model families tuned and compared; the champion is a blend of XGBoost (structured features + a BioBERT text score) and a neural network: test PR-AUC **0.513** (random 0.185), ROC-AUC **0.796** |
+| **Agent** | a LangGraph agent finds similar past trials, groups their recorded stop reasons and has Claude write a report whose every citation is checked against the registry |
+| **Product** | **TrialSight**, a web app and API on Cloud Run |
+
+### The whole system at a glance
+
+```
+AACT (ClinicalTrials.gov)
+   │  monthly, Airflow on Cloud Composer
+   ▼
+Data pipeline ──► data version (DVC, gs://ctt-mlops-project-data): features, slices, weights, BioBERT vectors
+   │  every change on main, GitHub Actions → Vertex AI Pipelines
+   ▼
+Model pipeline ──► Vertex AI Model Registry: "champion" moves only if the new model is not worse
+   │  agent-deploy.yml: champion → cache → image → Cloud Run → verify
+   ▼
+TrialSight (Cloud Run) ──► risk score + agent report with checked citations
+   │  model-monitor.yml, weekly: decay and data drift
+   └──► thresholds crossed → retrain (back to the model pipeline)
+```
+
+| Part | What it does | Results | Read more |
+|---|---|---|---|
+| **Data pipeline** | 10 Airflow tasks: acquire AACT, build 155 features, validate against a frozen baseline (475 rules), detect anomalies, bias slices and weights, BioBERT embeddings on a Vertex AI GPU, publish a DVC data version | data version `20261115`: 24,235 trials (16,808 finished, 18.4% stopped); 475/475 checks passed | [Data-Pipeline/README.md](Data-Pipeline/README.md) |
+| **Model pipeline** | 10 stages on Vertex AI: load data, tune 7 families (87 trials, MLflow), validate, bias check (Fairlearn), select, calibrate, test, lead time, SHAP, register | blend, test PR-AUC 0.513, ROC-AUC 0.796; flags stopped trials a median 34.5 months ahead; registry version 8 is champion | [Model-Pipeline/README.md](Model-Pipeline/README.md) |
+| **Deployment** | `Agent/deploy.sh all` deploys the registry's champion to Cloud Run; CI redeploys on agent changes and new champions; Cloud Monitoring alerts and dashboard; weekly decay and drift check that starts retraining | live at the link above; `/health`, `/api/score`, `/predict` | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| **Explainer agent** | LangGraph: score → retrieve similar trials (13,446 indexed) → group stop reasons → compare designs → Claude writes → citations checked in code | on 50 test trials: 100% citations valid, 100% grounded, top reason matched 70% | [Agent/README.md](Agent/README.md) |
+
+The sections below document the data pipeline in detail (the data pipeline assignment). The model pipeline, deployment and agent each have their own README, linked above.
 
 ---
 
@@ -608,9 +638,9 @@ Findings, both mitigations and the trade-offs: [docs/bias_report.md](docs/bias_r
 
 ---
 
-## Model pipeline (next assignment)
+## Model pipeline
 
-The model pipeline lives in its own folder, [`Model-Pipeline/`](Model-Pipeline/README.md), with its own README, setup guide and CI workflow (`.github/workflows/model-pipeline.yml`). It reads a data version this pipeline published, trains and tunes four models (logistic regression, XGBoost, and XGBoost and a neural network on BioBERT text features), checks them for bias with Fairlearn, selects and calibrates the best one, and registers it in the Vertex AI Model Registry. It reuses this pipeline's bias code (`src/bias/`, `Data-Pipeline/scripts/bias_model.py`) and alert emails (`Data-Pipeline/scripts/alerts.py`) without changing them.
+The model pipeline lives in its own folder, [`Model-Pipeline/`](Model-Pipeline/README.md), with its own README, setup guide and CI workflow (`.github/workflows/model-pipeline.yml`). It reads a data version this pipeline published, tunes seven model families (logistic regression, XGBoost, XGBoost on BioBERT text features or on a BioBERT text score, LightGBM and a neural network on text features, and a blend), checks them for bias with Fairlearn, selects and calibrates the best one, tests it once on the newest trials and registers it in the Vertex AI Model Registry, where it becomes `champion` only if it is not worse than the current one. The current champion is the blend: test PR-AUC 0.513 (random 0.185), ROC-AUC 0.796. It reuses this pipeline's bias code (`src/bias/`, `Data-Pipeline/scripts/bias_model.py`) and alert emails (`Data-Pipeline/scripts/alerts.py`) without changing them.
 
 The two pipelines run separately: changes under `Model-Pipeline/` start only the model pipeline's workflow, and changes to the data pipeline start only `ci.yml`, except the shared bias and alert code above, which starts both. Documentation changes (`*.md`, `docs/`) start neither.
 
@@ -618,13 +648,21 @@ The two pipelines run separately: changes under `Model-Pipeline/` start only the
 
 ## Model deployment
 
-The champion model and the explainer agent are deployed on Cloud Run (https://ctt-agent-431597074609.us-central1.run.app), redeployed by CI when the agent changes or the registry promotes a new champion, and monitored weekly for model decay and data shift, which starts retraining automatically. Setup from a fresh machine, deployment, verification, CI/CD, monitoring and rollback: [DEPLOYMENT.md](DEPLOYMENT.md).
+The champion model and the explainer agent are deployed together as **TrialSight** on Cloud Run (https://ctt-agent-431597074609.us-central1.run.app).
+
+- **Deploy:** `Agent/deploy.sh all` reads the registry's champion, packs its data version, trial index and model into the image (Cloud Build), deploys it to Cloud Run and checks that `/health` reports that model and that a trial can be scored.
+- **CI/CD:** `agent-deploy.yml` redeploys when agent code changes on main, and after every successful model pipeline run if the registry has a new champion.
+- **Monitoring:** `model-monitor.yml` checks the deployed model every week for decay (PR-AUC, ROC-AUC, recall, F1 against the model card) and data drift (PSI); a crossed threshold starts the model pipeline and sends an email. Cloud Monitoring has an uptime check, four alert policies and a dashboard.
+
+Setup from a fresh machine, verification and rollback: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
-## Explainer agent
+## Explainer agent (TrialSight)
 
-The agent that explains why a flagged trial may stop early lives in [`Agent/`](Agent/README.md): a LangGraph graph that scores the trial with the champion model, finds similar past trials in a BioBERT trial index, groups their recorded stop reasons, compares designs, and has Claude write a report whose citations are checked in code. It has a CLI (`python -m agent.explain NCT...`), a FastAPI service, a Dockerfile, tests and an evaluation against the scoping targets.
+The agent that explains why a trial may stop early lives in [`Agent/`](Agent/README.md): a LangGraph graph that scores the trial with the champion model, finds similar past trials in a BioBERT index of 13,446 finished trials, groups their recorded stop reasons into themes, compares designs, and has Claude write a report. Every cited trial and quoted reason is checked against the registry in code, and the agent declines when the evidence is too thin. On 50 held-out test trials, 100% of citations were valid, 100% of claims were grounded in the evidence, and the top reason matched the recorded reason 70% of the time, meeting the scoping targets (98%, 90%, 70%).
+
+It runs as the TrialSight web app and API (`/api/score`, `/predict`, a streamed report endpoint), a CLI (`python -m agent.explain NCT...`), with tests and its evaluation in `Agent/eval/`.
 
 ---
 
