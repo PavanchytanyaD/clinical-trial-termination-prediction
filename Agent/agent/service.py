@@ -76,15 +76,18 @@ STEPS = {
 
 
 class ExplainRequest(BaseModel):
+    """Body of POST /explain: the trial and the format of the answer."""
     nct_id: str = Field(..., examples=["NCT04137159"])
     format: Literal["json", "markdown", "html"] = "json"
 
 
 class StreamRequest(BaseModel):
+    """Body of POST /api/explain/stream: the trial to explain."""
     nct_id: str = Field(..., examples=["NCT04137159"])
 
 
 class PredictRequest(BaseModel):
+    """Body of POST /predict: up to 100 NCT numbers to score."""
     instances: list[str] = Field(..., min_length=1, max_length=100,
                                  examples=[["NCT04137159", "NCT04199754"]])
 
@@ -117,6 +120,9 @@ def log_prediction(nct, score, source):
 
 
 def _clean_id(raw):
+    """The NCT number in upper case, or a 422 error if it does not look like
+    one.
+    """
     nct = (raw or "").strip().upper()
     if not NCT_RE.match(nct):
         raise HTTPException(422, "nct_id must look like NCT01234567")
@@ -136,6 +142,9 @@ def saved_report(nct):
 
 
 def save_report(report):
+    """Save a newly written report to AGENT_REPORTS_DIR so the next visitor
+    gets it without a Claude call. A failed save is logged, not raised.
+    """
     out = Path(config.REPORTS_DIR)
     try:
         out.mkdir(parents=True, exist_ok=True)
@@ -161,6 +170,10 @@ def create_app(explainer_factory=None):
 
     @asynccontextmanager
     async def lifespan(app):
+        """Load the explainer (index, model and graph) once at start-up, and
+        limit how many reports are written at the same time
+        (AGENT_MAX_RUNS).
+        """
         if explainer_factory is not None:
             app.state.explainer = explainer_factory()
         else:
@@ -174,6 +187,9 @@ def create_app(explainer_factory=None):
                   version="1.1", lifespan=lifespan)
 
     def info():
+        """What the service runs: data version, model run, registry version,
+        index size and whether Claude is on.
+        """
         ex = app.state.explainer
         index = ex.resources.index
         card = getattr(ex.resources.scorer, "card", {}) or {}
@@ -188,10 +204,15 @@ def create_app(explainer_factory=None):
 
     @app.get("/health")
     def health():
+        """Health check for Cloud Run and the uptime check."""
         return info()
 
     @app.get("/api/meta")
     def meta():
+        """What the web page shows in its footer and About section: the service
+        info, the model's test metrics, the agent's evaluation results, and
+        whether writing a report needs an access code.
+        """
         out = info()
         out["passcode_required"] = bool(os.environ.get("AGENT_PASSCODE"))
         try:
@@ -211,6 +232,10 @@ def create_app(explainer_factory=None):
 
     @app.get("/api/trials")
     def trials(q: str = "", limit: int = 60):
+        """Finished trials of the test split (registered October to December
+        2019, never seen in training), optionally filtered by a search text;
+        trials with a saved report come first.
+        """
         index = app.state.explainer.resources.index
         t = index.table
         rows = t[(t["split"] == "test") & t["label"].notna()]
@@ -240,6 +265,9 @@ def create_app(explainer_factory=None):
 
     @app.get("/api/report/{nct_id}")
     def get_report(nct_id: str, outcome: bool = False):
+        """A saved report, with the trial's real outcome only when asked for;
+        404 if no report was written yet.
+        """
         nct = _clean_id(nct_id)
         rep = saved_report(nct)
         if rep is None:
@@ -249,6 +277,9 @@ def create_app(explainer_factory=None):
         return with_outcome(rep, index) if outcome else rep
 
     def score_one(nct, source):
+        """Score one trial and log the prediction for monitoring; KeyError if
+        the trial is not in the data version.
+        """
         ex = app.state.explainer
         if not ex.resources.index.has(nct):
             raise KeyError(nct)
@@ -258,6 +289,7 @@ def create_app(explainer_factory=None):
 
     @app.get("/api/score/{nct_id}")
     def score(nct_id: str):
+        """The model's score for one trial, without Claude."""
         nct = _clean_id(nct_id)
         try:
             return {"nct_id": nct, **score_one(nct, "score")}
@@ -267,6 +299,9 @@ def create_app(explainer_factory=None):
 
     @app.post("/predict")
     def predict(req: PredictRequest):
+        """Scores for several trials at once; an invalid or unknown NCT number
+        gets an error entry instead of failing the whole request.
+        """
         out = []
         for raw in req.instances:
             nct = (raw or "").strip().upper()
@@ -281,6 +316,9 @@ def create_app(explainer_factory=None):
 
     @app.get("/api/outcome/{nct_id}")
     def outcome(nct_id: str):
+        """What really happened to the trial (status and recorded reason),
+        shown on the page only when the visitor asks.
+        """
         nct = _clean_id(nct_id)
         index = app.state.explainer.resources.index
         if not index.has(nct):
@@ -290,6 +328,10 @@ def create_app(explainer_factory=None):
     @app.post("/api/explain/stream")
     async def explain_stream(req: StreamRequest,
                              x_access_code: str | None = Header(None)):
+        """Write a new report and stream the progress as server-sent events:
+        start, one step event per graph node (the score arrives early), then
+        report or error. Needs the access code when AGENT_PASSCODE is set.
+        """
         nct = _clean_id(req.nct_id)
         ex = app.state.explainer
         if not ex.resources.index.has(nct):
@@ -301,7 +343,11 @@ def create_app(explainer_factory=None):
                                      "new report")
 
         async def events():
+            """The event stream itself; at most AGENT_MAX_RUNS runs write
+            reports at the same time.
+            """
             def sse(kind, payload):
+                """One server-sent event."""
                 return f"event: {kind}\ndata: {json.dumps(payload)}\n\n"
 
             yield sse("start", {"nct_id": nct})
@@ -336,6 +382,9 @@ def create_app(explainer_factory=None):
 
     @app.post("/explain")
     async def explain(req: ExplainRequest):
+        """Write a report and return it in one response (JSON, Markdown or
+        HTML).
+        """
         nct = _clean_id(req.nct_id)
         ex = app.state.explainer
         if not ex.resources.index.has(nct):
@@ -362,6 +411,7 @@ def create_app(explainer_factory=None):
 
         @app.get("/", include_in_schema=False)
         def page():
+            """The web page."""
             return FileResponse(WEB_DIR / "index.html")
 
     return app
