@@ -61,6 +61,8 @@ class ValidationFailed(Exception):
 
 
 def load_suite(path: Path) -> gx.ExpectationSuite:
+    """Read an expectation suite from its JSON file, keeping each
+    expectation's severity (critical by default)."""
     d = json.loads(path.read_text())
     expectations = [
         ExpectationConfiguration(type=e["type"], kwargs=e["kwargs"],
@@ -123,6 +125,7 @@ def run_suite(df: pd.DataFrame, suite: gx.ExpectationSuite) -> list[dict[str, An
 
 def _finding(name: str, column: str | None, baseline: float | None, current: float | None,
              limit: float, ok: bool) -> dict[str, Any]:
+    """One drift check result (always a warning)."""
     return {"check": "drift", "expectation": name, "column": column,
             "severity": "warning", "success": bool(ok),
             "observed": {"baseline": baseline, "current": current,
@@ -166,6 +169,8 @@ def compare_statistics(current: dict[str, Any], baseline: dict[str, Any],
 
 def summarize(checks: list[dict[str, Any]], suite_source: str, snapshot: str | None,
               fail_on: str) -> dict[str, Any]:
+    """Counts of passed and failed checks, and whether the pipeline
+    must stop (worst failure at or above fail_on)."""
     failed = [c for c in checks if not c["success"]]
     n_critical = sum(c["severity"] == "critical" for c in failed)
     n_warning = sum(c["severity"] == "warning" for c in failed)
@@ -186,6 +191,7 @@ def summarize(checks: list[dict[str, Any]], suite_source: str, snapshot: str | N
 
 
 def describe(check: dict[str, Any]) -> str:
+    """One check as a single readable line for logs and alerts."""
     col = f" on {check['column']}" if check["column"] else ""
     obs = check.get("observed")
     detail = ""
@@ -202,6 +208,7 @@ def describe(check: dict[str, Any]) -> str:
 
 
 def write_reports(summary: dict[str, Any], checks: list[dict[str, Any]]) -> None:
+    """Write validation.json, summary.json and validation.md."""
     VALIDATION_JSON.parent.mkdir(parents=True, exist_ok=True)
     VALIDATION_JSON.write_text(json.dumps(
         {"summary": summary, "checks": checks}, indent=2, default=str))
@@ -219,6 +226,9 @@ def write_reports(summary: dict[str, Any], checks: list[dict[str, Any]]) -> None
 
 
 def validate(params: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Run the schema suite (the baseline, or this snapshot's own if none
+    is frozen) and, with baseline statistics, the drift checks. Writes
+    the reports and returns (summary, checks)."""
     p = {**DEFAULTS, **(params or {})}
     if p["fail_on"] not in SEVERITY_RANK or p["alert_on"] not in SEVERITY_RANK:
         raise ValueError("validate.fail_on and validate.alert_on must be "
@@ -243,6 +253,8 @@ def validate(params: dict[str, Any] | None = None) -> tuple[dict[str, Any], list
 
 
 def main() -> None:
+    """Run the stage: validate, log failures, alert, and raise
+    ValidationFailed when the pipeline must stop."""
     with tracked_step("validate") as run:
         params = {**DEFAULTS, **load_params().get("validate", {})}
         summary, checks = validate(params)
