@@ -56,6 +56,9 @@ logger = logging.getLogger("serving")
 
 # Request body of POST /predict (Vertex AI format).
 class PredictRequest(BaseModel):
+    """Request body of POST /predict in Vertex AI's format: instances, plus
+    optional parameters (for example the group of each instance).
+    """
     instances: list[Union[dict[str, Any], list[Any]]]
     parameters: Optional[dict[str, Any]] = None
 
@@ -178,6 +181,9 @@ def create_app(model_dir=None):
     state = {"model": None, "error": None}
 
     def _load(folder):
+        """Load the model package from `folder`; on failure keep the error so
+        /health can report it.
+        """
         try:
             state["model"] = load(folder)
             logger.info("loaded %s (%d features) from %s",
@@ -190,6 +196,8 @@ def create_app(model_dir=None):
     # Runs once when the server starts.
     @asynccontextmanager
     async def lifespan(app):
+        """Load the model when the server starts, unless it is already loaded.
+        """
         if state["model"] is None and state["error"] is None:
             try:
                 _load(model_folder())
@@ -207,6 +215,9 @@ def create_app(model_dir=None):
 
     # GET /health: 200 with model details once loaded, else 503.
     def health():
+        """200 with the model's details once it is loaded, else 503 with the
+        loading error.
+        """
         model = state["model"]
         if model is None:
             return JSONResponse({"status": "not ready",
@@ -220,6 +231,9 @@ def create_app(model_dir=None):
 
     # POST /predict
     def predict_route_fn(body: PredictRequest):
+        """Predictions for the request's instances; 503 while the model is not
+        loaded.
+        """
         if state["model"] is None:
             raise HTTPException(503, f"model not loaded: {state['error']}")
         return {"predictions": predict(state["model"], body.instances,
