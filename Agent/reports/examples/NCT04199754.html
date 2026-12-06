@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>NCT04199754 stop-risk explanation</title><style>
+body{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
+max-width:900px;margin:2rem auto;padding:0 1rem;color:#1f2328;
+line-height:1.5}
+h1{font-size:1.6rem;border-bottom:1px solid #d0d7de;padding-bottom:.3rem}
+h2{font-size:1.2rem;margin-top:1.8rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border:1px solid #d0d7de;padding:.35rem .5rem;text-align:left;
+vertical-align:top}
+th{background:#f6f8fa}
+blockquote{border-left:4px solid #d0d7de;margin:0;padding:0 1rem;
+color:#57606a}
+code{background:#f6f8fa;padding:0 .25rem;border-radius:4px}
+</style></head><body><h1>Stop-risk explanation: NCT04199754</h1>
+<p><strong>IV Contrast-Enhanced Cone Beam Computed Tomography (CBCT) in Radiotherapy</strong></p>
+<p>Phase EARLY_PHASE1 · sponsor class OTHER · lead sponsor Columbia University
+Conditions: Pelvic Cancer; Abdominal Cancer
+Registered 2019-12-05 · planned start 2020-10-01</p>
+<h2>Risk score</h2>
+<ul>
+<li>Probability of stopping early: <strong>64%</strong> (High risk; the average past trial stopped 18% of the time)</li>
+<li>Flagged by the model: <strong>yes</strong> (model score 0.88, threshold 0.50; model <code>xgboost_text</code>, run <code>run-20261115-200412</code>)</li>
+<li>Stop rate among the 100 most similar past trials: 37%</li>
+<li>What raises the model score: planned start year, description wording, FDA-regulated drug, FDA-regulated device, outcome wording</li>
+</ul>
+<h2>Summary</h2>
+<p>The model rates this single-arm, early phase 1 academic imaging pilot as high risk, with a stop probability of 0.6441 against an average stop rate of 0.184. Among the 100 most similar trials, the stop rate was 0.37. The most common stop reasons among similar stopped trials were enrollment (share 0.536), investigator, site or regulatory issues (0.422) and funding (0.145).</p>
+<h2>Likely reasons</h2>
+<ol>
+<li><strong>Enrollment or recruitment.</strong> Enrollment is the most common stop reason among similar stopped trials, with a share of 0.536. Several similar academic imaging trials stopped because they enrolled few or no patients.</li>
+<li>NCT04105634: "Low accrual"</li>
+<li>NCT04149353: "Low recruitment"</li>
+<li>NCT04023240: "no patients enrolled into study"</li>
+<li><strong>Investigator, site or regulatory issues.</strong> Investigator, site or regulatory issues have a share of 0.422 among similar stopped trials. Some similar academic trials were stopped by PI or team decision, or because continuing was judged not feasible.</li>
+<li>NCT03812289: "PI decision"</li>
+<li>NCT04614389: "this study would not be feasible to continue"</li>
+<li><strong>Funding.</strong> Funding has a share of 0.145 among similar stopped trials. Two similar early phase 1 academic imaging trials stopped over funding. This trial lists no collaborators.</li>
+<li>NCT04016818: "Awaiting more funding to build a more stable technology."</li>
+<li>NCT04044872: "investigator decision to no longer pursue grant funding to support the study"</li>
+</ol>
+<h2>Design risk factors</h2>
+<ul>
+<li><strong>More inclusion criteria than similar completed trials.</strong> This trial has 10 inclusion criteria. The median is 11 for similar stopped trials and 7 for similar completed trials, so its count is closer to the stopped trials. (see NCT04105634, NCT04149353, NCT03812289, NCT04044872)</li>
+<li><strong>More exclusion criteria than similar completed trials.</strong> This trial has 8 exclusion criteria. The median is 9 for similar stopped trials and 7 for similar completed trials. (see NCT04149353, NCT04069910, NCT04044872)</li>
+<li><strong>Two conditions.</strong> This trial covers 2 conditions (pelvic and abdominal cancer). The median is 2 for similar stopped trials and 1 for similar completed trials. (see NCT04069910, NCT04044872)</li>
+<li><strong>FDA-regulated drug.</strong> The model lists FDA-regulated drug as a driver that raises risk, and this trial is flagged as one. (see NCT04105634, NCT04023240, NCT04016818, NCT04044872)</li>
+<li><strong>Planned start year.</strong> The model lists planned start year as a driver that raises risk. The context notes say this reflects timing near the COVID-19 pandemic, not a design choice. COVID-19 has a share of only 0.039 among similar stopped trials.</li>
+</ul>
+<h2>Design suggestions</h2>
+<ul>
+<li>Run a recruitment feasibility check before starting. Estimate how many radiotherapy patients with abdominal or pelvic tumors would meet all 10 inclusion and 8 exclusion criteria.</li>
+<li>Review the eligibility criteria and remove any that are not needed. Similar completed trials had a median of 7 inclusion and 7 exclusion criteria.</li>
+<li>Consider adding collaborators to support enrollment and continuity. This trial currently lists 0 collaborators.</li>
+<li>Secure funding for the full study before activation, because some similar early phase 1 imaging trials stopped over funding.</li>
+</ul>
+<h2>Evidence: cited past trials</h2>
+<table>
+<thead>
+<tr>
+<th>NCT id</th>
+<th>Title</th>
+<th>Status</th>
+<th>Similarity</th>
+<th>Recorded reason</th>
+<th>Theme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04105634">NCT04105634</a></td>
+<td>Molecular Imaging of the Underlying Mechanism of Cardiotoxicity in Patients With Light Chain Amyloidosis Using PET/CT</td>
+<td>TERMINATED</td>
+<td>0.44</td>
+<td>Low accrual</td>
+<td>Enrollment or recruitment</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04149353">NCT04149353</a></td>
+<td>PET/MR in Surgical Planning for Breast CA Treated With Neoadj Chemo</td>
+<td>TERMINATED</td>
+<td>0.34</td>
+<td>Low recruitment</td>
+<td>Enrollment or recruitment</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04023240">NCT04023240</a></td>
+<td>68-Ga-FAPI PET Imaging in Malignancy</td>
+<td>WITHDRAWN</td>
+<td>0.36</td>
+<td>no patients enrolled into study</td>
+<td>Enrollment or recruitment</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT03812289">NCT03812289</a></td>
+<td>Stereotactic Body Radiation Therapy in Treating Patients With Liver Cancer</td>
+<td>TERMINATED</td>
+<td>0.35</td>
+<td>PI decision</td>
+<td>Investigator, site or regulatory issues</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04614389">NCT04614389</a></td>
+<td>Utility of Contrast-Enhanced Sonography and Shear Wave Elastography</td>
+<td>TERMINATED</td>
+<td>0.35</td>
+<td>The research team (PI and Sponsor) have agreed that this study would not be feasible to continue.</td>
+<td>Investigator, site or regulatory issues</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04016818">NCT04016818</a></td>
+<td>Pilot Breast-Dedicated PET Camera With 1 Millimeter Spatial Resolution</td>
+<td>WITHDRAWN</td>
+<td>0.29</td>
+<td>Awaiting more funding to build a more stable technology.</td>
+<td>Funding</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04044872">NCT04044872</a></td>
+<td>Hyperpolarized Carbon 13-Based Metabolic Imaging to Detect Radiation-Induced Cardiotoxicity</td>
+<td>TERMINATED</td>
+<td>0.26</td>
+<td>It has been terminated due to investigator decision to no longer pursue grant funding to support the study.</td>
+<td>Funding, Investigator, site or regulatory issues</td>
+</tr>
+<tr>
+<td><a href="https://clinicaltrials.gov/study/NCT04069910">NCT04069910</a></td>
+<td>Stereotactic Radiation Therapy Before Surgery for the Treatment of Resectable Brain Metastases</td>
+<td>WITHDRAWN</td>
+<td>0.34</td>
+<td>no enrollment</td>
+<td>Enrollment or recruitment</td>
+</tr>
+</tbody>
+</table>
+<h2>Stop reasons of similar stopped trials</h2>
+<table>
+<thead>
+<tr>
+<th>Theme</th>
+<th>Share among similar stopped trials</th>
+<th>Share among all stopped trials</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enrollment or recruitment</td>
+<td>54%</td>
+<td>33%</td>
+</tr>
+<tr>
+<td>Investigator, site or regulatory issues</td>
+<td>42%</td>
+<td>19%</td>
+</tr>
+<tr>
+<td>Funding</td>
+<td>14%</td>
+<td>12%</td>
+</tr>
+<tr>
+<td>COVID-19 disruption</td>
+<td>4%</td>
+<td>22%</td>
+</tr>
+<tr>
+<td>Other</td>
+<td>4%</td>
+<td>17%</td>
+</tr>
+<tr>
+<td>Sponsor or business decision</td>
+<td>4%</td>
+<td>13%</td>
+</tr>
+</tbody>
+</table>
+<h2>How this report was made</h2>
+<p>Data version 20261115. Writer: claude-opus-5-5 (prompt writer-v3+review-v1). Citation check: 8/8 citations verified against the records. Similar trials are past (train and validation split) trials found by BioBERT text similarity plus phase, area and sponsor class. Reasons are what similar trials recorded, not a diagnosis of this trial. Generated 2026-12-05T18:23:38+00:00.</p>
+<h2>For evaluation only: what actually happened</h2>
+<p>Not shown to the agent. Status TERMINATED; recorded reason: "Slow accrual rate due to national contrast shortage".</p></body></html>

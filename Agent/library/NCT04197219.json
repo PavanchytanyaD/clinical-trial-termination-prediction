@@ -1,0 +1,528 @@
+{
+  "nct_id": "NCT04197219",
+  "title": "Pembrolizumab With Axitinib in Recurrent Endometrial Cancer",
+  "phase": "PHASE2",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Case Comprehensive Cancer Center",
+  "conditions": "Recurrent Endometrial Cancer",
+  "registered": "2019-10-16",
+  "planned_start": "2021-02-01",
+  "generated_at": "2026-12-05T18:56:40+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.8894,
+    "threshold": 0.5,
+    "flagged": true,
+    "probability": 0.7692,
+    "band": "high",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.839
+        },
+        {
+          "element": "FDA-regulated drug",
+          "contribution": 0.301
+        },
+        {
+          "element": "title wording",
+          "contribution": 0.272
+        },
+        {
+          "element": "inclusion criteria wording",
+          "contribution": 0.189
+        },
+        {
+          "element": "outcome wording",
+          "contribution": 0.159
+        }
+      ],
+      "down": [
+        {
+          "element": "summary wording",
+          "contribution": -0.114
+        },
+        {
+          "element": "number of other outcomes",
+          "contribution": -0.081
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.53,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 40,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.589,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.471,
+      "share_all_stopped": 0.3269,
+      "n_trials": 14,
+      "examples": [
+        "NCT03999515",
+        "NCT04061590",
+        "NCT04108858",
+        "NCT03810105"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.231,
+      "share_all_stopped": 0.1665,
+      "n_trials": 7,
+      "examples": [
+        "NCT04119830",
+        "NCT04047797",
+        "NCT03836157",
+        "NCT03979508"
+      ]
+    },
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.134,
+      "share_all_stopped": 0.1305,
+      "n_trials": 4,
+      "examples": [
+        "NCT04032704",
+        "NCT03982004",
+        "NCT04006119",
+        "NCT03844750"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.099,
+      "share_all_stopped": 0.1192,
+      "n_trials": 3,
+      "examples": [
+        "NCT03801369",
+        "NCT04044430",
+        "NCT04093323"
+      ]
+    },
+    {
+      "theme": "safety",
+      "label": "Safety",
+      "share_similar": 0.032,
+      "share_all_stopped": 0.0267,
+      "n_trials": 1,
+      "examples": [
+        "NCT04118036"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.032,
+      "share_all_stopped": 0.1887,
+      "n_trials": 1,
+      "examples": [
+        "NCT03943342"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model rates this single-arm, academic-led phase 2 trial as high risk, with a stopping probability of 0.7692 against an average stop rate of 0.184. Among the 100 most similar trials, the stop rate was 0.53. The most common stop reason in similar stopped trials was enrollment, with a share of 0.471, followed by other reasons and sponsor decisions.",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment was the most common reason among similar stopped trials, with a share of 0.471. Several similar academic-led, open-label phase 2 trials stopped for slow or low accrual. This trial enrolls a narrow group: patients with recurrent endometrial cancer with deficient mismatch repair after prior PD1 exposure. It also has long eligibility criteria.",
+      "citations": [
+        {
+          "nct_id": "NCT03999515",
+          "quote": "Terminated due to slow accrual"
+        },
+        {
+          "nct_id": "NCT03810105",
+          "quote": "Due to low accrual"
+        },
+        {
+          "nct_id": "NCT04061590",
+          "quote": "Low Accrual"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "other",
+      "explanation": "Other reasons had a share of 0.231 among similar stopped trials. Two similar single-arm academic trials were withdrawn. One cited implementation issues. The other was a similar endometrial cancer combination trial that was never initiated.",
+      "citations": [
+        {
+          "nct_id": "NCT04119830",
+          "quote": "implementation issues"
+        },
+        {
+          "nct_id": "NCT03836157",
+          "quote": "Study was not initiated."
+        }
+      ],
+      "label": "Other"
+    },
+    {
+      "theme": "sponsor_decision",
+      "explanation": "Sponsor or business decisions had a share of 0.134 among similar stopped trials. One similar academic pembrolizumab combination trial and one industry trial were closed by sponsor choice.",
+      "citations": [
+        {
+          "nct_id": "NCT03982004",
+          "quote": "Sponsor decision."
+        },
+        {
+          "nct_id": "NCT04032704",
+          "quote": "Study closed due to portfolio prioritization"
+        }
+      ],
+      "label": "Sponsor or business decision"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Long eligibility criteria",
+      "explanation": "This trial's eligibility criteria run to 1265 words, with 21 inclusion and 41 exclusion criteria. The median is 1002.5 words for similar stopped trials and 807.5 words for similar completed trials. Strict criteria may slow accrual. Each listed trial has more than 1265 words of criteria and stopped for accrual.",
+      "nct_ids": [
+        "NCT04061590",
+        "NCT03810105",
+        "NCT04108858"
+      ]
+    },
+    {
+      "factor": "FDA-regulated drug",
+      "explanation": "This trial tests an FDA-regulated drug, as did 100% of similar stopped trials, compared with 80% of similar completed trials. The model also lists this as a driver that raises risk.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Has a data monitoring committee",
+      "explanation": "This trial has a data monitoring committee, as did 68% of similar stopped trials, compared with 53% of similar completed trials.",
+      "nct_ids": [
+        "NCT03999515",
+        "NCT04061590"
+      ]
+    },
+    {
+      "factor": "Single-arm academic trial with no collaborators",
+      "explanation": "This trial has an academic or other lead sponsor, no collaborators and no industry collaborator. A similar single-arm academic trial with no collaborators stopped for low accrual.",
+      "nct_ids": [
+        "NCT03810105"
+      ]
+    },
+    {
+      "factor": "Planned start year (timing, not design)",
+      "explanation": "Planned start year is a model driver that raises risk. It reflects when the trial ran, not a design flaw. All trials in this data were registered in 2019, and the COVID-19 pandemic began in early 2020. This trial's planned start is 2021-02-01.",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Run a recruitment feasibility check on how many patients with recurrent dMMR endometrial cancer after PD1 exposure are available, and add sites if the numbers are low.",
+    "Review the 41 exclusion criteria and remove or relax any that are not needed for safety, to bring the criteria closer to the length seen in similar completed trials.",
+    "Confirm drug supply, staffing and site readiness before activation, to avoid implementation problems or a study that is never initiated, as happened in similar trials.",
+    "Secure a written commitment from the sponsor or a collaborator for the full study period, to reduce the risk of closure by sponsor decision."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT03999515",
+      "brief_title": "Erdafitinib and Abiraterone Acetate or Enzalutamide in Treating Patients With Double Negative Prostate Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Terminated due to slow accrual",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|urogenital diseases",
+      "lead_sponsor": "University of Washington",
+      "registered": "2019-06-21",
+      "n_arms": 1,
+      "n_inclusion": 16,
+      "n_exclusion": 21,
+      "criteria_words": 925,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 1,
+      "n_conditions": 7,
+      "n_interventions": 3,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.564
+    },
+    {
+      "nct_id": "NCT03810105",
+      "brief_title": "A Study of Olaparib and Durvalumab in Prostate Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Due to low accrual",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|urogenital diseases",
+      "lead_sponsor": "Memorial Sloan Kettering Cancer Center",
+      "registered": "2019-01-17",
+      "n_arms": 1,
+      "n_inclusion": 23,
+      "n_exclusion": 28,
+      "criteria_words": 1443,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.522
+    },
+    {
+      "nct_id": "NCT04061590",
+      "brief_title": "Pembrolizumab With or Without Chemotherapy Before Surgery in Treating Patients With Stage I-IIIA Non-Small Cell Lung Cancer",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Low Accrual",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|respiratory tract diseases",
+      "lead_sponsor": "University of California, San Francisco",
+      "registered": "2019-08-16",
+      "n_arms": 2,
+      "n_inclusion": 21,
+      "n_exclusion": 27,
+      "criteria_words": 1431,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 1,
+      "n_conditions": 10,
+      "n_interventions": 5,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.535
+    },
+    {
+      "nct_id": "NCT04119830",
+      "brief_title": "Rintatolimod and Pembrolizumab for the Treatment of Refractory Metastatic or Unresectable Colorectal Cancer",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "implementation issues",
+      "themes": "other",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|neoplasms",
+      "lead_sponsor": "Roswell Park Cancer Institute",
+      "registered": "2019-10-07",
+      "n_arms": 1,
+      "n_inclusion": 21,
+      "n_exclusion": 18,
+      "criteria_words": 968,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 1,
+      "n_conditions": 13,
+      "n_interventions": 3,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.589
+    },
+    {
+      "nct_id": "NCT03836157",
+      "brief_title": "Mirvetuximab Soravtansine (IMGN853) and Bevacizumab in Patients With Endometrial Cancer",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Study was not initiated.",
+      "themes": "other",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|urogenital diseases",
+      "lead_sponsor": "University of Oklahoma",
+      "registered": "2019-02-07",
+      "n_arms": 1,
+      "n_inclusion": 16,
+      "n_exclusion": 27,
+      "criteria_words": 699,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 3,
+      "n_collaborators": 1,
+      "n_conditions": 4,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.536
+    },
+    {
+      "nct_id": "NCT03982004",
+      "brief_title": "Epicutaneous Cryoimmunotherapy Combined With Pembrolizumab for Cutaneous Metastatic Breast Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Sponsor decision.",
+      "themes": "sponsor_decision",
+      "phase": "PHASE1",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "Washington University School of Medicine",
+      "registered": "2019-06-06",
+      "n_arms": 1,
+      "n_inclusion": 35,
+      "n_exclusion": 23,
+      "criteria_words": 1273,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 9,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 9,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.566
+    },
+    {
+      "nct_id": "NCT04032704",
+      "brief_title": "A Study of Ladiratuzumab Vedotin in Advanced Solid Tumors",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Study closed due to portfolio prioritization",
+      "themes": "sponsor_decision",
+      "phase": "PHASE2",
+      "sponsor_class": "INDUSTRY",
+      "therapeutic_area": "digestive system diseases|neoplasms|respiratory tract diseases|skin and connective tissue diseases|urogenital diseases",
+      "lead_sponsor": "Seagen Inc.",
+      "registered": "2019-07-23",
+      "n_arms": 5,
+      "n_inclusion": 64,
+      "n_exclusion": 7,
+      "criteria_words": 808,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 3,
+      "n_secondary_outcomes": 26,
+      "n_collaborators": 1,
+      "n_conditions": 9,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 1,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.55
+    },
+    {
+      "nct_id": "NCT04108858",
+      "brief_title": "Testing the Addition of an Anti-cancer Drug, Copanlisib, to the Usual Maintenance Treatment (Trastuzumab and Pertuzumab) After Initial Chemotherapy in a Phase Ib/II Trial for Advanced HER2 Positive Breast Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Inadequate accrual rate",
+      "themes": "enrollment",
+      "phase": "PHASE1/PHASE2",
+      "sponsor_class": "NIH",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "National Cancer Institute (NCI)",
+      "registered": "2019-09-27",
+      "n_arms": 2,
+      "n_inclusion": 21,
+      "n_exclusion": 22,
+      "criteria_words": 1303,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 3,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 0,
+      "n_conditions": 3,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.603
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 8,
+    "n_valid": 8,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

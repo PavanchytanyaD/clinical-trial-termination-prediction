@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop-Risk Review</title>
+<meta name="description" content="Estimates how likely a registered clinical trial is to stop early and explains why, citing similar past trials.">
+<link rel="stylesheet" href="/static/styles.css?v=2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23154f5c'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="/">Stop-Risk Review</a>
+  <nav><a href="#about" id="aboutLink">About</a></nav>
+</header>
+
+<main class="page">
+  <section class="ask">
+    <h1>Will this clinical trial stop early?</h1>
+    <p class="lede">Enter a trial's NCT number. You get the model's risk estimate and a short explanation that cites similar past trials and the reasons they stopped.</p>
+    <form id="form" class="field" autocomplete="off" novalidate>
+      <label for="nct" class="sr-only">NCT number</label>
+      <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04199754" maxlength="11">
+      <button type="submit">Review</button>
+    </form>
+    <p class="hint" id="hint">Trials registered from October to December 2019. The model never saw them in training.</p>
+  </section>
+
+  <section id="out" aria-live="polite"></section>
+
+  <section id="examples" class="examples">
+    <h2>Examples</h2>
+    <ul id="exampleList"></ul>
+  </section>
+
+  <section id="about" class="about" hidden>
+    <h2>About</h2>
+    <p>The risk estimate comes from a gradient-boosted model trained on clinical trials registered on ClinicalTrials.gov in 2019 (AACT database). It uses only what is known when a trial is registered: 155 design fields and BioBERT vectors of six text fields.</p>
+    <p>The explanation is written by an agent. It finds the most similar past trials, reads the reasons the stopped ones recorded, compares their designs with this one, and has Claude write the report. Every cited trial and quoted reason is checked against the registry before the report is shown, and the agent says so when the evidence is too thin.</p>
+    <p id="aboutNumbers"></p>
+  </section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+
+<script src="/static/app.js?v=2" defer></script>
+</body>
+</html>

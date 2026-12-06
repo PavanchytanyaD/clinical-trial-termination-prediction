@@ -1,0 +1,11 @@
+# The agent image for Cloud Run: the base image (Agent/Dockerfile) plus the
+# agent cache of one model (data version, index, model package), so the
+# service starts without downloading anything. Built by Agent/cloudbuild.yaml.
+ARG BASE=ctt-agent
+FROM ${BASE}
+ARG DATA_VERSION=20261115
+ARG MODEL_URI=""
+ARG MODEL_VERSION=""
+ENV AGENT_DATA_VERSION=${DATA_VERSION} AGENT_MODEL_URI=${MODEL_URI} \
+    AGENT_MODEL_VERSION=${MODEL_VERSION}
+ADD --chown=app cache.tar.gz /data/

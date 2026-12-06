@@ -222,3 +222,40 @@ def test_text_model_takes_biobert_vectors(tmp_path, rows):
     bad = {"instances": [{**rows.iloc[0][COLUMNS].to_dict(),
                           "text_embeddings": {"title": [1.0, 2.0]}}]}
     assert client_for(folder).post("/predict", json=bad).status_code == 400
+
+
+def test_text_score_model_takes_biobert_vectors(tmp_path, rows):
+    """A model on the text score gets txt_score from the packaged text-only
+    scorer applied to all fields side by side, as load_data does."""
+    import joblib
+    from sklearn.decomposition import PCA
+    from sklearn.linear_model import LogisticRegression
+
+    from model_pipeline.data import build_text_scorer
+
+    rng = np.random.default_rng(1)
+    vecs = {f: rng.normal(size=(len(rows), 8)) for f in ("title", "outcomes")}
+    vecs["title"][:, 0] += 2 * rows["label"].to_numpy()
+    reducers = {f: PCA(n_components=2, random_state=0).fit(v)
+                for f, v in vecs.items()}
+    pca_names = [f"txt_{f}_{i:02d}" for f in vecs for i in range(2)]
+    full = np.hstack([vecs[f] for f in vecs]).astype(np.float32)
+    scorer = build_text_scorer(0.1, 0).fit(full, rows["label"])
+    feats = rows[COLUMNS].copy()
+    feats["txt_score"] = scorer.predict_proba(full)[:, 1]
+    model = LogisticRegression().fit(feats.to_numpy(), rows["label"])
+    folder = write_artifact(tmp_path / "a", model, "xgboost_textscore",
+                            columns=COLUMNS + ["txt_score"])
+    joblib.dump({"fields": list(vecs), "reducers": reducers,
+                 "columns": pca_names, "scorer": scorer,
+                 "score_column": "txt_score"},
+                folder / "text_pca.joblib")
+
+    body = {"instances": [
+        {**rows.iloc[i][COLUMNS].to_dict(),
+         "text_embeddings": {f: vecs[f][i].tolist() for f in vecs}}
+        for i in range(4)]}
+    out = client_for(folder).post("/predict", json=body).json()["predictions"]
+    expected = model.predict_proba(feats.to_numpy()[:4])[:, 1]
+    assert [p["probability"] for p in out] == \
+        pytest.approx(expected, abs=1e-6)

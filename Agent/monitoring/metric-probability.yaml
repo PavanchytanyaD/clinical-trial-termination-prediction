@@ -1,0 +1,15 @@
+# Log-based metric: the distribution of the predicted stop probability the
+# service returned (a live view of prediction drift).
+description: Predicted stop probability served by ctt-agent
+filter: >-
+  resource.type="cloud_run_revision" AND
+  resource.labels.service_name="ctt-agent" AND jsonPayload.message="prediction"
+valueExtractor: EXTRACT(jsonPayload.probability)
+bucketOptions:
+  linearBuckets:
+    numFiniteBuckets: 10
+    width: 0.1
+    offset: 0
+metricDescriptor:
+  metricKind: DELTA
+  valueType: DISTRIBUTION

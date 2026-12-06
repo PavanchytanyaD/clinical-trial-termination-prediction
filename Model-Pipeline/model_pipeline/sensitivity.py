@@ -22,8 +22,10 @@ logger = logging.getLogger(__name__)
 
 def shap_importance(model, family, X, columns, seed, background=100):
     import shap
-    if family == "xgboost":
+    if family in ("xgboost", "lightgbm"):
         values = shap.TreeExplainer(model).shap_values(X)
+        if isinstance(values, list):     # one array per class
+            values = values[-1]
     else:
         bg = shap.sample(X, min(background, len(X)), random_state=seed)
         explainer = shap.Explainer(lambda a: model.predict_proba(a)[:, 1],

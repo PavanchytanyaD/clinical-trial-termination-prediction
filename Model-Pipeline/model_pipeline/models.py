@@ -42,6 +42,18 @@ def build_xgboost(hp, y, seed):
                          n_jobs=-1, random_state=seed)
 
 
+def build_lightgbm(hp, y, seed):
+    """LightGBM gradient-boosted trees (leaf-wise growth, num_leaves);
+    scale_pos_weight balances the classes as in build_xgboost. Row
+    subsampling is applied on every tree (subsample_freq 1)."""
+    from lightgbm import LGBMClassifier
+
+    pos = max(int(np.sum(y)), 1)
+    return LGBMClassifier(**hp, subsample_freq=1,
+                          scale_pos_weight=(len(y) - pos) / pos,
+                          n_jobs=-1, random_state=seed, verbose=-1)
+
+
 def build_nn(hp, y, seed):
     """Feed-forward network: scaled inputs, ReLU layers, L2 penalty (alpha)
     and early stopping on a held-out 10% of the training set. A single
@@ -75,9 +87,45 @@ def build_nn(hp, y, seed):
     return model
 
 
-# Family name (params.yaml) -> build function.
+class Blend:
+    """Weighted average of the stop probabilities of already trained
+    models. Each member reads its own columns of the blend's input
+    (columns: positions in X), so members trained on different feature
+    sets (the NN on the text PCA, XGBoost on the text score) can be
+    combined. Plain Python, so it pickles with joblib and loads wherever
+    model_pipeline/ is on the path (the serving image copies it)."""
+
+    def __init__(self, members, columns, weights):
+        self.members = list(members)
+        self.columns = [list(c) for c in columns]
+        w = np.asarray(weights, dtype=float)
+        self.weights = w / w.sum()
+
+    def fit(self, X, y, sample_weight=None):
+        """Members are trained by the train stage; nothing to fit."""
+        return self
+
+    def predict_proba(self, X):
+        X = np.asarray(X, dtype=float)
+        p = sum(w * m.predict_proba(X[:, c])[:, 1]
+                for m, c, w in zip(self.members, self.columns, self.weights))
+        return np.column_stack([1 - p, p])
+
+
+def build_blend(members, columns, hp):
+    """A Blend of trained models; hp["weights"] has one weight per member
+    (equal weights if not given)."""
+    weights = hp.get("weights") or [1.0] * len(members)
+    if len(weights) != len(members):
+        raise ValueError(f"{len(weights)} weights for {len(members)} "
+                         "members")
+    return Blend(members, columns, weights)
+
+
+# Family name (params.yaml) -> build function. The blend family is not
+# here: it combines other entries' trained models (train.py, blend_entry).
 FAMILIES = {"logreg": build_logreg, "xgboost": build_xgboost,
-            "nn": build_nn}
+            "lightgbm": build_lightgbm, "nn": build_nn}
 
 
 # ---------------------------------------------------------------------------

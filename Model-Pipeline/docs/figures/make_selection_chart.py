@@ -1,5 +1,6 @@
 """Draws selection_ranking.png from a run's reports/selection.json:
-    python make_selection_chart.py selection.json selection_ranking.png"""
+    python make_selection_chart.py selection.json selection_ranking.png "caption"
+The caption (optional) is the line under the title."""
 import json
 import sys
 
@@ -22,10 +23,10 @@ SURF, INK, INK2, MUTED, GREY, ACC = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", 
 cols = [ACC if t["name"] == win else GREY for t in c]
 panels = [("Validation PR-AUC", [t["pr_auc"] for t in c], (0, 0.52), [(0.188, "random 0.188"), (0.30, "gate 0.30")]),
           ("Largest gating-slice gap", [t["max_gap"] for t in c], (0, 0.30), [(0.10, "alert 0.10"), (0.25, "block 0.25")]),
-          ("Selection score = PR-AUC − 0.5 × gap", [t["score"] for t in c], (0.33, 0.40), [])]
+          ("Selection score = PR-AUC − 0.5 × gap", [t["score"] for t in c], (0.31, 0.42), [])]
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK,
                      "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK})
-fig, axes = plt.subplots(1, 3, figsize=(15, 7.2), sharey=True,
+fig, axes = plt.subplots(1, 3, figsize=(15, 4 + 0.2 * len(c)), sharey=True,
                          gridspec_kw={"width_ratios": [1, 1, 1.1], "wspace": 0.12})
 fig.patch.set_facecolor(SURF)
 
@@ -60,16 +61,17 @@ for ax, (title, vals, lim, refs) in zip(axes, panels):
 axes[0].set_yticks(y)
 axes[0].set_yticklabels([f"{t['rank']:>2}. {n}" for t, n in zip(c, names)])
 for lab in axes[0].get_yticklabels():
-    if lab.get_text().endswith(" xgboost_text"):
+    if lab.get_text().split(". ", 1)[-1] == names[[t["name"] for t in c].index(win)]:
         lab.set_fontweight("bold")
         lab.set_color(ACC)
 
 # --- titles and save ---
-axes[2].set_xlabel("ranking (all 16 passed the validation and bias gates)")
-fig.suptitle("Model selection: 16 candidates on the validation set, ranked by selection score",
+n = len(c)
+passed = sum(bool(t.get("eligible", True)) for t in c)
+axes[2].set_xlabel(f"ranking ({passed} of {n} passed the validation and bias gates)")
+fig.suptitle(f"Model selection: {n} candidates on the validation set, ranked by selection score",
              x=0.01, ha="left", fontsize=13, fontweight="bold", y=0.995)
-fig.text(0.01, 0.945, "Selected: xgboost_text (blue). The neural network has a higher PR-AUC (0.480) "
-         "but a larger region gap (0.190), so it ranks 2nd. Run run-20261115-200412.",
-         fontsize=10, color=INK2)
-fig.subplots_adjust(left=0.24, right=0.985, top=0.86, bottom=0.08)
+caption = sys.argv[3] if len(sys.argv) > 3 else f"Selected: {win} (blue)."
+fig.text(0.01, 0.945, caption, fontsize=10, color=INK2)
+fig.subplots_adjust(left=0.26, right=0.985, top=0.86, bottom=0.08)
 fig.savefig(sys.argv[2], dpi=110, facecolor=SURF)
