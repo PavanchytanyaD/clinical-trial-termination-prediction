@@ -38,6 +38,9 @@ N_THEME_POOL = 30
 
 
 class State(TypedDict, total=False):
+    """What the nodes pass along. Each node returns only the keys it sets;
+    LangGraph merges them into this dict.
+    """
     nct_id: str
     trial: dict
     score: dict
@@ -62,6 +65,11 @@ class State(TypedDict, total=False):
 
 @dataclass
 class Resources:
+    """What the graph needs from outside: the trial index, the champion model's
+    scorer, the Claude call (swappable in tests), whether Claude is used at
+    all, the Claude model, and whether a second Claude pass reviews each
+    draft.
+    """
     index: Any
     scorer: Any
     llm_json: Callable = llm.complete_json
@@ -72,6 +80,9 @@ class Resources:
 
 
 def _clean(value):
+    """Turn numpy numbers into plain JSON values: NaN becomes None, floats are
+    rounded to 4 decimals.
+    """
     if isinstance(value, (np.floating, float)):
         return None if np.isnan(value) else round(float(value), 4)
     if isinstance(value, np.integer):
@@ -82,6 +93,9 @@ def _clean(value):
 
 
 def _row(index, j, text_sim=None):
+    """One past trial of the index (row j) as a small dict with the fields the
+    later steps use, plus its text similarity to the trial being explained.
+    """
     rec = index.table.iloc[j]
     out = {k: _clean(rec[k]) for k in NEIGHBOR_FIELDS if k in rec}
     if text_sim is not None:
@@ -90,12 +104,18 @@ def _row(index, j, text_sim=None):
 
 
 def build_graph(res: Resources):
+    """Build and compile the graph. The nodes are closures over the index and
+    the scorer, so the graph is built once and reused for every trial.
+    """
     from langgraph.graph import END, START, StateGraph
 
     index, scorer = res.index, res.scorer
 
     # ---------- 1. load the trial ----------
     def load_trial(state):
+        """Look up the trial and keep only what is known at registration; its
+        outcome fields are dropped so the writer can never see them.
+        """
         nct = state["nct_id"].strip().upper()
         if not index.has(nct):
             raise KeyError(f"{nct} is not in data version "
@@ -107,10 +127,16 @@ def build_graph(res: Resources):
 
     # ---------- 2. score it with the champion model ----------
     def score_trial(state):
+        """Score the trial with the champion model: probability of stopping,
+        risk band, and the design features that push the score up or down.
+        """
         return {"score": scorer.score(state["nct_id"])}
 
     # ---------- 3. retrieve similar past trials ----------
     def retrieve(state):
+        """Find the most similar finished past trials (stopped and completed),
+        and the stop rate among the 100 most similar.
+        """
         found = index.search(state["nct_id"], k_stopped=config.TOP_K,
                              k_completed=60, pool=100)
         return {"neighbors": {
@@ -124,6 +150,11 @@ def build_graph(res: Resources):
 
     # ---------- 4. read their stop reasons and group them into themes ----
     def group_reasons(state):
+        """Group the recorded stop reasons of the most similar stopped trials
+        into themes, weighting each trial by its similarity. Also choose the
+        evidence trials the writer may cite, and decide whether the evidence
+        is too thin to explain anything.
+        """
         stopped = state["neighbors"]["stopped"]
         pool = stopped[:N_THEME_POOL]
         base = index.meta["theme_rates"]
@@ -166,6 +197,9 @@ def build_graph(res: Resources):
 
     # ---------- 5. compare the design with the similar trials ----------
     def compare_design(state):
+        """Compare the trial's design with similar stopped and completed
+        trials, and build the evidence pack the writer reads.
+        """
         n = state["neighbors"]
         factors, table = compare.compare(state["trial"], n["stopped"],
                                          n["completed"])
@@ -173,11 +207,17 @@ def build_graph(res: Resources):
                 "pack": evidence_pack(state, factors)}
 
     def route_after_compare(state):
+        """Next step: decline when the evidence is weak, otherwise Claude's
+        writer, or the code-only writer when Claude is switched off.
+        """
         if state["evidence_strength"]["weak"]:
             return "decline"
         return "write" if res.use_llm else "code"
 
     def decline(state):
+        """Say why no explanation is given (too few close stopped trials). The
+        risk score is still shown.
+        """
         s = state["evidence_strength"]
         return {"declined": True, "writer": "rule",
                 "decline_reason": (
@@ -189,6 +229,10 @@ def build_graph(res: Resources):
 
     # ---------- 6. write the report (Claude) ----------
     async def write_report(state):
+        """Ask Claude for the explanation, built only from the evidence pack.
+        On a retry, the problems the citation check found are listed in the
+        prompt so Claude can fix them.
+        """
         attempts = state.get("attempts", 0)
         prompt = ("Evidence pack (JSON):\n"
                   + json.dumps(state["pack"], indent=1, ensure_ascii=False))
@@ -206,11 +250,18 @@ def build_graph(res: Resources):
         return out
 
     def code_writer(state):
+        """Write the report without Claude (AGENT_LLM=off): the top themes with
+        quotes from their closest examples.
+        """
         return {"draft": code_only_draft(state), "attempts": 1,
                 "writer": "code-only (AGENT_LLM=off)"}
 
     # ---------- 6b. review the draft against the evidence (Claude) -------
     async def review_draft(state):
+        """Have Claude check the draft against the evidence pack and return a
+        corrected version. If the review call fails, the first draft is
+        kept.
+        """
         draft = state["draft"]
         if not res.review or draft.get("declined"):
             return {}
@@ -230,22 +281,33 @@ def build_graph(res: Resources):
 
     # ---------- 7. check the citations in code ----------
     def check_citations(state):
+        """Check every cited trial and quoted reason against the registry data
+        in code, and record the result of this attempt.
+        """
         ids = [r["nct_id"] for r in state["evidence"]]
         result = citations.check(state["draft"], index, ids, state["nct_id"])
         result["attempt"] = state["attempts"]
         return {"checks": state.get("checks", []) + [result]}
 
     def route_after_check(state):
+        """Next step after the citation check: render when it passed, write
+        again once if it failed, and after a second failure remove the
+        citations that do not check out.
+        """
         if state["checks"][-1]["ok"] or state.get("declined"):
             return "render"
         return "retry" if state["attempts"] < 2 else "repair"
 
     def repair(state):
+        """Remove the citations that failed the check, and any reason left with
+        none.
+        """
         return {"draft": citations.strip_invalid(state["draft"],
                                                  state["checks"][-1])}
 
     # ---------- 8. render ----------
     def render_report(state):
+        """Assemble the final report and render it as Markdown and HTML."""
         rep = final_report(state, index)
         return {"report": rep, "markdown": report.to_markdown(rep),
                 "html": report.to_html(rep)}
@@ -339,6 +401,9 @@ def evidence_pack(state, factors):
 
 
 def _design_names(record):
+    """A trial's design fields under their readable names (for example 'number
+    of sites').
+    """
     return {compare.NUMERIC.get(k) or compare.BINARY.get(k): v
             for k, v in compare.design_of(record).items()}
 
@@ -401,6 +466,10 @@ def code_only_draft(state):
 
 
 def final_report(state, index):
+    """The report the service returns and saves: the trial, its score, the
+    evidence actually cited, the explanation (empty when declined) and the
+    citation check.
+    """
     t, s, n = state["trial"], state["score"], state["neighbors"]
     draft = state.get("draft") or {}
     declined = bool(state.get("declined"))
