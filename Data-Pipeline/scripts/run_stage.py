@@ -182,6 +182,9 @@ def configure_remote() -> None:
 def remote_url() -> str | None:
     """URL of the default DVC remote, or None."""
     def read(*args: str) -> str:
+        """Output of one `dvc` command run in the repository (empty if it
+        prints nothing).
+        """
         return subprocess.run([sys.executable, "-m", "dvc", *args], cwd=ROOT,
                               capture_output=True, text=True,
                               timeout=60).stdout.strip()

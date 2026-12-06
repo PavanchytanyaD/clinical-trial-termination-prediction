@@ -269,6 +269,7 @@ def run(params: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     test_rows = with_slices(test, slices, slice_names)
 
     def x(df: pd.DataFrame) -> np.ndarray:
+        """The model's feature columns of df as a float matrix."""
         return df[columns].to_numpy(dtype=float)
 
     baseline = train(train_df, columns, None, p["regularization"], p["seed"])

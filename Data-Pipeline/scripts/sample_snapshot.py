@@ -93,6 +93,7 @@ def generate_tables(n_trials: int = 500, seed: int = 42) -> dict[str, list[dict[
     ids = {t: 0 for t in COLUMNS}
 
     def add(table: str, **values: Any) -> None:
+        """Append one row to a sample table with the next row id."""
         ids[table] += 1
         rows[table].append({"id": ids[table], **values})
 
