@@ -76,8 +76,12 @@ def log_stage(
     """
 
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
+        """Wrap one stage function with the start, done and failure logging."""
         @functools.wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
+            """Run the stage, logging its start, its duration and any exception
+            before re-raising it.
+            """
             log = _logger(logger_name or stage_name)
             log.info("START %s", stage_name)
             t0 = time.perf_counter()
