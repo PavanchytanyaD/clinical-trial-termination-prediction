@@ -119,6 +119,26 @@ def _validate_settings(
             raise KeyError(f"slice column '{col}' not found in slice table")
 
 
+def _boostable(
+    shares: pd.Series,
+    counts: pd.Series,
+    min_share: float,
+    skip_groups: tuple[str, ...],
+    min_group_size: int,
+) -> pd.Series:
+    """Groups below min_share that are not skipped and have enough trials.
+
+    shares and counts are one slice's group shares and trial counts per group.
+    """
+    tol = SHARE_TOL * min_share
+    n = counts.reindex(shares.index).fillna(0)
+    return shares[
+        (shares < min_share - tol)
+        & (~shares.index.isin(skip_groups))
+        & (n >= min_group_size)
+    ]
+
+
 def compute_weights(
     df: pd.DataFrame,
     slices: list[str],
@@ -153,22 +173,14 @@ def compute_weights(
     groups = {col: split_values(df[col], sep) for col in slices}
     counts = {col: groups[col].explode().value_counts() for col in slices}
 
-    def boostable(col: str, shares: pd.Series) -> pd.Series:
-        """Groups below min_share that are not skipped and have enough trials."""
-        n = counts[col].reindex(shares.index).fillna(0)
-        return shares[
-            (shares < min_share - tol)
-            & (~shares.index.isin(skip_groups))
-            & (n >= min_group_size)
-        ]
-
     # --- boost small groups, round by round, until nothing changes ---
     w = np.ones(len(df))
 
     for _ in range(max_rounds):
         changed = False
         for col in slices:
-            small = boostable(col, group_shares(df, col, sep, w))
+            shares = group_shares(df, col, sep, w)
+            small = _boostable(shares, counts[col], min_share, skip_groups, min_group_size)
             if small.empty:
                 continue
             group_factor = _boost_factor(small, min_share).to_dict()
@@ -188,7 +200,8 @@ def compute_weights(
     too_few: list[dict] = []
     for col in slices:
         shares = group_shares(df, col, sep)
-        for group, share in boostable(col, shares).items():
+        to_boost = _boostable(shares, counts[col], min_share, skip_groups, min_group_size)
+        for group, share in to_boost.items():
             in_group = groups[col].map(lambda gs, g=group: g in gs)
             boosted.append(
                 {
