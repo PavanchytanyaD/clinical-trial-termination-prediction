@@ -9,9 +9,12 @@ Three sources, chosen in the config (input.source):
              (input.snapshot_dir), as versioned by the data pipeline
 """
 
+from __future__ import annotations
+
 import logging
 import os
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -54,7 +57,7 @@ THERAPEUTIC_AREAS = [
 # Source: aact (live database)
 # ---------------------------------------------------------------------------
 
-def query_aact(limit=None):
+def query_aact(limit: int | None = None) -> pd.DataFrame:
     """Run trials_query.sql on the AACT database and return a DataFrame."""
     user = os.environ.get("AACT_USER")
     password = os.environ.get("AACT_PASSWORD")
@@ -90,7 +93,7 @@ def query_aact(limit=None):
 # Source: file (CSV / Parquet)
 # ---------------------------------------------------------------------------
 
-def read_file(path, columns):
+def read_file(path: str | Path, columns: dict[str, str]) -> pd.DataFrame:
     """Read a CSV or Parquet file and rename its columns to our names."""
     path = Path(path)
     if not path.exists():
@@ -111,14 +114,15 @@ def read_file(path, columns):
 # Source: snapshot (AACT flat files versioned by the data pipeline)
 # ---------------------------------------------------------------------------
 
-def _read_table(export_dir, table, cols):
+def _read_table(export_dir: str | Path, table: str,
+                cols: list[str]) -> pd.DataFrame:
     """Read selected columns of one pipe-delimited AACT table as text."""
     return pd.read_csv(Path(export_dir) / f"{table}.txt", sep="|",
                        usecols=cols, dtype=str, keep_default_na=False,
                        na_values=[""])
 
 
-def read_snapshot(export_dir):
+def read_snapshot(export_dir: str | Path) -> pd.DataFrame:
     """Build the same columns as trials_query.sql from an AACT flat-file
     snapshot (the 12 pipe-delimited tables the data pipeline versions with
     DVC), so bias detection runs on exactly the data the pipeline uses and
@@ -162,7 +166,7 @@ def read_snapshot(export_dir):
 # Entry point
 # ---------------------------------------------------------------------------
 
-def load_trials(input_config):
+def load_trials(input_config: dict[str, Any]) -> pd.DataFrame:
     """Load trials from the source named in the config."""
     source = input_config["source"]
     if source == "aact":

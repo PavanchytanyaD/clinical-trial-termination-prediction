@@ -88,7 +88,7 @@ def read_slices(path: str | Path, id_col: str) -> pd.DataFrame:
     return df
 
 
-def _clean(value):
+def _clean(value: float) -> float | None:
     """Make numbers JSON-safe (NaN becomes null)."""
     if isinstance(value, float) and value != value:
         return None

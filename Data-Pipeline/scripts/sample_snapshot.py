@@ -10,10 +10,13 @@ Real data replaces this through acquire.source = zip or db in params.yaml,
 which calls src/ingestion/fetch_aact.py.
 """
 
+from __future__ import annotations
+
 import csv
 import datetime as dt
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -68,24 +71,24 @@ COLUMNS = {
 }
 
 
-def _flag(rng, p_true, p_missing=0.05):
+def _flag(rng: np.random.Generator, p_true: float, p_missing: float = 0.05) -> str:
     r = rng.random()
     return "" if r < p_missing else ("t" if r < p_missing + p_true else "f")
 
 
-def _date(rng, first_year, last_year):
+def _date(rng: np.random.Generator, first_year: int, last_year: int) -> str:
     day = dt.date(first_year, 1, 1) + dt.timedelta(
         days=int(rng.integers(0, (last_year - first_year + 1) * 365)))
     return day.isoformat() if rng.random() > 0.1 else day.isoformat()[:7]
 
 
-def generate_tables(n_trials=500, seed=42):
+def generate_tables(n_trials: int = 500, seed: int = 42) -> dict[str, list[dict[str, Any]]]:
     """Return {table: list of row dicts} for n_trials synthetic trials."""
     rng = np.random.default_rng(seed)
     rows = {t: [] for t in COLUMNS}
     ids = {t: 0 for t in COLUMNS}
 
-    def add(table, **values):
+    def add(table: str, **values: Any) -> None:
         ids[table] += 1
         rows[table].append({"id": ids[table], **values})
 
@@ -191,7 +194,8 @@ def generate_tables(n_trials=500, seed=42):
     return rows
 
 
-def write_snapshot(out_dir, snapshot, n_trials=500, seed=42):
+def write_snapshot(out_dir: Path, snapshot: str, n_trials: int = 500,
+                   seed: int = 42) -> dict[str, Any]:
     """Write the tables and a manifest.json; returns the manifest."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

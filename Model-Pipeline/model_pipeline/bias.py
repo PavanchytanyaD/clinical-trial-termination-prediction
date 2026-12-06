@@ -26,7 +26,10 @@ model_group_gaps.csv (every group's gap and interval), model_gaps.csv (one
 row per slice and metric), bias_summary.json, bias_report.md, gap charts.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
@@ -35,13 +38,22 @@ from model_pipeline import data, gaps, metrics, notify, plots, tracking
 from model_pipeline.models import score_candidate, shift_for_groups
 from model_pipeline.train import load_model
 
+if TYPE_CHECKING:
+    from model_pipeline.config import Context
+
 logger = logging.getLogger(__name__)
 
 
 # ---------- per-group thresholds, fitted on validation scores ----------
 
-def fit_threshold_steps(scores, labels, slices, names, threshold,
-                        min_stopped):
+def fit_threshold_steps(
+    scores: np.ndarray,
+    labels: np.ndarray,
+    slices: dict[str, np.ndarray],
+    names: list[str],
+    threshold: float,
+    min_stopped: int,
+) -> list[dict[str, Any]]:
     """Cuts for each slice in names, fitted one after the other (the second
     slice's cuts are fitted on the scores already moved by the first)."""
     from scripts.bias_model import group_thresholds
@@ -55,7 +67,9 @@ def fit_threshold_steps(scores, labels, slices, names, threshold,
     return steps
 
 
-def apply_threshold_steps(scores, slices, steps, threshold):
+def apply_threshold_steps(scores: np.ndarray, slices: dict[str, np.ndarray],
+                          steps: list[dict[str, Any]],
+                          threshold: float) -> np.ndarray:
     s = np.asarray(scores, dtype=float)
     for step in steps:
         s = shift_for_groups(s, slices[step["slice"]], step["cuts"],
@@ -63,7 +77,8 @@ def apply_threshold_steps(scores, slices, steps, threshold):
     return s
 
 
-def fold_ids(labels, groups, n_folds, seed):
+def fold_ids(labels: np.ndarray, groups: np.ndarray, n_folds: int,
+             seed: int) -> np.ndarray:
     """Fold of each trial, balanced within every (label, group) pair."""
     rng = np.random.default_rng(seed)
     key = pd.Series(labels).astype(str).to_numpy() + "|" + \
@@ -76,8 +91,16 @@ def fold_ids(labels, groups, n_folds, seed):
     return folds
 
 
-def crossfit_thresholds(scores, labels, slices, names, threshold,
-                        min_stopped, n_folds, seed):
+def crossfit_thresholds(
+    scores: np.ndarray,
+    labels: np.ndarray,
+    slices: dict[str, np.ndarray],
+    names: list[str],
+    threshold: float,
+    min_stopped: int,
+    n_folds: int,
+    seed: int,
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
     """(out-of-fold scores, cuts fitted on all trials).
 
     Each trial's moved score comes from cuts fitted without it, so metrics
@@ -98,19 +121,26 @@ def crossfit_thresholds(scores, labels, slices, names, threshold,
                                     min_stopped)
 
 
-def model_entry(cand):
+def model_entry(cand: dict[str, Any]) -> str:
     """The models entry a candidate comes from ("xgboost_text" for
     "xgboost_text+reweighted"); several entries can share a family."""
     return cand["name"].split("+")[0]
 
 
-def threshold_sets(b):
+def threshold_sets(b: dict[str, Any]) -> list[list[str]]:
     """bias.threshold_slices as lists: "region" -> [region]."""
     return [[x] if isinstance(x, str) else list(x)
             for x in b.get("threshold_slices") or []]
 
 
-def add_threshold_candidates(b, candidates, scores, val, threshold, seed):
+def add_threshold_candidates(
+    b: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    scores: dict[str, np.ndarray],
+    val: pd.DataFrame,
+    threshold: float,
+    seed: int,
+) -> tuple[list[dict[str, Any]], dict[str, np.ndarray]]:
     """One group_thresholds candidate per unmitigated model and threshold
     set. Returns (new candidates, their out-of-fold validation scores)."""
     labels = val["label"].to_numpy()
@@ -145,7 +175,7 @@ def add_threshold_candidates(b, candidates, scores, val, threshold, seed):
 
 # ---------- gaps on one split (also used by the test stage) ----------
 
-def slice_roles(ctx, df):
+def slice_roles(ctx: Context, df: pd.DataFrame) -> tuple[list[str], list[str]]:
     """(all slices to check, gating slices) present in this data."""
     b = ctx.params["bias"]
     have = [s for s in ctx.read_json("data/data_version.json")["slices"]
@@ -156,7 +186,9 @@ def slice_roles(ctx, df):
     return gating + report, gating
 
 
-def fairlearn_table(rows, scores, slice_names, threshold, min_group_size):
+def fairlearn_table(rows: pd.DataFrame, scores: dict[str, np.ndarray],
+                    slice_names: list[str], threshold: float,
+                    min_group_size: int) -> pd.DataFrame:
     """Per-group metrics of every candidate (Fairlearn MetricFrame)."""
     from src.bias.model_slices import model_slice_report
 
@@ -168,7 +200,10 @@ def fairlearn_table(rows, scores, slice_names, threshold, min_group_size):
     return pd.concat(tables, ignore_index=True)
 
 
-def assess_split(ctx, df, scores):
+def assess_split(
+    ctx: Context, df: pd.DataFrame, scores: dict[str, np.ndarray],
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame,
+           dict[str, dict[str, Any]]]:
     """(Fairlearn table, group gaps, slice gaps, {name: decision})."""
     b, gate = ctx.params["bias"], ctx.params["gate"]
     threshold = ctx.params["evaluation"]["threshold"]
@@ -184,18 +219,19 @@ def assess_split(ctx, df, scores):
 
 # ---------- report ----------
 
-def f3(v):
+def f3(v: float | None) -> str:
     return "n/a" if v is None or pd.isna(v) else f"{v:.3f}"
 
 
-def gap_cell(r):
+def gap_cell(r: Any) -> str:
     if r.status == "insufficient data":
         return f"n/a ({r.n_qualified} qualified)"
     return (f"{f3(r.gap)} [{f3(r.ci_low)}, {f3(r.ci_high)}] "
             f"({r.worst_group})")
 
 
-def rules_text(b, gate, gating, report, split="validation"):
+def rules_text(b: dict[str, Any], gate: dict[str, Any], gating: list[str],
+               report: list[str], split: str = "validation") -> list[str]:
     level = int(round(100 * float(b.get("ci_level", 0.9))))
     return [
         f"- **Gap** of a metric for a group = overall value minus the "
@@ -219,7 +255,15 @@ def rules_text(b, gate, gating, report, split="validation"):
     ]
 
 
-def markdown(ctx, summary, slices, groups, val_metrics, candidates, val):
+def markdown(
+    ctx: Context,
+    summary: dict[str, dict[str, Any]],
+    slices: pd.DataFrame,
+    groups: pd.DataFrame,
+    val_metrics: dict[str, dict[str, Any]],
+    candidates: list[dict[str, Any]],
+    val: pd.DataFrame,
+) -> str:
     b, gate = ctx.params["bias"], ctx.params["gate"]
     names, gating = slice_roles(ctx, val)
     report = [s for s in names if s not in gating]
@@ -363,7 +407,7 @@ def markdown(ctx, summary, slices, groups, val_metrics, candidates, val):
     return "\n".join(lines) + "\n"
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, dict[str, Any]]:
     b, gate = ctx.params["bias"], ctx.params["gate"]
     threshold = ctx.params["evaluation"]["threshold"]
     seed = int(ctx.params["seed"])

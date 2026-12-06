@@ -15,7 +15,10 @@ probability is the risk shown to a reviewer.
 Outputs: models/calibrator.joblib, reports/calibration/.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 import joblib
 import numpy as np
@@ -24,11 +27,19 @@ from model_pipeline import data, metrics, plots, tracking
 from model_pipeline.models import score_candidate
 from model_pipeline.train import load_model
 
+if TYPE_CHECKING:
+    from sklearn.isotonic import IsotonicRegression
+    from sklearn.linear_model import LogisticRegression
+
+    from model_pipeline.config import Context
+
 logger = logging.getLogger(__name__)
 METHODS = ("sigmoid", "isotonic")
 
 
-def fit_calibrator(method, s, y):
+def fit_calibrator(
+    method: str, s: np.ndarray, y: np.ndarray,
+) -> LogisticRegression | IsotonicRegression:
     if method == "sigmoid":
         from sklearn.linear_model import LogisticRegression
         return LogisticRegression(C=1e6).fit(np.reshape(s, (-1, 1)), y)
@@ -37,7 +48,8 @@ def fit_calibrator(method, s, y):
         .fit(s, y)
 
 
-def apply(calibrator, s):
+def apply(calibrator: LogisticRegression | IsotonicRegression,
+          s: np.ndarray) -> np.ndarray:
     """Calibrated probabilities for raw scores."""
     s = np.asarray(s, dtype=float)
     if hasattr(calibrator, "predict_proba"):
@@ -45,7 +57,8 @@ def apply(calibrator, s):
     return calibrator.predict(s)
 
 
-def cv_brier(method, s, y, seed, folds=5):
+def cv_brier(method: str, s: np.ndarray, y: np.ndarray, seed: int,
+             folds: int = 5) -> float:
     """Out-of-fold Brier score of a calibrator fitted on the other folds."""
     from sklearn.model_selection import StratifiedKFold
     out = np.zeros(len(y))
@@ -56,17 +69,17 @@ def cv_brier(method, s, y, seed, folds=5):
     return float(np.mean((out - y) ** 2))
 
 
-def selected_candidate(ctx):
+def selected_candidate(ctx: Context) -> dict[str, Any]:
     name = ctx.read_json("reports/selection.json")["selected"]["name"]
     return next(c for c in ctx.read_json("candidates.json")
                 if c["name"] == name)
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, Any]:
     return calibrate(ctx, selected_candidate(ctx))
 
 
-def calibrate(ctx, cand):
+def calibrate(ctx: Context, cand: dict[str, Any]) -> dict[str, Any]:
     """Fit and save the calibrator of one candidate on the validation set
     (also used by the test stage when it falls back to another one)."""
     ev, seed = ctx.params["evaluation"], int(ctx.params["seed"])

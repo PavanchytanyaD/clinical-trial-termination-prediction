@@ -2,16 +2,22 @@
 used for training): PR-AUC, ROC-AUC, Brier, precision, recall, F1,
 Precision@K, plus comparison charts."""
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING
 
 from model_pipeline import data, metrics, plots, tracking
 from model_pipeline.models import score_candidate
 from model_pipeline.train import load_model
 
+if TYPE_CHECKING:
+    from model_pipeline.config import Context
+
 logger = logging.getLogger(__name__)
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, dict[str, float | None]]:
     """Score every candidate on the validation set; return metrics by name."""
     ev = ctx.params["evaluation"]
     val = data.load_split(ctx, "val")

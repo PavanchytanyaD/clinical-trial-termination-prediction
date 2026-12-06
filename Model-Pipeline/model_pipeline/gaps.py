@@ -20,13 +20,17 @@ it, so a large gap in a small, noisy group does not block a model on its
 own. With bootstrap: 0 the point gap is used instead.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
 METRICS = ("recall", "pr_auc")
 
 
-def memberships(values, sep="|"):
+def memberships(values: np.ndarray, sep: str = "|") -> dict[str, np.ndarray]:
     """{group: boolean mask}; a trial in "a|b" belongs to both groups."""
     parts = pd.Series(np.asarray(values, dtype=str)).str.split(sep).explode()
     masks = {}
@@ -37,7 +41,7 @@ def memberships(values, sep="|"):
     return masks
 
 
-def resample_counts(n, n_boot, seed):
+def resample_counts(n: int, n_boot: int, seed: int) -> np.ndarray:
     """(n_boot, n) array: how often each trial is drawn in each resample."""
     rng = np.random.default_rng(seed)
     return np.stack([np.bincount(rng.integers(0, n, n), minlength=n)
@@ -45,14 +49,14 @@ def resample_counts(n, n_boot, seed):
         if n_boot else np.zeros((0, n))
 
 
-def recall(y, pred, w):
+def recall(y: np.ndarray, pred: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Recall at the threshold for each row of weights w (n_rows, n)."""
     pos = w @ y
     hit = w @ (y * pred)
     return np.divide(hit, pos, out=np.full(len(w), np.nan), where=pos > 0)
 
 
-def pr_auc(y, s, w):
+def pr_auc(y: np.ndarray, s: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Average precision (as sklearn computes it) for each row of weights.
     y and s must be sorted by score, highest first."""
     tp = np.cumsum(w * y, axis=1)
@@ -67,11 +71,14 @@ def pr_auc(y, s, w):
     return np.where((pos[:, 0] > 0) & (neg[:, 0] > 0), ap, np.nan)
 
 
-def _metric(name, y, s, pred, w):
+def _metric(name: str, y: np.ndarray, s: np.ndarray, pred: np.ndarray,
+            w: np.ndarray) -> np.ndarray:
     return recall(y, pred, w) if name == "recall" else pr_auc(y, s, w)
 
 
-def group_gaps(y, s, slices, threshold, b, counts):
+def group_gaps(y: np.ndarray, s: np.ndarray, slices: dict[str, np.ndarray],
+               threshold: float, b: dict[str, Any],
+               counts: np.ndarray) -> pd.DataFrame:
     """One row per (slice, group, metric) with the group's value, the overall
     value, the gap and its bootstrap interval.
 
@@ -114,7 +121,7 @@ def group_gaps(y, s, slices, threshold, b, counts):
         "overall", "value", "gap", "ci_low", "ci_high"])
 
 
-def level_status(low, alert, block):
+def level_status(low: float, alert: float, block: float) -> str:
     if pd.notna(low) and low > block:
         return "block"
     if pd.notna(low) and low > alert:
@@ -122,7 +129,8 @@ def level_status(low, alert, block):
     return "ok"
 
 
-def slice_gaps(groups, b, gate, gating):
+def slice_gaps(groups: pd.DataFrame, b: dict[str, Any], gate: dict[str, Any],
+               gating: list[str]) -> pd.DataFrame:
     """One row per (slice, metric): qualified groups, the worst group and
     its gap with interval, the largest lower bound over the qualified groups
     and the status (block / alert / ok / insufficient data). Report slices
@@ -151,7 +159,8 @@ def slice_gaps(groups, b, gate, gating):
     return pd.DataFrame(rows)
 
 
-def decide(slices, gate, gating):
+def decide(slices: pd.DataFrame, gate: dict[str, Any],
+           gating: list[str]) -> dict[str, Any]:
     """Bias decision of one candidate from its slice_gaps rows."""
     gate_rows = slices[slices["slice"].isin(gating)]
     checked = gate_rows[gate_rows["status"] != "insufficient data"]
@@ -184,7 +193,16 @@ def decide(slices, gate, gating):
     return out
 
 
-def assess(rows, scores, slice_names, gating, threshold, b, gate, seed):
+def assess(
+    rows: pd.DataFrame,
+    scores: dict[str, np.ndarray],
+    slice_names: list[str],
+    gating: list[str],
+    threshold: float,
+    b: dict[str, Any],
+    gate: dict[str, Any],
+    seed: int,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, Any]]]:
     """Gaps of every candidate on one split.
 
     rows: the split with label and slice columns; scores: {name: scores}.

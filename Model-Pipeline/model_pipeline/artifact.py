@@ -17,10 +17,17 @@ of any object with predict_proba, so the scikit-learn, XGBoost and neural
 network models load the same way.
 """
 
+from __future__ import annotations
+
 import json
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 CARD = "model_card.json"
 MODEL_FILES = ("model.joblib", "model.pkl", "model.pt")
@@ -28,7 +35,8 @@ CALIBRATOR = "calibrator.joblib"
 TEXT_PCA = "text_pca.joblib"
 
 
-def shift_scores(scores, groups, cuts, threshold):
+def shift_scores(scores: np.ndarray, groups: np.ndarray | list[str],
+                 cuts: dict[str, float], threshold: float) -> np.ndarray:
     """Per-group decision thresholds, as in the data pipeline's
     scripts/bias_model.shift_scores (copied so that serving does not need
     the data pipeline): the score is moved so that score >= threshold
@@ -42,7 +50,8 @@ def shift_scores(scores, groups, cuts, threshold):
     return 1 / (1 + np.exp(-(logit - np.log(cut / (1 - cut)) + base)))
 
 
-def threshold_steps(cand, card=None):
+def threshold_steps(cand: dict[str, Any],
+                    card: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """The per-group threshold steps of a candidate (one slice after the
     other); older cards keep one slice in cuts / threshold_slice."""
     card = card or {}
@@ -54,7 +63,7 @@ def threshold_steps(cand, card=None):
     return [{"slice": slice_, "cuts": cuts}] if cuts and slice_ else []
 
 
-def _load_model(path):
+def _load_model(path: Path) -> Any:
     if path.suffix in (".pt", ".pth"):
         import torch
         return torch.load(path, map_location="cpu", weights_only=False)
@@ -65,7 +74,7 @@ def _load_model(path):
 class PackagedModel:
     """A model artifact folder, ready to score rows."""
 
-    def __init__(self, folder):
+    def __init__(self, folder: str | Path) -> None:
         import joblib
 
         self.folder = Path(folder)
@@ -94,10 +103,12 @@ class PackagedModel:
         self.text = joblib.load(pca) if pca.exists() else None
 
     @property
-    def has_groups(self):
+    def has_groups(self) -> bool:
         return bool(self.steps)
 
-    def text_values(self, embeddings):
+    def text_values(
+        self, embeddings: dict[str, np.ndarray | list[float] | None],
+    ) -> dict[str, float]:
         """The txt_* features of one trial from its BioBERT vectors
         ({field: [768 numbers]}); a field without a vector gets the zero
         vector, as in training."""
@@ -125,14 +136,14 @@ class PackagedModel:
                 scorer.predict_proba(row)[0, 1])
         return out
 
-    def missing_columns(self, available):
+    def missing_columns(self, available: Iterable[str]) -> list[str]:
         return [c for c in self.columns if c not in set(available)]
 
-    def probabilities(self, X):
+    def probabilities(self, X: np.ndarray | list[list[float]]) -> np.ndarray:
         return np.asarray(self.model.predict_proba(
             np.asarray(X, dtype=float))[:, 1], dtype=float)
 
-    def calibrated(self, scores):
+    def calibrated(self, scores: np.ndarray) -> np.ndarray | None:
         """Probability of stopping for raw model scores (the calibrate
         stage's calibrator), or None without one."""
         if self.calibrator is None:
@@ -142,7 +153,12 @@ class PackagedModel:
             return self.calibrator.predict_proba(s.reshape(-1, 1))[:, 1]
         return np.asarray(self.calibrator.predict(s), dtype=float)
 
-    def scores(self, X, groups=None):
+    def scores(
+        self,
+        X: np.ndarray | list[list[float]],
+        groups: (dict[str, np.ndarray | list[str]] | np.ndarray | list[str]
+                 | None) = None,
+    ) -> np.ndarray:
         """Scores with the group thresholds applied (what the pipeline's
         metrics use); score >= threshold means "will stop". groups: one
         array of group names per threshold step's slice ({slice: array}),
@@ -158,11 +174,11 @@ class PackagedModel:
                 s = shift_scores(s, g, step["cuts"], self.threshold)
         return s
 
-    def group_threshold(self, group):
+    def group_threshold(self, group: str | None) -> float:
         return float(self.cuts.get(group, self.threshold)) \
             if self.cuts else self.threshold
 
-    def score_frame(self, rows):
+    def score_frame(self, rows: pd.DataFrame) -> np.ndarray:
         """Scores of a pandas DataFrame (a split of the pipeline)."""
         groups = {s: rows[s].astype(str).to_numpy()
                   for s in self.group_slices if s in rows.columns}
@@ -170,5 +186,5 @@ class PackagedModel:
                            groups or None)
 
 
-def load(folder):
+def load(folder: str | Path) -> PackagedModel:
     return PackagedModel(folder)

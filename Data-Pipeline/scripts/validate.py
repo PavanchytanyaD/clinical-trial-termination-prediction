@@ -20,10 +20,13 @@ the task failed and later steps do not run.
     python -m scripts.validate
 """
 
+from __future__ import annotations
+
 import datetime as dt
 import json
 import logging
 import os
+from typing import TYPE_CHECKING, Any
 
 os.environ.setdefault("GX_ANALYTICS_ENABLED", "false")
 import great_expectations as gx  # noqa: E402
@@ -37,6 +40,11 @@ from scripts.config import (BASELINE_STATS, BASELINE_SUITE, GENERATED_SUITE,  # 
                             VALIDATION_SUMMARY, load_params)
 from scripts.schema_stats import load_features  # noqa: E402
 from scripts.tracking import tracked_step  # noqa: E402
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pandas as pd
 
 logger = logging.getLogger("validate")
 
@@ -52,7 +60,7 @@ class ValidationFailed(Exception):
     alerted = True  # the validation alert already went out
 
 
-def load_suite(path):
+def load_suite(path: Path) -> gx.ExpectationSuite:
     d = json.loads(path.read_text())
     expectations = [
         ExpectationConfiguration(type=e["type"], kwargs=e["kwargs"],
@@ -64,7 +72,7 @@ def load_suite(path):
                                meta=d.get("meta") or {})
 
 
-def run_suite(df, suite):
+def run_suite(df: pd.DataFrame, suite: gx.ExpectationSuite) -> list[dict[str, Any]]:
     """Run the suite on df; one dict per expectation.
 
     Expectations on a column the data no longer has are not run (they would
@@ -113,14 +121,16 @@ def run_suite(df, suite):
     return rows
 
 
-def _finding(name, column, baseline, current, limit, ok):
+def _finding(name: str, column: str | None, baseline: float | None, current: float | None,
+             limit: float, ok: bool) -> dict[str, Any]:
     return {"check": "drift", "expectation": name, "column": column,
             "severity": "warning", "success": bool(ok),
             "observed": {"baseline": baseline, "current": current,
                          "limit": limit}}
 
 
-def compare_statistics(current, baseline, params=None):
+def compare_statistics(current: dict[str, Any], baseline: dict[str, Any],
+                       params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Drift findings between two statistics.json files (all warnings)."""
     p = {**DEFAULTS, **(params or {})}
     out = []
@@ -154,7 +164,8 @@ def compare_statistics(current, baseline, params=None):
     return out
 
 
-def summarize(checks, suite_source, snapshot, fail_on):
+def summarize(checks: list[dict[str, Any]], suite_source: str, snapshot: str | None,
+              fail_on: str) -> dict[str, Any]:
     failed = [c for c in checks if not c["success"]]
     n_critical = sum(c["severity"] == "critical" for c in failed)
     n_warning = sum(c["severity"] == "warning" for c in failed)
@@ -174,7 +185,7 @@ def summarize(checks, suite_source, snapshot, fail_on):
     }
 
 
-def describe(check):
+def describe(check: dict[str, Any]) -> str:
     col = f" on {check['column']}" if check["column"] else ""
     obs = check.get("observed")
     detail = ""
@@ -190,7 +201,7 @@ def describe(check):
     return f"[{check['severity']}] {check['expectation']}{col}{detail}"
 
 
-def write_reports(summary, checks):
+def write_reports(summary: dict[str, Any], checks: list[dict[str, Any]]) -> None:
     VALIDATION_JSON.parent.mkdir(parents=True, exist_ok=True)
     VALIDATION_JSON.write_text(json.dumps(
         {"summary": summary, "checks": checks}, indent=2, default=str))
@@ -207,7 +218,7 @@ def write_reports(summary, checks):
     VALIDATION_MD.write_text("\n".join(lines) + "\n")
 
 
-def validate(params=None):
+def validate(params: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     p = {**DEFAULTS, **(params or {})}
     if p["fail_on"] not in SEVERITY_RANK or p["alert_on"] not in SEVERITY_RANK:
         raise ValueError("validate.fail_on and validate.alert_on must be "
@@ -231,7 +242,7 @@ def validate(params=None):
     return summary, checks
 
 
-def main():
+def main() -> None:
     with tracked_step("validate") as run:
         params = {**DEFAULTS, **load_params().get("validate", {})}
         summary, checks = validate(params)

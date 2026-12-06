@@ -10,10 +10,13 @@ Writes to report.output_dir:
 and the trials with their slice columns to report.slices_path.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import yaml
@@ -26,7 +29,7 @@ from src.bias.slicing import add_slices
 logger = logging.getLogger("bias_detection")
 
 
-def setup_logging(log_dir="logs"):
+def setup_logging(log_dir: str | Path = "logs") -> None:
     """Log to the console and to logs/bias_detection.log."""
     Path(log_dir).mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
@@ -37,7 +40,8 @@ def setup_logging(log_dir="logs"):
         force=True)
 
 
-def run_model_report(trials, slice_names, model_config, out_dir):
+def run_model_report(trials: pd.DataFrame, slice_names: list[str],
+                     model_config: dict[str, Any], out_dir: Path) -> None:
     """Join the model scores to the finished trials and report per group."""
     preds = pd.read_csv(model_config["predictions_path"])
     finished = trials[trials.label.notna()]
@@ -53,7 +57,7 @@ def run_model_report(trials, slice_names, model_config, out_dir):
                     g.pr_auc, g.recall)
 
 
-def run(config):
+def run(config: dict[str, Any]) -> None:
     trials = load_trials(config["input"])
     sliced = add_slices(trials, config["slices"])
     slice_names = config["slices"]["names"]
@@ -84,7 +88,7 @@ def run(config):
     logger.info("reports written to %s", out_dir)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Bias detection by slicing")
     parser.add_argument("--config", default="configs/bias_config.yaml")
     args = parser.parse_args()

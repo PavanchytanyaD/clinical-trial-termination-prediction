@@ -13,12 +13,21 @@ MLflow UI. With 3, runs stay separate; compare them afterwards with
 `python -m model_pipeline.compare_runs`.
 """
 
+from __future__ import annotations
+
 import logging
 import os
+from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit, urlunsplit
 
 from model_pipeline import mlflow_auth
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from model_pipeline.config import Context
 
 logger = logging.getLogger(__name__)
 _logged_uris = set()  # log the tracking address once per process
@@ -29,12 +38,12 @@ except ImportError:  # tests and quick runs without MLflow installed
     mlflow = None
 
 
-def _is_file_store(uri):
+def _is_file_store(uri: str) -> bool:
     """A plain path or file: URI, which MLflow 3 only allows with a flag."""
     return "://" not in uri or uri.startswith("file:")
 
 
-def _safe(uri):
+def _safe(uri: str) -> str:
     """The URI without a user name or password, for log lines."""
     parts = urlsplit(uri)
     if parts.username or parts.password:
@@ -45,7 +54,7 @@ def _safe(uri):
     return urlunsplit(parts)
 
 
-def tracking_uri(ctx):
+def tracking_uri(ctx: Context) -> str:
     """Where this run is logged: environment, then params.yaml, then the
     run's own work folder."""
     settings = ctx.params.get("tracking") or {}
@@ -58,7 +67,7 @@ def tracking_uri(ctx):
     return uri
 
 
-def _setup(ctx):
+def _setup(ctx: Context) -> None:
     uri = tracking_uri(ctx)
     mlflow_auth.ensure_token(uri)   # ID token for a Cloud Run server
     mlflow.set_tracking_uri(uri)
@@ -69,7 +78,7 @@ def _setup(ctx):
 
 
 @contextmanager
-def pipeline_run(ctx):
+def pipeline_run(ctx: Context) -> Iterator[mlflow.ActiveRun | None]:
     """The MLflow run of this pipeline run (created on first use)."""
     if mlflow is None:
         yield None
@@ -83,7 +92,7 @@ def pipeline_run(ctx):
         yield run
 
 
-def log_params(ctx, params):
+def log_params(ctx: Context, params: dict[str, Any]) -> None:
     """Log params once; a value that changed (a stage run again with other
     settings) is kept as first logged, with a warning."""
     with pipeline_run(ctx) as run:
@@ -99,7 +108,8 @@ def log_params(ctx, params):
         mlflow.log_params({k: v for k, v in new.items() if k not in logged})
 
 
-def log_metrics(ctx, metrics, prefix=""):
+def log_metrics(ctx: Context, metrics: dict[str, Any],
+                prefix: str = "") -> None:
     # MLflow names cannot contain "+" (as in logreg+group_thresholds)
     clean = {f"{prefix}{k}".replace("+", "__"): float(v)
              for k, v in metrics.items()
@@ -109,19 +119,21 @@ def log_metrics(ctx, metrics, prefix=""):
             mlflow.log_metrics(clean)
 
 
-def log_artifacts(ctx, folder, artifact_path=None):
+def log_artifacts(ctx: Context, folder: Path,
+                  artifact_path: str | None = None) -> None:
     with pipeline_run(ctx) as run:
         if run:
             mlflow.log_artifacts(str(folder), artifact_path)
 
 
-def set_tags(ctx, tags):
+def set_tags(ctx: Context, tags: dict[str, str]) -> None:
     with pipeline_run(ctx) as run:
         if run:
             mlflow.set_tags(tags)
 
 
-def log_trial(ctx, family, number, hyperparams, metrics):
+def log_trial(ctx: Context, family: str, number: int,
+              hyperparams: dict[str, Any], metrics: dict[str, Any]) -> None:
     """One hyperparameter trial as a nested run."""
     with pipeline_run(ctx) as run:
         if run is None:

@@ -14,9 +14,13 @@ so we can prove the mitigation did what we wanted.
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +42,7 @@ def labeled_trials(df: pd.DataFrame, label_col: str) -> pd.DataFrame:
 def split_values(series: pd.Series, sep: str = "|") -> pd.Series:
     """Turn 'a|b' into ['a', 'b']. Missing or empty values become [UNKNOWN]."""
 
-    def _split(value):
+    def _split(value: object) -> list[str]:
         if pd.isna(value) or str(value).strip() == "":
             return [UNKNOWN]
         parts = [p.strip() for p in str(value).split(sep) if p.strip()]
@@ -47,7 +51,12 @@ def split_values(series: pd.Series, sep: str = "|") -> pd.Series:
     return series.map(_split)
 
 
-def group_shares(df: pd.DataFrame, slice_col: str, sep: str = "|", weights=None) -> pd.Series:
+def group_shares(
+    df: pd.DataFrame,
+    slice_col: str,
+    sep: str = "|",
+    weights: ArrayLike | None = None,
+) -> pd.Series:
     """Share of (weighted) trials in each group of one slice.
 
     A trial in several groups (e.g. two therapeutic areas) counts once in
@@ -161,7 +170,7 @@ def compute_weights(
     return weights, boosted, too_few
 
 
-def effective_sample_size(weights) -> float:
+def effective_sample_size(weights: ArrayLike) -> float:
     """Kish effective sample size.
 
     Lower than n when weights are uneven (the cost of reweighting).
@@ -177,7 +186,13 @@ def resample(df: pd.DataFrame, weights: pd.Series, seed: int = 42) -> pd.DataFra
     )
 
 
-def _group_table(df: pd.DataFrame, col: str, label_col: str, sep: str, weights) -> pd.DataFrame:
+def _group_table(
+    df: pd.DataFrame,
+    col: str,
+    label_col: str,
+    sep: str,
+    weights: ArrayLike | None,
+) -> pd.DataFrame:
     """Per-group trial count, weighted share and weighted stopped rate for one slice."""
     w = np.ones(len(df)) if weights is None else np.asarray(weights, dtype=float)
     ex = pd.DataFrame(
@@ -203,7 +218,7 @@ def before_after(
     label_col: str,
     min_share: float,
     sep: str = "|",
-    after_weights=None,
+    after_weights: ArrayLike | None = None,
 ) -> pd.DataFrame:
     """Compare every group before mitigation (unweighted) and after it.
 
@@ -228,7 +243,11 @@ def before_after(
     return out
 
 
-def overall_stopped_rate(df: pd.DataFrame, label_col: str, weights=None) -> float:
+def overall_stopped_rate(
+    df: pd.DataFrame,
+    label_col: str,
+    weights: ArrayLike | None = None,
+) -> float:
     """Weighted share of stopped trials across all finished trials."""
     w = np.ones(len(df)) if weights is None else np.asarray(weights, dtype=float)
     return float((w * df[label_col].to_numpy(dtype=float)).sum() / w.sum())

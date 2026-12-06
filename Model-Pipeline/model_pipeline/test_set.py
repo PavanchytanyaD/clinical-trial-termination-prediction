@@ -16,8 +16,11 @@ with text features) and artifact/model_card.json (features, threshold,
 group thresholds, calibration, metrics, test bias, the candidates tried and
 the data version). Writes data/test_scores.pkl for the lead_time stage."""
 
+from __future__ import annotations
+
 import logging
 import shutil
+from typing import TYPE_CHECKING, Any
 
 import joblib
 import numpy as np
@@ -28,10 +31,18 @@ from model_pipeline.models import score_candidate
 from model_pipeline.select import markdown as selection_markdown
 from model_pipeline.train import load_model
 
+if TYPE_CHECKING:
+    import pandas as pd
+    from sklearn.isotonic import IsotonicRegression
+    from sklearn.linear_model import LogisticRegression
+
+    from model_pipeline.config import Context
+
 logger = logging.getLogger(__name__)
 
 
-def gate_problems(m, decision, gate):
+def gate_problems(m: dict[str, Any], decision: dict[str, Any],
+                  gate: dict[str, Any]) -> list[str]:
     """Reasons a model fails the gate on the test set (empty: passes)."""
     problems = []
     if (m["pr_auc"] or 0) < gate["min_pr_auc"]:
@@ -46,7 +57,8 @@ def gate_problems(m, decision, gate):
     return problems
 
 
-def evaluate(ctx, cand, test):
+def evaluate(ctx: Context, cand: dict[str, Any],
+             test: pd.DataFrame) -> dict[str, Any]:
     """Scores, metrics, bias tables and gate problems of one candidate."""
     ev, gate = ctx.params["evaluation"], ctx.params["gate"]
     columns = data.load_columns(ctx, cand)
@@ -63,7 +75,9 @@ def evaluate(ctx, cand, test):
             "problems": gate_problems(m, d, gate)}
 
 
-def calibrator_for(ctx, cand):
+def calibrator_for(
+    ctx: Context, cand: dict[str, Any],
+) -> LogisticRegression | IsotonicRegression:
     """The calibrate stage's calibrator when it was fitted for cand, else a
     new one for cand (the test stage fell back to another candidate)."""
     done = ctx.read_json("reports/calibration/calibration.json")
@@ -74,7 +88,7 @@ def calibrator_for(ctx, cand):
     return joblib.load(ctx.path("models", "calibrator.joblib"))
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, Any]:
     ev, gate = ctx.params["evaluation"], ctx.params["gate"]
     test = data.load_split(ctx, "test")
     selection = ctx.read_json("reports/selection.json")
