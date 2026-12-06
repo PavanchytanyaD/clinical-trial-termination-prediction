@@ -39,3 +39,18 @@ def test_check_accepts_exact_quote_from_evidence():
     assert result["n_citations"] == 1
     assert result["n_valid"] == 1
     assert result["problems"] == []
+
+
+def test_check_rejects_quote_not_in_record():
+    result = check(_draft("NCT00000001", "fast enrollment"), INDEX,
+                   ["NCT00000001"], QUERY)
+    assert result["ok"] is False
+    assert result["n_valid"] == 0
+    assert "does not match the record" in result["problems"][0]
+
+
+def test_check_rejects_trial_not_in_evidence():
+    result = check(_draft("NCT00000002", "sponsor decision"), INDEX,
+                   ["NCT00000001"], QUERY)
+    assert result["ok"] is False
+    assert "not in the evidence given" in result["problems"][0]
