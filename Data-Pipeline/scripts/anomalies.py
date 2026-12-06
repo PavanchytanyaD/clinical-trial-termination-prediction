@@ -26,9 +26,13 @@ must stop (anomalies.fail_on).
     python -m scripts.anomalies
 """
 
+from __future__ import annotations
+
 import datetime as dt
 import json
 import logging
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 
 from scripts.alerts import send_alert
@@ -39,6 +43,9 @@ from scripts.schema_stats import (DATE_COLUMNS, DATE_REGEX, ID_COLUMN,
                                   iqr_outliers, load_features, real_values)
 from scripts.tracking import tracked_step
 from src.error_handling import DataValidationError
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 logger = logging.getLogger("anomalies")
 
@@ -56,8 +63,9 @@ class AnomaliesFound(DataValidationError):
     alerted = True  # the anomaly alert already went out
 
 
-def finding(check, severity, column=None, count=0, share=None, examples=(),
-            detail=""):
+def finding(check: str, severity: str, column: str | None = None, count: int = 0,
+            share: float | None = None, examples: Iterable[Any] = (),
+            detail: str = "") -> dict[str, Any]:
     return {"check": check, "severity": severity, "column": column,
             "count": int(count),
             "share": None if share is None else round(float(share), 4),
@@ -65,7 +73,7 @@ def finding(check, severity, column=None, count=0, share=None, examples=(),
             "detail": detail}
 
 
-def present(df, col):
+def present(df: pd.DataFrame, col: str) -> pd.Series:
     """Rows where col has a real value (its _missing flag is not set)."""
     flag = f"{col}_missing"
     mask = df[col].notna()
@@ -74,7 +82,7 @@ def present(df, col):
     return mask
 
 
-def id_anomalies(df):
+def id_anomalies(df: pd.DataFrame) -> list[dict[str, Any]]:
     out = []
     ids = df[ID_COLUMN].astype(str)
     dupes = ids[ids.duplicated(keep=False)]
@@ -89,7 +97,7 @@ def id_anomalies(df):
     return out
 
 
-def label_anomalies(df):
+def label_anomalies(df: pd.DataFrame) -> list[dict[str, Any]]:
     out = []
     label = df[LABEL_COLUMN]
     bad = label[label.notna() & ~label.isin([0, 1])]
@@ -105,7 +113,7 @@ def label_anomalies(df):
     return out
 
 
-def range_anomalies(df, year_max):
+def range_anomalies(df: pd.DataFrame, year_max: int) -> list[dict[str, Any]]:
     out = []
     checks = []
     for col in df.columns:
@@ -134,7 +142,7 @@ def range_anomalies(df, year_max):
     return out
 
 
-def missing_anomalies(df, max_rate):
+def missing_anomalies(df: pd.DataFrame, max_rate: float) -> list[dict[str, Any]]:
     out = []
     for col in df.columns:
         if not col.endswith("_missing") or col[:-8] not in df:
@@ -148,7 +156,7 @@ def missing_anomalies(df, max_rate):
     return out
 
 
-def outlier_anomalies(df, max_share, k):
+def outlier_anomalies(df: pd.DataFrame, max_share: float, k: float) -> list[dict[str, Any]]:
     out = []
     for col in df.columns:
         if col in (ID_COLUMN, LABEL_COLUMN) or col.endswith("_missing"):
@@ -170,7 +178,7 @@ def outlier_anomalies(df, max_share, k):
     return out
 
 
-def date_anomalies(df, max_share):
+def date_anomalies(df: pd.DataFrame, max_share: float) -> list[dict[str, Any]]:
     out = []
     for col in DATE_COLUMNS:
         if col not in df:
@@ -184,7 +192,8 @@ def date_anomalies(df, max_share):
     return out
 
 
-def detect(df, params=None, today=None):
+def detect(df: pd.DataFrame, params: dict[str, Any] | None = None,
+           today: dt.date | None = None) -> list[dict[str, Any]]:
     """All anomaly findings for one feature table."""
     p = {**DEFAULTS, **(params or {})}
     year_max = (today or dt.date.today()).year + 1
@@ -196,7 +205,7 @@ def detect(df, params=None, today=None):
             + date_anomalies(df, float(p["max_invalid_date_share"])))
 
 
-def summarize(findings, n_rows, fail_on):
+def summarize(findings: list[dict[str, Any]], n_rows: int, fail_on: str) -> dict[str, Any]:
     n_critical = sum(f["severity"] == "critical" for f in findings)
     n_warning = sum(f["severity"] == "warning" for f in findings)
     worst = "critical" if n_critical else ("warning" if n_warning else None)
@@ -212,7 +221,7 @@ def summarize(findings, n_rows, fail_on):
     }
 
 
-def describe(f):
+def describe(f: dict[str, Any]) -> str:
     col = f" in {f['column']}" if f["column"] else ""
     share = f" ({f['share']:.2%})" if f["share"] is not None else ""
     examples = f", e.g. {', '.join(f['examples'][:3])}" if f["examples"] \
@@ -222,7 +231,7 @@ def describe(f):
             f"rows{share}{detail}{examples}")
 
 
-def write_reports(summary, findings):
+def write_reports(summary: dict[str, Any], findings: list[dict[str, Any]]) -> None:
     ANOMALY_JSON.parent.mkdir(parents=True, exist_ok=True)
     ANOMALY_JSON.write_text(json.dumps(
         {"summary": summary, "findings": findings}, indent=2))
@@ -235,7 +244,7 @@ def write_reports(summary, findings):
     ANOMALY_MD.write_text("\n".join(lines) + "\n")
 
 
-def main():
+def main() -> None:
     with tracked_step("anomalies") as run:
         params = {**DEFAULTS, **load_params().get("anomalies", {})}
         if params["fail_on"] not in SEVERITY_RANK or \

@@ -35,8 +35,11 @@ Settings: params.yaml (section bias_model) and configs/bias_config.yaml
     python -m scripts.bias_model
 """
 
+from __future__ import annotations
+
 import json
 import logging
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
@@ -45,6 +48,9 @@ from scripts.bias import bias_config
 from scripts.config import (BIAS_DIR, BIAS_MODEL_DIR, FEATURES_CSV,
                             FEATURES_META, TRIAL_SLICES, load_params)
 from scripts.tracking import fingerprint, tracked_step
+
+if TYPE_CHECKING:
+    from sklearn.pipeline import Pipeline
 
 logger = logging.getLogger("bias_model")
 
@@ -55,7 +61,7 @@ METRICS = ["pr_auc", "recall", "precision", "flagged_rate"]
 WEIGHTS = BIAS_DIR / "mitigation" / "trial_weights.csv"
 
 
-def feature_columns(df, meta):
+def feature_columns(df: pd.DataFrame, meta: dict[str, Any]) -> list[str]:
     """Numeric features, without ids, dates, the label and leakage risks."""
     skip = {"nct_id", "overall_status", "label", "start_date",
             "study_first_submitted_date", *meta.get("leakage_risk", [])}
@@ -64,7 +70,7 @@ def feature_columns(df, meta):
             and pd.api.types.is_numeric_dtype(df[c])]
 
 
-def time_split(df, test_share):
+def time_split(df: pd.DataFrame, test_share: float) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(train, test): the most recent trials by registration date are the
     test set."""
     order = pd.to_datetime(df["study_first_submitted_date"],
@@ -75,7 +81,9 @@ def time_split(df, test_share):
             df.iloc[-n_test:].drop(columns="_order"))
 
 
-def train(train_df, columns, weights=None, regularization=1.0, seed=42):
+def train(train_df: pd.DataFrame, columns: list[str],
+          weights: np.ndarray | None = None, regularization: float = 1.0,
+          seed: int = 42) -> Pipeline:
     """Scaled logistic regression; class_weight balances stopped and
     completed trials, weights (per trial) come from the mitigation."""
     from sklearn.linear_model import LogisticRegression
@@ -92,7 +100,8 @@ def train(train_df, columns, weights=None, regularization=1.0, seed=42):
     return model
 
 
-def group_thresholds(scores, labels, groups, threshold, min_stopped):
+def group_thresholds(scores: np.ndarray, labels: np.ndarray, groups: np.ndarray,
+                     threshold: float, min_stopped: int) -> dict[str, float]:
     """One threshold per group, so each group's recall on these trials
     matches the overall recall at the global threshold. Groups with fewer
     than min_stopped stopped trials, and UNKNOWN, keep the global one."""
@@ -105,7 +114,8 @@ def group_thresholds(scores, labels, groups, threshold, min_stopped):
     return cuts
 
 
-def shift_scores(scores, groups, cuts, threshold):
+def shift_scores(scores: np.ndarray, groups: np.ndarray, cuts: dict[str, float],
+                 threshold: float) -> np.ndarray:
     """Scores moved so that score >= threshold exactly when the trial is at
     or above its group's cut (the order within a group is kept)."""
     eps = 1e-6
@@ -118,7 +128,7 @@ def shift_scores(scores, groups, cuts, threshold):
     return 1 / (1 + np.exp(-shifted))
 
 
-def gaps_by_slice(table, min_group_size, min_stopped):
+def gaps_by_slice(table: pd.DataFrame, min_group_size: int, min_stopped: int) -> pd.DataFrame:
     """Best minus worst group per metric and slice, over groups that are
     big enough and not UNKNOWN."""
     rows = []
@@ -134,7 +144,8 @@ def gaps_by_slice(table, min_group_size, min_stopped):
                                        *METRICS])
 
 
-def overall_metrics(y_true, y_score, threshold):
+def overall_metrics(y_true: np.ndarray, y_score: np.ndarray,
+                    threshold: float) -> dict[str, float | None]:
     from sklearn.metrics import (average_precision_score, precision_score,
                                  recall_score, roc_auc_score)
     both = len(set(y_true)) == 2
@@ -150,7 +161,7 @@ def overall_metrics(y_true, y_score, threshold):
     }
 
 
-def with_slices(df, slices, slice_names):
+def with_slices(df: pd.DataFrame, slices: pd.DataFrame, slice_names: list[str]) -> pd.DataFrame:
     out = df[["nct_id", "label"]].merge(slices, on="nct_id", how="left")
     for name in slice_names:
         out[name] = out[name].fillna("UNKNOWN").astype(str)
@@ -158,8 +169,14 @@ def with_slices(df, slices, slice_names):
     return out
 
 
-def evaluate(scores, test, threshold, slice_names, min_group_size,
-             min_stopped):
+def evaluate(
+    scores: dict[str, np.ndarray],
+    test: pd.DataFrame,
+    threshold: float,
+    slice_names: list[str],
+    min_group_size: int,
+    min_stopped: int,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, float | None]]]:
     """Per-group metrics and gaps of each model's test scores."""
     from src.bias.model_slices import model_slice_report
 
@@ -175,7 +192,7 @@ def evaluate(scores, test, threshold, slice_names, min_group_size,
     return table, gaps_by_slice(table, min_group_size, min_stopped), overall
 
 
-def markdown(summary, gaps):
+def markdown(summary: dict[str, Any], gaps: pd.DataFrame) -> str:
     lines = ["# Baseline model: performance per subgroup", "",
              f"Logistic regression on {summary['n_features']} structured "
              f"features; trained on {summary['n_train']} finished trials, "
@@ -213,7 +230,7 @@ def markdown(summary, gaps):
     return "\n".join(lines) + "\n"
 
 
-def run(params, config):
+def run(params: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     p = {**DEFAULTS, **params}
     model_cfg = config.get("model", {})
     threshold = float(model_cfg.get("threshold", 0.5))
@@ -243,7 +260,7 @@ def run(params, config):
     train_rows = with_slices(train_df, slices, slice_names)
     test_rows = with_slices(test, slices, slice_names)
 
-    def x(df):
+    def x(df: pd.DataFrame) -> np.ndarray:
         return df[columns].to_numpy(dtype=float)
 
     baseline = train(train_df, columns, None, p["regularization"], p["seed"])
@@ -289,7 +306,7 @@ def run(params, config):
     return summary
 
 
-def main():
+def main() -> None:
     with tracked_step("bias_model") as run_record:
         summary = run(load_params().get("bias_model", {}), bias_config())
         for name, m in summary["overall"].items():

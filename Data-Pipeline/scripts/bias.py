@@ -18,8 +18,11 @@ in parallel with preprocessing.
     python -m scripts.bias
 """
 
+from __future__ import annotations
+
 import json
 import logging
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -27,10 +30,13 @@ from scripts.config import (BIAS_CONFIG, BIAS_DIR, RAW_DIR, TRIAL_SLICES,
                             load_params)
 from scripts.tracking import fingerprint, tracked_step
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 logger = logging.getLogger("bias")
 
 
-def bias_config(path=BIAS_CONFIG):
+def bias_config(path: Path = BIAS_CONFIG) -> dict[str, Any]:
     """The team's bias config with this pipeline's input and output paths."""
     config = yaml.safe_load(path.read_text())
     # Read from the pipeline's snapshot and write under Data-Pipeline/.
@@ -43,7 +49,7 @@ def bias_config(path=BIAS_CONFIG):
     return config
 
 
-def main():
+def main() -> None:
     """Run bias detection, then mitigation, and record the run."""
     # Imported here so config.py has already put the repository root on sys.path.
     from src.bias import run_bias_detection, run_bias_mitigation

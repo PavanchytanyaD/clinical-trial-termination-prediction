@@ -18,12 +18,15 @@ DataUnavailableError / DataValidationError from src/error_handling).
     python -m scripts.acquire
 """
 
+from __future__ import annotations
+
 import datetime as dt
 import json
 import logging
 import re
 import shutil
 from pathlib import Path
+from typing import Any
 
 from scripts import sample_snapshot
 from scripts.config import RAW_DIR, REQUIRED_TABLES, load_params
@@ -34,7 +37,7 @@ from src.ingestion import fetch_aact
 logger = logging.getLogger("acquire")
 
 
-def check_tables(out_dir, tables=REQUIRED_TABLES):
+def check_tables(out_dir: Path, tables: list[str] = REQUIRED_TABLES) -> dict[str, int]:
     """Each table file exists, has an nct_id column and at least one row.
 
     Returns file sizes in bytes (fetch_aact.validate).
@@ -42,14 +45,14 @@ def check_tables(out_dir, tables=REQUIRED_TABLES):
     return fetch_aact.validate(Path(out_dir), tables)
 
 
-def trial_window(params):
+def trial_window(params: dict[str, Any]) -> dict[str, Any]:
     """The db export's trial filter from params.yaml (acquire section)."""
     return {"registered_from": params.get("registered_from") or None,
             "registered_to": params.get("registered_to") or None,
             "study_types": list(params.get("study_types") or [])}
 
 
-def acquire(params, out_dir=RAW_DIR):
+def acquire(params: dict[str, Any], out_dir: Path = RAW_DIR) -> dict[str, Any]:
     """Write one snapshot from the source in params; return its manifest."""
     source = params.get("source", "sample")
     snapshot = str(params.get("snapshot")
@@ -98,7 +101,7 @@ def acquire(params, out_dir=RAW_DIR):
     return manifest
 
 
-def main():
+def main() -> None:
     """Acquire the snapshot, check it, and record the run."""
     with tracked_step("acquire") as run:
         manifest = acquire(load_params().get("acquire", {}))

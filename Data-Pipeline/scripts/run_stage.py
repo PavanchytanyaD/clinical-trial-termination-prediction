@@ -29,6 +29,8 @@ it is stored in the state folder (state/baseline/), and every run downloads
 it before its stages, so validate always compares against it.
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime as dt
 import fcntl
@@ -42,7 +44,9 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -52,6 +56,9 @@ from scripts.config import (BASELINE_DIR, DVC_FILE, LOCK_FILE, LOG_DIR,
 from scripts.alerts import send_alert
 from scripts.tracking import run_id, setup_logging
 
+if TYPE_CHECKING:
+    from google.cloud import storage
+
 logger = logging.getLogger("run_stage")
 
 PLACEHOLDER_REMOTE = "CHANGE-ME"
@@ -60,20 +67,20 @@ DEFAULT_STATE_URI = "gs://ctt-mlops-project-data/data-pipeline/state"
 
 
 # ---------------------------------------------------------------- dvc.yaml
-def stages():
+def stages() -> dict[str, Any]:
     return yaml.safe_load(DVC_FILE.read_text())["stages"]
 
 
-def _paths(entries):
+def _paths(entries: list[str | dict[str, Any]] | None) -> Iterator[str]:
     for e in entries or []:
         yield next(iter(e)) if isinstance(e, dict) else e
 
 
-def stage_deps(stage):
+def stage_deps(stage: str) -> list[str]:
     return list(_paths(stages()[stage].get("deps")))
 
 
-def produced_by():
+def produced_by() -> dict[str, str]:
     """{output path: stage} for every DVC-cached output."""
     out = {}
     for name, s in stages().items():
@@ -88,7 +95,7 @@ def produced_by():
 
 
 # ---------------------------------------------------------------- params
-def parse_override(text):
+def parse_override(text: str) -> tuple[str, str, str]:
     key, sep, value = text.partition("=")
     section, dot, name = key.partition(".")
     if not sep or not dot or not section or not name or "." in name:
@@ -96,7 +103,7 @@ def parse_override(text):
     return section, name, value
 
 
-def _yaml_value(raw, current):
+def _yaml_value(raw: str, current: Any) -> str:
     """Keep the type the parameter already has: a string stays a string
     (snapshot "20261001" must not become a number)."""
     if isinstance(current, str) or current is None:
@@ -107,7 +114,7 @@ def _yaml_value(raw, current):
     return json.dumps(value) if isinstance(value, str) else str(value)
 
 
-def set_params(overrides, path=PARAMS_FILE):
+def set_params(overrides: Sequence[str], path: Path = PARAMS_FILE) -> None:
     """Write section.key=value overrides into params.yaml, editing only the
     changed lines so comments and layout stay as they are."""
     if not overrides:
@@ -144,7 +151,7 @@ def set_params(overrides, path=PARAMS_FILE):
 
 
 # ---------------------------------------------------------------- dvc
-def dvc(*args, check=True):
+def dvc(*args: str, check: bool = True) -> int:
     cmd = [sys.executable, "-m", "dvc", *args]
     logger.info("$ dvc %s", " ".join(args))
     rc = subprocess.run(cmd, cwd=ROOT).returncode
@@ -153,7 +160,7 @@ def dvc(*args, check=True):
     return rc
 
 
-def configure_remote():
+def configure_remote() -> None:
     """Point DVC at PIPELINE_DVC_REMOTE, if set (in .dvc/config.local, so
     the committed config keeps the team's bucket)."""
     url = os.environ.get("PIPELINE_DVC_REMOTE")
@@ -166,9 +173,9 @@ def configure_remote():
                 project)
 
 
-def remote_url():
+def remote_url() -> str | None:
     """URL of the default DVC remote, or None."""
-    def read(*args):
+    def read(*args: str) -> str:
         return subprocess.run([sys.executable, "-m", "dvc", *args], cwd=ROOT,
                               capture_output=True, text=True,
                               timeout=60).stdout.strip()
@@ -188,23 +195,23 @@ def remote_url():
 # ---------------------------------------------------------------- run state
 # The state folder is a gs:// URI or a local folder; every function below
 # works on both.
-def _gcs():
+def _gcs() -> storage.Client:
     from google.cloud import storage
     return storage.Client()
 
 
-def _is_gcs(uri):
+def _is_gcs(uri: str) -> bool:
     return str(uri).startswith("gs://")
 
 
-def _split(uri):
+def _split(uri: str) -> tuple[str, str]:
     if not _is_gcs(uri):
         raise ValueError(f"not a gs:// URI: {uri}")
     bucket, _, prefix = uri[5:].partition("/")
     return bucket, prefix.strip("/")
 
 
-def download(uri, path):
+def download(uri: str, path: Path) -> bool:
     if not _is_gcs(uri):
         if not Path(uri).is_file():
             return False
@@ -222,7 +229,7 @@ def download(uri, path):
     return True
 
 
-def upload(path, uri):
+def upload(path: Path, uri: str) -> None:
     if not _is_gcs(uri):
         Path(uri).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, uri)
@@ -233,7 +240,7 @@ def upload(path, uri):
     logger.info("uploaded %s", uri)
 
 
-def _local_generation(path):
+def _local_generation(path: str | Path) -> tuple[str | None, str | int]:
     """A local file's 'generation': the md5 of its content (0 = missing)."""
     path = Path(path)
     if not path.is_file():
@@ -242,7 +249,7 @@ def _local_generation(path):
     return text, hashlib.md5(text.encode()).hexdigest()
 
 
-def read_versioned(uri):
+def read_versioned(uri: str) -> tuple[str | None, str | int]:
     """(text, generation) of a state file; (None, 0) if it does not exist."""
     if not _is_gcs(uri):
         return _local_generation(uri)
@@ -257,7 +264,7 @@ def read_versioned(uri):
         return None, 0
 
 
-def write_if_generation(uri, text, generation):
+def write_if_generation(uri: str, text: str, generation: str | int) -> bool:
     """Write text only if the file is still at that generation (0 = must
     not exist yet). Returns False when another writer got there first."""
     if not _is_gcs(uri):
@@ -283,7 +290,7 @@ def write_if_generation(uri, text, generation):
     return True
 
 
-def merge_lock_entry(shared_text, own_lock, stage):
+def merge_lock_entry(shared_text: str | None, own_lock: dict[str, Any], stage: str) -> str:
     """The shared dvc.lock with this stage's entry replaced by ours."""
     shared = yaml.safe_load(shared_text or "") or {}
     shared.setdefault("schema", own_lock.get("schema", "2.0"))
@@ -291,7 +298,7 @@ def merge_lock_entry(shared_text, own_lock, stage):
     return yaml.safe_dump(shared, sort_keys=False)
 
 
-def download_tree(uri, folder):
+def download_tree(uri: str, folder: Path) -> bool:
     """Download every file under uri/ into folder; False if none."""
     if not _is_gcs(uri):
         if not Path(uri).is_dir() or not any(Path(uri).rglob("*")):
@@ -310,7 +317,7 @@ def download_tree(uri, folder):
     return found
 
 
-def upload_tree(folder, uri):
+def upload_tree(folder: Path, uri: str) -> None:
     folder = Path(folder)
     for p in sorted(folder.rglob("*")):
         if p.is_file():
@@ -320,21 +327,21 @@ def upload_tree(folder, uri):
 class State:
     """The run's shared files in the state folder (GCS or local)."""
 
-    def __init__(self, uri, rid):
+    def __init__(self, uri: str, rid: str) -> None:
         self.uri = uri.rstrip("/")
         self.run = f"{self.uri}/runs/{rid}"
 
-    def pull(self, have_overrides):
+    def pull(self, have_overrides: bool) -> None:
         download(f"{self.uri}/dvc.lock", LOCK_FILE)
         if not have_overrides:  # later tasks reuse the first task's params
             download(f"{self.run}/params.yaml", PARAMS_FILE)
         if download_tree(f"{self.uri}/baseline", BASELINE_DIR):
             logger.info("using the baseline in %s/baseline", self.uri)
 
-    def push_params(self):
+    def push_params(self) -> None:
         upload(PARAMS_FILE, f"{self.run}/params.yaml")
 
-    def push_lock(self, stage, attempts=20):
+    def push_lock(self, stage: str, attempts: int = 20) -> None:
         """Merge this stage's entry into the shared dvc.lock.
 
         Parallel tasks (for example bias and preprocess) finish at about the
@@ -358,14 +365,14 @@ class State:
             time.sleep(random.uniform(0.2, 1.0))  # another stage wrote it
         raise RuntimeError(f"could not update {uri} after {attempts} tries")
 
-    def push_artifacts(self, stage):
+    def push_artifacts(self, stage: str) -> None:
         for d in UPLOAD_DIRS:
             if (ROOT / d).exists():
                 upload_tree(ROOT / d, f"{self.run}/{stage}/{d}")
 
 
 # ---------------------------------------------------------------- stages
-def open_state():
+def open_state() -> State:
     """The run's state folder; fails early without a real DVC remote."""
     configure_remote()
     if not remote_url():
@@ -374,7 +381,7 @@ def open_state():
     return State(uri, run_id())
 
 
-def run_stage(stage, overrides=()):
+def run_stage(stage: str, overrides: Sequence[str] = ()) -> None:
     if stage not in stages():
         raise ValueError(f"unknown stage {stage!r}; stages: {list(stages())}")
     state = open_state()
@@ -403,7 +410,7 @@ def run_stage(stage, overrides=()):
                            f"see {LOG_DIR / (stage + '.log')}")
 
 
-def version_record():
+def version_record() -> dict[str, Any]:
     """What was produced in this run: snapshot, output hashes, validation."""
     lock = yaml.safe_load(LOCK_FILE.read_text()) if LOCK_FILE.exists() else {}
     outs = {}
@@ -423,7 +430,7 @@ def version_record():
     }
 
 
-def publish():
+def publish() -> dict[str, Any]:
     """Push every output to the DVC remote and record the data version."""
     state = open_state()
     state.pull(False)
@@ -449,7 +456,7 @@ def publish():
     return record
 
 
-def freeze(reason):
+def freeze(reason: str) -> dict[str, Any]:
     """Make the latest schema and statistics the baseline, in the state
     folder."""
     from scripts.schema_stats import freeze as freeze_files
@@ -463,7 +470,7 @@ def freeze(reason):
     return info
 
 
-def alert_failure(stage, error):
+def alert_failure(stage: str, error: str) -> None:
     """Email the subscribers that a task failed, with the end of its log.
 
     Under Airflow only the final attempt alerts (PIPELINE_TRY and
@@ -487,7 +494,7 @@ def alert_failure(stage, error):
                f"{tries})\nError: {error}\n\n" + "\n".join(tail))
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
