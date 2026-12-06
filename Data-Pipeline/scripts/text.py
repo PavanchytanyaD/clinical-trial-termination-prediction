@@ -9,6 +9,8 @@ used), plus text_all.meta.json with row counts and empty rates.
     python -m scripts.text
 """
 
+from __future__ import annotations
+
 import json
 import logging
 
@@ -22,7 +24,7 @@ TEXT_JSONL = PROCESSED_DIR / "text_all.jsonl"
 TEXT_META = PROCESSED_DIR / "text_all.meta.json"
 
 
-def main():
+def main() -> None:
     """Clean the text of every trial in the snapshot and record the run."""
     # Imported here so config.py has already put the repository root on sys.path.
     from src.features.build_text_sample import build_sample, write_jsonl

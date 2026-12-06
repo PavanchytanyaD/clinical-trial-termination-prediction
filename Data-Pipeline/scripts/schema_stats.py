@@ -26,12 +26,15 @@ later snapshots are validated against (scripts/validate.py):
                                               # (run_stage freeze, in GCS)
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime as dt
 import json
 import logging
 import os
 import shutil
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
@@ -44,6 +47,9 @@ from scripts.config import (BASELINE_DIR, BASELINE_INFO, BASELINE_STATS,  # noqa
                             GENERATED_SUITE, RAW_DIR, STATS_JSON, STATS_MD,
                             load_params)
 from scripts.tracking import fingerprint, git_commit, tracked_step  # noqa: E402
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 logger = logging.getLogger("schema_stats")
 
@@ -65,12 +71,12 @@ DEFAULTS = {"min_rows": 100, "range_slack": 0.5, "mostly": 0.99,
             "max_missing_increase": 0.05, "categorical_max_distinct": 50}
 
 
-def load_features(path=FEATURES_CSV):
+def load_features(path: Path = FEATURES_CSV) -> pd.DataFrame:
     text_cols = [ID_COLUMN, STATUS_COLUMN] + DATE_COLUMNS
     return pd.read_csv(path, dtype={c: "str" for c in text_cols})
 
 
-def column_kind(name, series):
+def column_kind(name: str, series: pd.Series) -> str:
     if name == ID_COLUMN:
         return "id"
     if name == LABEL_COLUMN:
@@ -87,7 +93,7 @@ def column_kind(name, series):
     return "categorical"
 
 
-def real_values(df, col):
+def real_values(df: pd.DataFrame, col: str) -> pd.Series:
     """Values of col that are real, not filled in during preprocessing
     (its <col>_missing flag is not set)."""
     mask = df[col].notna()
@@ -97,7 +103,7 @@ def real_values(df, col):
     return df.loc[mask, col]
 
 
-def iqr_outliers(values, k=OUTLIER_K):
+def iqr_outliers(values: pd.Series, k: float = OUTLIER_K) -> tuple[float, float, pd.Series] | None:
     """(low, high, outlier values) for values outside [Q1 - k IQR,
     Q3 + k IQR]; None with fewer than 20 values or no spread (IQR 0)."""
     if len(values) < 20:
@@ -110,12 +116,13 @@ def iqr_outliers(values, k=OUTLIER_K):
     return low, high, values[(values < low) | (values > high)]
 
 
-def _num(x):
+def _num(x: Any) -> float | None:
     """JSON-safe float (None for NaN)."""
     return None if x is None or pd.isna(x) else round(float(x), 6)
 
 
-def column_statistics(name, series, real=None, outlier_k=OUTLIER_K):
+def column_statistics(name: str, series: pd.Series, real: pd.Series | None = None,
+                      outlier_k: float = OUTLIER_K) -> dict[str, Any]:
     """real: the column's values that were not filled in during
     preprocessing (outliers are counted among those only)."""
     kind = column_kind(name, series)
@@ -159,7 +166,7 @@ def column_statistics(name, series, real=None, outlier_k=OUTLIER_K):
     return s
 
 
-def snapshot_info():
+def snapshot_info() -> dict[str, Any]:
     """Snapshot, source and feature builder, from the features' meta.json
     (preprocess copies them from the raw snapshot's manifest, which this
     step does not have)."""
@@ -176,7 +183,8 @@ def snapshot_info():
     return info
 
 
-def compute_statistics(df, info=None, outlier_k=OUTLIER_K):
+def compute_statistics(df: pd.DataFrame, info: dict[str, Any] | None = None,
+                       outlier_k: float = OUTLIER_K) -> dict[str, Any]:
     labels = df[LABEL_COLUMN] if LABEL_COLUMN in df else pd.Series(dtype=float)
     labelled = labels.dropna()
     return {
@@ -197,11 +205,12 @@ def compute_statistics(df, info=None, outlier_k=OUTLIER_K):
     }
 
 
-def _upper_bound(max_value, slack):
+def _upper_bound(max_value: float, slack: float) -> float:
     return float(max_value + max(abs(max_value) * slack, 1.0))
 
 
-def infer_suite(stats, params=None):
+def infer_suite(stats: dict[str, Any],
+                params: dict[str, Any] | None = None) -> gx.ExpectationSuite:
     """Build the expectation suite (the schema) from snapshot statistics."""
     p = {**DEFAULTS, **(params or {})}
     mostly = float(p["mostly"])
@@ -276,7 +285,7 @@ def infer_suite(stats, params=None):
               "params": p})
 
 
-def write_markdown(stats, path=STATS_MD):
+def write_markdown(stats: dict[str, Any], path: Path = STATS_MD) -> None:
     d = stats["dataset"]
     lines = [
         f"# Statistics: snapshot {stats.get('snapshot', '?')}", "",
@@ -303,12 +312,12 @@ def write_markdown(stats, path=STATS_MD):
     path.write_text("\n".join(lines) + "\n")
 
 
-def save_suite(suite, path):
+def save_suite(suite: gx.ExpectationSuite, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(suite.to_json_dict(), indent=2, default=str))
 
 
-def freeze(reason=""):
+def freeze(reason: str = "") -> dict[str, Any]:
     """Make the current suite and statistics the validation baseline."""
     if not (GENERATED_SUITE.exists() and STATS_JSON.exists()):
         raise FileNotFoundError("run the schema_stats stage first")
@@ -328,7 +337,7 @@ def freeze(reason=""):
     return info
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)

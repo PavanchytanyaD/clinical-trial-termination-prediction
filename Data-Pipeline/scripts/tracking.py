@@ -16,6 +16,8 @@ The run id comes from PIPELINE_RUN_ID (the Airflow DAG passes its run_id);
 outside Airflow it is the start time.
 """
 
+from __future__ import annotations
+
 import datetime as dt
 import hashlib
 import json
@@ -25,8 +27,10 @@ import platform
 import subprocess
 import time
 import traceback
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from scripts.alerts import send_alert
 from scripts.config import LOG_DIR, REPO_ROOT, RUNS_DIR
@@ -36,7 +40,7 @@ LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 logger = logging.getLogger(__name__)
 
 
-def setup_logging(name, log_dir=LOG_DIR, level=logging.INFO):
+def setup_logging(name: str, log_dir: Path = LOG_DIR, level: int = logging.INFO) -> None:
     """Log to the console and to <log_dir>/<name>.log."""
     log_dir = Path(log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -47,7 +51,7 @@ def setup_logging(name, log_dir=LOG_DIR, level=logging.INFO):
     logging.getLogger("great_expectations").setLevel(logging.WARNING)
 
 
-def run_id():
+def run_id() -> str:
     rid = os.environ.get("PIPELINE_RUN_ID")
     if not rid:
         rid = dt.datetime.now().strftime("manual__%Y%m%dT%H%M%S")
@@ -56,7 +60,7 @@ def run_id():
     return rid
 
 
-def file_md5(path, chunk_bytes=1 << 20):
+def file_md5(path: Path, chunk_bytes: int = 1 << 20) -> str:
     h = hashlib.md5()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(chunk_bytes), b""):
@@ -64,7 +68,7 @@ def file_md5(path, chunk_bytes=1 << 20):
     return h.hexdigest()
 
 
-def fingerprint(path):
+def fingerprint(path: Path) -> dict[str, str | int]:
     """md5 and size of a file, or of every file in a folder."""
     path = Path(path)
     if path.is_file():
@@ -78,7 +82,7 @@ def fingerprint(path):
             "files": len(files)}
 
 
-def git_commit():
+def git_commit() -> str | None:
     try:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
                              cwd=REPO_ROOT, capture_output=True, text=True,
@@ -88,7 +92,7 @@ def git_commit():
         return None
 
 
-def _log_to_mlflow(record):
+def _log_to_mlflow(record: dict[str, Any]) -> None:
     if not os.environ.get("MLFLOW_TRACKING_URI"):
         return
     try:
@@ -115,7 +119,7 @@ def _log_to_mlflow(record):
 
 
 @contextmanager
-def tracked_step(name):
+def tracked_step(name: str) -> Iterator[dict[str, Any]]:
     """Set up logging and record the step's run; yields a dict for metrics."""
     setup_logging(name)
     record = {

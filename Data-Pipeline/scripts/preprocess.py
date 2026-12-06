@@ -19,8 +19,11 @@ start_date, study_first_submitted_date, then numeric features.
     python -m scripts.preprocess
 """
 
+from __future__ import annotations
+
 import json
 import logging
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
@@ -28,6 +31,10 @@ import pandas as pd
 from scripts.config import FEATURES_CSV, FEATURES_META, RAW_DIR, load_params
 from scripts.tracking import fingerprint, tracked_step
 from src.error_handling import ConfigError, DataValidationError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from types import ModuleType
 
 logger = logging.getLogger("preprocess")
 
@@ -40,25 +47,25 @@ PLACEHOLDER_PHASES = ["NA", "EARLY_PHASE1", "PHASE1", "PHASE1/PHASE2",
                       "PHASE2", "PHASE2/PHASE3", "PHASE3", "PHASE4"]
 
 
-def feature_module():
+def feature_module() -> ModuleType:
     """Import the real feature builder (raises ImportError if it is missing)."""
     from src.features import structured_features
     return structured_features
 
 
-def label_from_status(status):
+def label_from_status(status: pd.Series) -> pd.Series:
     """1 = stopped early, 0 = completed, NaN = not finished (censored)."""
     return status.map(lambda s: 1.0 if s in STOPPED_STATUSES
                       else (0.0 if s == "COMPLETED" else np.nan))
 
 
-def _read(export_dir, table, cols):
+def _read(export_dir: Path, table: str, cols: list[str]) -> pd.DataFrame:
     """Read selected columns of one pipe-delimited AACT table as text."""
     return pd.read_csv(export_dir / f"{table}.txt", sep="|", usecols=cols,
                        dtype=str, keep_default_na=False)
 
 
-def placeholder_features(export_dir=RAW_DIR):
+def placeholder_features(export_dir: Path = RAW_DIR) -> tuple[pd.DataFrame, dict[str, Any]]:
     """A few design features, enough to exercise schema and validation."""
     studies = _read(export_dir, "studies",
                     ["nct_id", "overall_status", "study_type", "phase",
@@ -109,7 +116,8 @@ def placeholder_features(export_dir=RAW_DIR):
     return out, meta
 
 
-def build(mode="auto", export_dir=RAW_DIR):
+def build(mode: str = "auto",
+          export_dir: Path = RAW_DIR) -> tuple[pd.DataFrame, dict[str, Any], str]:
     """Returns (features DataFrame, meta dict, builder name)."""
     if mode in ("auto", "structured_features"):
         try:
@@ -130,7 +138,7 @@ def build(mode="auto", export_dir=RAW_DIR):
     return out, meta, "placeholder"
 
 
-def check_contract(df):
+def check_contract(df: pd.DataFrame) -> None:
     """Fail if the id columns are missing or a trial appears twice."""
     missing = [c for c in ID_COLUMNS if c not in df.columns]
     if missing:
@@ -140,7 +148,7 @@ def check_contract(df):
         raise DataValidationError("feature table has duplicate nct_id rows")
 
 
-def main():
+def main() -> None:
     """Build the feature table, check it, write it, and record the run."""
     with tracked_step("preprocess") as run:
         mode = load_params().get("preprocess", {}).get("mode", "auto")

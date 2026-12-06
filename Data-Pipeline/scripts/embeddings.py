@@ -30,6 +30,8 @@ machine's CPU (the local Docker Airflow does this).
         (what the Vertex AI job runs)
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime as dt
 import json
@@ -41,11 +43,18 @@ import signal
 import tempfile
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import numpy as np
 
 from scripts.config import PROCESSED_DIR, load_params
 from scripts.tracking import fingerprint, tracked_step
+
+if TYPE_CHECKING:
+    from types import FrameType
+
+    from google.auth.transport.requests import AuthorizedSession
+    from google.cloud import storage
 
 logger = logging.getLogger("embeddings")
 
@@ -62,7 +71,7 @@ DEFAULTS = {
 }
 
 
-def deployment():
+def deployment() -> dict[str, str]:
     """Where the Vertex AI job runs (environment, team project by default)."""
     env = os.environ.get
     project = env("PIPELINE_GCP_PROJECT") or "ctt-mlops-project"
@@ -83,7 +92,7 @@ EMBED_KEYS = ["model", "batch_size", "max_length", "stride", "max_trials"]
 
 
 # ---------------------------------------------------------------- embedding
-def read_texts(path, max_trials=0):
+def read_texts(path: Path, max_trials: int = 0) -> list[dict[str, Any]]:
     rows = []
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -93,7 +102,8 @@ def read_texts(path, max_trials=0):
     return rows
 
 
-def embed_rows(rows, out_dir, params):
+def embed_rows(rows: list[dict[str, Any]], out_dir: Path,
+               params: dict[str, Any]) -> dict[str, Any]:
     """Embed every field of rows into out_dir (ids.txt, <field>.npy)."""
     from src.features.biobert_embeddings import embed_texts, load_biobert
 
@@ -125,33 +135,33 @@ def embed_rows(rows, out_dir, params):
 
 
 # ---------------------------------------------------------------- GCS
-def _gcs():
+def _gcs() -> storage.Client:
     from google.cloud import storage
     return storage.Client()
 
 
-def _split(uri):
+def _split(uri: str) -> tuple[str, str]:
     bucket, _, name = uri[5:].partition("/")
     return bucket, name.rstrip("/")
 
 
-def gcs_upload(path, uri):
+def gcs_upload(path: Path, uri: str) -> None:
     bucket, name = _split(uri)
     _gcs().bucket(bucket).blob(name).upload_from_filename(str(path))
 
 
-def gcs_download(uri, path):
+def gcs_download(uri: str, path: Path) -> None:
     bucket, name = _split(uri)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     _gcs().bucket(bucket).blob(name).download_to_filename(str(path))
 
 
-def gcs_upload_dir(folder, uri):
+def gcs_upload_dir(folder: Path, uri: str) -> None:
     for p in sorted(Path(folder).iterdir()):
         gcs_upload(p, f"{uri.rstrip('/')}/{p.name}")
 
 
-def gcs_download_dir(uri, folder):
+def gcs_download_dir(uri: str, folder: Path) -> None:
     bucket, prefix = _split(uri)
     for blob in _gcs().list_blobs(bucket, prefix=prefix + "/"):
         name = blob.name[len(prefix) + 1:]
@@ -161,7 +171,7 @@ def gcs_download_dir(uri, folder):
 
 
 # ---------------------------------------------------------------- Vertex AI
-def _session(project):
+def _session(project: str) -> AuthorizedSession:
     import google.auth
     from google.auth.transport.requests import AuthorizedSession
     creds, _ = google.auth.default(
@@ -170,7 +180,8 @@ def _session(project):
     return AuthorizedSession(creds)
 
 
-def vertex_job_spec(p, input_uri, output_uri, run_name):
+def vertex_job_spec(p: dict[str, Any], input_uri: str, output_uri: str,
+                    run_name: str) -> dict[str, Any]:
     machine = {"machineType": p["machine_type"]}
     if p.get("accelerator"):
         machine.update(acceleratorType=p["accelerator"], acceleratorCount=1)
@@ -201,11 +212,12 @@ DONE_STATES = {"JOB_STATE_SUCCEEDED", "JOB_STATE_FAILED",
                "JOB_STATE_CANCELLED", "JOB_STATE_EXPIRED"}
 
 
-def _stop(signum, frame):
+def _stop(signum: int, frame: FrameType | None) -> NoReturn:
     raise SystemExit(f"stopped by signal {signum}")
 
 
-def wait_for_job(session, job_url, poll_seconds=60):
+def wait_for_job(session: AuthorizedSession, job_url: str,
+                 poll_seconds: float = 60) -> dict[str, Any]:
     """Poll the job until it ends. If this process is stopped or fails
     (an Airflow timeout sends SIGTERM), cancel the job so the GPU is not
     left running."""
@@ -225,7 +237,7 @@ def wait_for_job(session, job_url, poll_seconds=60):
         signal.signal(signal.SIGTERM, previous)
 
 
-def run_on_vertex(p, run_name, poll_seconds=60):
+def run_on_vertex(p: dict[str, Any], run_name: str, poll_seconds: float = 60) -> dict[str, Any]:
     """Upload the text, run the GPU job, download the embeddings."""
     base = f"gs://{p['bucket']}/data-pipeline/embeddings/{run_name}"
     input_uri, output_uri = f"{base}/text_all.jsonl", f"{base}/out"
@@ -255,7 +267,7 @@ def run_on_vertex(p, run_name, poll_seconds=60):
     return meta
 
 
-def run_local(p):
+def run_local(p: dict[str, Any]) -> dict[str, Any]:
     """BioBERT on this machine (CPU, or a GPU if there is one)."""
     if EMB_DIR.exists():
         shutil.rmtree(EMB_DIR)
@@ -263,7 +275,7 @@ def run_local(p):
 
 
 # ---------------------------------------------------------------- entry points
-def worker(input_uri, output_uri, settings):
+def worker(input_uri: str, output_uri: str, settings: dict[str, Any]) -> None:
     """Inside the Vertex AI job: GCS text in, GCS embeddings out."""
     p = {**DEFAULTS, **settings}
     with tempfile.TemporaryDirectory() as tmp:
@@ -275,7 +287,7 @@ def worker(input_uri, output_uri, settings):
     logger.info("uploaded %d embeddings to %s", meta["rows"], output_uri)
 
 
-def stage():
+def stage() -> None:
     with tracked_step("embeddings") as run:
         p = {**DEFAULTS, **load_params().get("embeddings", {}),
              **deployment()}
@@ -290,7 +302,7 @@ def stage():
         run["outputs"]["data/processed/embeddings"] = fingerprint(EMB_DIR)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--input")

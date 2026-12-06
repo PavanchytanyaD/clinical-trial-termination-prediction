@@ -4,8 +4,11 @@ Every path is relative to the Data-Pipeline folder, so the steps work from
 any working directory: in the Composer pods and in the local task folders.
 """
 
+from __future__ import annotations
+
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -68,13 +71,13 @@ REQUIRED_TABLES = [
 ]
 
 
-def load_params(path=PARAMS_FILE):
+def load_params(path: Path = PARAMS_FILE) -> dict[str, Any]:
     """Read params.yaml as a dict (empty dict for an empty file)."""
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
 
 
-def load_env_file(path=ENV_FILE):
+def load_env_file(path: Path = ENV_FILE) -> dict[str, str]:
     """Read KEY=VALUE lines from .env without overriding variables already set.
 
     Returns the values found, so callers can merge them with os.environ.
