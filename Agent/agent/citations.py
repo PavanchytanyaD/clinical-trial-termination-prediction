@@ -13,7 +13,7 @@ Rules for every report:
 import re
 
 NCT = re.compile(r"\bNCT\d{8}\b")
-MIN_QUOTE = 4
+MIN_QUOTE = 4  # shortest accepted quote, in characters after normalize()
 
 
 def normalize(text):
