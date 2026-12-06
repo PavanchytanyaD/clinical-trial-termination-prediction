@@ -12,14 +12,22 @@ candidate is eligible the run stops here (nothing is registered) and an
 alert is sent.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 from model_pipeline import notify, tracking
+
+if TYPE_CHECKING:
+    from model_pipeline.config import Context
 
 logger = logging.getLogger(__name__)
 
 
-def choose(rows, gate):
+def choose(
+    rows: dict[str, dict[str, Any]], gate: dict[str, Any],
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     """rows: {name: {pr_auc, roc_auc, max_gap, bias_blocked, ...}} ->
     (winner or None, table ranked: eligible first, by score)."""
     table = []
@@ -43,7 +51,14 @@ def choose(rows, gate):
     return winner, table
 
 
-def markdown(winner, table, gate, gating, tries=None, deployed=None):
+def markdown(
+    winner: dict[str, Any] | None,
+    table: list[dict[str, Any]],
+    gate: dict[str, Any],
+    gating: list[str],
+    tries: list[dict[str, Any]] | None = None,
+    deployed: str | None = None,
+) -> str:
     lines = ["# Model selection", "",
              "How the final model is chosen:", "",
              f"1. **Validation gate**: PR-AUC >= {gate['min_pr_auc']} and "
@@ -92,7 +107,7 @@ def markdown(winner, table, gate, gating, tries=None, deployed=None):
     return "\n".join(lines) + "\n"
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, Any]:
     gate, gating = ctx.params["gate"], ctx.params["bias"]["gating_slices"]
     val = ctx.read_json("reports/val_metrics.json")
     bias = ctx.read_json("reports/bias/bias_summary.json")

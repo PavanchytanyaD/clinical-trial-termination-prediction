@@ -12,6 +12,8 @@ Vertex AI, cicd-sa in CI), or, on a laptop signed in with
 `gcloud auth login`, from `gcloud auth print-identity-token`.
 """
 
+from __future__ import annotations
+
 import base64
 import json
 import logging
@@ -26,17 +28,17 @@ REFRESH_BEFORE = 300          # seconds before expiry
 _cache = {"token": None, "expiry": 0.0, "audience": None}
 
 
-def is_cloud_run(uri):
+def is_cloud_run(uri: str | None) -> bool:
     u = urlparse(uri or "")
     return u.scheme == "https" and (u.hostname or "").endswith(".run.app")
 
 
-def audience(uri):
+def audience(uri: str) -> str:
     u = urlparse(uri)
     return f"{u.scheme}://{u.hostname}"
 
 
-def expiry(token):
+def expiry(token: str) -> float:
     """exp claim of a JWT (not verified: only used to know when to
     refresh); 0 if it cannot be read."""
     try:
@@ -47,7 +49,7 @@ def expiry(token):
         return 0.0
 
 
-def iam_id_token(aud):
+def iam_id_token(aud: str) -> str:
     """ID token from the IAM Credentials API, for the service account of
     the default credentials. Vertex AI training containers run as a service
     account but their metadata server does not issue ID tokens; the account
@@ -74,7 +76,7 @@ def iam_id_token(aud):
     return r.json()["token"]
 
 
-def fetch_id_token(aud):
+def fetch_id_token(aud: str) -> str:
     """ID token for the audience: from the service account credentials or
     the metadata server, else from the IAM Credentials API (Vertex AI), else
     from gcloud for a signed-in user."""
@@ -99,7 +101,7 @@ def fetch_id_token(aud):
     return out.stdout.strip()
 
 
-def ensure_token(uri=None, now=None):
+def ensure_token(uri: str | None = None, now: float | None = None) -> bool:
     """Set MLFLOW_TRACKING_TOKEN for a Cloud Run tracking URI. Returns True
     if a token of ours is in place. A token set by hand (not by this module)
     is left alone."""

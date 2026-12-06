@@ -1,14 +1,27 @@
 """Charts for the reports (saved as PNG, also logged to MLflow)."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
-def compare_models(table, path, cols=("pr_auc", "roc_auc", "recall",
-                                      "precision", "precision_at_k")):
+    import pandas as pd
+
+
+def compare_models(
+    table: dict[str, dict[str, Any]],
+    path: Path,
+    cols: tuple[str, ...] = ("pr_auc", "roc_auc", "recall", "precision",
+                             "precision_at_k"),
+) -> None:
     """Grouped bars: one group per metric, one bar per candidate."""
     names = list(table)
     x = np.arange(len(cols))
@@ -26,7 +39,8 @@ def compare_models(table, path, cols=("pr_auc", "roc_auc", "recall",
     plt.close(fig)
 
 
-def pr_curves(curves, path, title):
+def pr_curves(curves: dict[str, tuple[np.ndarray, np.ndarray]], path: Path,
+              title: str) -> None:
     """curves: {name: (y_true, scores)}."""
     from sklearn.metrics import precision_recall_curve
     fig, ax = plt.subplots(figsize=(6, 5))
@@ -42,7 +56,8 @@ def pr_curves(curves, path, title):
     plt.close(fig)
 
 
-def reliability(curves, path, title, bins=10):
+def reliability(curves: dict[str, tuple[np.ndarray, np.ndarray]], path: Path,
+                title: str, bins: int = 10) -> None:
     """Predicted probability against the observed stop rate, per bin of
     equal size; curves: {name: (y_true, probabilities)}."""
     from sklearn.calibration import calibration_curve
@@ -61,7 +76,8 @@ def reliability(curves, path, title, bins=10):
     plt.close(fig)
 
 
-def histogram(values, path, title, xlabel, bins=30):
+def histogram(values: pd.Series, path: Path, title: str, xlabel: str,
+              bins: int = 30) -> None:
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.hist(values, bins=bins)
     ax.set_title(title)
@@ -72,7 +88,8 @@ def histogram(values, path, title, xlabel, bins=30):
     plt.close(fig)
 
 
-def confusion(y, s, threshold, path, title):
+def confusion(y: pd.Series, s: np.ndarray, threshold: float, path: Path,
+              title: str) -> None:
     from sklearn.metrics import ConfusionMatrixDisplay
     fig, ax = plt.subplots(figsize=(4.5, 4))
     ConfusionMatrixDisplay.from_predictions(
@@ -84,7 +101,8 @@ def confusion(y, s, threshold, path, title):
     plt.close(fig)
 
 
-def bias_gap_bars(slices, metric, names, path, title, alert, block):
+def bias_gap_bars(slices: pd.DataFrame, metric: str, names: list[str],
+                  path: Path, title: str, alert: float, block: float) -> None:
     """Worst-group gap per slice (overall minus worst group) for the given
     candidates, with the bootstrap interval as error bars and the alert and
     block levels as lines. Report-only slices are marked "(report)"."""
@@ -127,7 +145,7 @@ def bias_gap_bars(slices, metric, names, path, title, alert, block):
     plt.close(fig)
 
 
-def bars(series, path, title, xlabel):
+def bars(series: pd.Series, path: Path, title: str, xlabel: str) -> None:
     fig, ax = plt.subplots(figsize=(7, max(3, 0.3 * len(series))))
     series.sort_values().plot.barh(ax=ax)
     ax.set_title(title)

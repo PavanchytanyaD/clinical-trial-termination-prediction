@@ -14,10 +14,13 @@ leave in their work folders (download them from the bucket first):
   python -m model_pipeline.compare_runs --uri runs/a/mlruns --uri runs/b/mlruns
 """
 
+from __future__ import annotations
+
 import argparse
 import logging
 import os
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 import pandas as pd
@@ -30,7 +33,7 @@ TAGS = ("selected_model", "registry_version")
 PARENT_TAG = "mlflow.parentRunId"
 
 
-def _to_uri(location):
+def _to_uri(location: str) -> str:
     """Turn a folder path into a file: URI; leave server URLs alone."""
     if location.startswith("file:"):
         os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
@@ -44,7 +47,8 @@ def _to_uri(location):
     return path.resolve().as_uri()
 
 
-def collect_runs(locations, experiment=DEFAULT_EXPERIMENT):
+def collect_runs(locations: Iterable[str],
+                 experiment: str = DEFAULT_EXPERIMENT) -> pd.DataFrame:
     """One row per pipeline run across all locations, newest first."""
     from mlflow.tracking import MlflowClient
 
@@ -76,7 +80,7 @@ def collect_runs(locations, experiment=DEFAULT_EXPERIMENT):
         .reset_index(drop=True)
 
 
-def pick_metric(runs, metric=DEFAULT_METRIC):
+def pick_metric(runs: pd.DataFrame, metric: str = DEFAULT_METRIC) -> str:
     """The metric to chart: the one asked for, else the first *pr_auc one."""
     if metric in runs.columns:
         return metric
@@ -87,7 +91,8 @@ def pick_metric(runs, metric=DEFAULT_METRIC):
     return fallback[0]
 
 
-def write_report(runs, out_dir, metric=DEFAULT_METRIC):
+def write_report(runs: pd.DataFrame, out_dir: str | Path,
+                 metric: str = DEFAULT_METRIC) -> str:
     """Write the table and chart; return the metric that was charted."""
     from model_pipeline import plots
 
@@ -105,7 +110,7 @@ def write_report(runs, out_dir, metric=DEFAULT_METRIC):
     return metric
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--uri", action="append", required=True,
                         help="MLflow server URL or mlruns folder; repeat "

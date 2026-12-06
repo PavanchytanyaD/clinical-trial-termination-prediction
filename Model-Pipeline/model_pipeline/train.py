@@ -14,7 +14,10 @@ An entry with family: blend averages the best models of earlier entries
 weights. Its reweighted version averages the members' reweighted models.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 import joblib
 import pandas as pd
@@ -23,10 +26,15 @@ from model_pipeline import data, metrics, tracking
 from model_pipeline.models import (FAMILIES, build_blend, fit, param_grid,
                                    predict)
 
+if TYPE_CHECKING:
+    import numpy as np
+
+    from model_pipeline.config import Context
+
 logger = logging.getLogger(__name__)
 
 
-def run(ctx):
+def run(ctx: Context) -> list[dict[str, Any]]:
     """Tune every model family; write candidates.json and return it."""
     seed = int(ctx.params["seed"])
     ev = ctx.params["evaluation"]
@@ -67,7 +75,7 @@ def run(ctx):
         X = train[columns].to_numpy(dtype=float)
         Xv = val[columns].to_numpy(dtype=float)
 
-        def make(hp, weights=None):
+        def make(hp: dict[str, Any], weights: np.ndarray | None = None) -> Any:
             """A trained model of this entry (weights: per-trial weights;
             a blend then uses its members' reweighted models)."""
             if not blend:
@@ -129,6 +137,6 @@ def run(ctx):
     return candidates
 
 
-def load_model(ctx, candidate):
+def load_model(ctx: Context, candidate: dict[str, Any]) -> Any:
     """Load a candidate's saved model from the work folder."""
     return joblib.load(ctx.path(candidate["model_file"]))

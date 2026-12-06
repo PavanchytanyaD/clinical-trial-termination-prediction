@@ -20,12 +20,18 @@ Error analysis on the same test set:
 Outputs in reports/lead_time/.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
 from model_pipeline import plots, tracking
+
+if TYPE_CHECKING:
+    from model_pipeline.config import Context
 
 logger = logging.getLogger(__name__)
 DAYS_PER_MONTH = 30.44
@@ -36,7 +42,7 @@ SHOW = ["nct_id", "score", "probability", "overall_status", "phase",
         "stop_date"]
 
 
-def months_to_stop(rows):
+def months_to_stop(rows: pd.DataFrame) -> pd.Series:
     """Months from registration to an actual stop date; NaN without one."""
     start = pd.to_datetime(rows["study_first_submitted_date"],
                            errors="coerce")
@@ -45,7 +51,7 @@ def months_to_stop(rows):
     return months.where(rows["stop_date_source"].isin(ACTUAL_DATES))
 
 
-def summary(months):
+def summary(months: pd.Series) -> dict[str, float]:
     m = months.dropna()
     ahead = m[m > 0]
     if ahead.empty:
@@ -58,14 +64,14 @@ def summary(months):
             "share_over_12_months": float((ahead > 12).mean())}
 
 
-def recall_by(stopped, column):
+def recall_by(stopped: pd.DataFrame, column: str) -> pd.DataFrame:
     g = stopped.groupby(column, observed=True)["flagged"]
     return pd.DataFrame({"stopped_trials": g.size(),
                          "flagged": g.sum(),
                          "recall": g.mean()}).reset_index()
 
 
-def table_md(df):
+def table_md(df: pd.DataFrame) -> str:
     fmt = (lambda v: f"{v:.3f}" if isinstance(v, float) else str(v))
     lines = ["| " + " | ".join(map(str, df.columns)) + " |",
              "|" + "---|" * len(df.columns)]
@@ -74,7 +80,8 @@ def table_md(df):
     return "\n".join(lines)
 
 
-def markdown(result, by_status, by_time):
+def markdown(result: dict[str, Any], by_status: pd.DataFrame,
+             by_time: pd.DataFrame) -> str:
     tp, every = result["true_positives"], result["all_stopped"]
     lines = ["# Lead time and error analysis (test set)", "",
              f"Model: {result['candidate']}. Lead time = stop date - "
@@ -102,7 +109,7 @@ def markdown(result, by_status, by_time):
     return "\n".join(lines) + "\n"
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, Any] | None:
     out = ctx.path("reports", "lead_time", ".keep").parent
     rows = pd.read_pickle(ctx.path("data", "test_scores.pkl"))
     name = ctx.read_json("reports/selection.json")["selected"]["name"]

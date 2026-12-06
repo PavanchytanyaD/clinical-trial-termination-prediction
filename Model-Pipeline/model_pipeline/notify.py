@@ -6,15 +6,21 @@ ALERT_* settings come from the environment):
     python -m model_pipeline.notify "subject" --body "text"
 """
 
+from __future__ import annotations
+
 import argparse
 import logging
 import os
 import tempfile
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from model_pipeline.config import Context
 
 logger = logging.getLogger(__name__)
 
 
-def _load_secret_env(secret, project):
+def _load_secret_env(secret: str, project: str) -> None:
     """Put the lines of a Secret Manager secret (KEY=value, like .env) into
     the environment, for settings that are not set yet."""
     try:
@@ -33,7 +39,7 @@ def _load_secret_env(secret, project):
             os.environ.setdefault(key.strip(), value.strip().strip('"'))
 
 
-def alert(ctx, subject, body):
+def alert(ctx: Context, subject: str, body: str) -> None:
     """Send one alert email; never stops the pipeline if sending fails."""
     logger.info("alert: [ctt model pipeline] %s", subject)
     try:
@@ -49,7 +55,7 @@ def alert(ctx, subject, body):
         logger.warning("alert not sent: %s", exc)
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     """Command line: send one alert with a throwaway work folder."""
     from model_pipeline.config import Context, load_params
 

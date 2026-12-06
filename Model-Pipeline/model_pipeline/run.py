@@ -14,6 +14,8 @@ the earlier outputs in the work folder removed (a local mlruns/ folder is
 kept). A single stage continues the run already in the work folder.
 """
 
+from __future__ import annotations
+
 import argparse
 import importlib
 import logging
@@ -23,6 +25,7 @@ import time
 import traceback
 import uuid
 from pathlib import Path
+from typing import Any
 
 from model_pipeline import notify
 from model_pipeline.config import Context, load_params
@@ -37,7 +40,7 @@ OUTPUTS = ("data", "models", "studies", "reports", "artifact",
 logger = logging.getLogger("model_pipeline")
 
 
-def _sync(remote, local, down):
+def _sync(remote: str, local: Path, down: bool) -> None:
     import gcsfs
     fs = gcsfs.GCSFileSystem()
     remote = remote.removeprefix("gs://").rstrip("/")
@@ -54,7 +57,7 @@ def _sync(remote, local, down):
                 fs.put_file(str(f), f"{remote}/{f.relative_to(local)}")
 
 
-def clean_outputs(work):
+def clean_outputs(work: str | Path) -> None:
     """Remove an earlier run's outputs from the work folder."""
     for name in OUTPUTS:
         p = Path(work) / name
@@ -64,11 +67,11 @@ def clean_outputs(work):
             p.unlink()
 
 
-def new_run_id():
+def new_run_id() -> str:
     return time.strftime("run-%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
 
 
-def run_stage(ctx, name):
+def run_stage(ctx: Context, name: str) -> Any:
     module = importlib.import_module(f"model_pipeline.{STAGES[name]}")
     start = time.time()
     logger.info("stage %s: start", name)
@@ -77,7 +80,7 @@ def run_stage(ctx, name):
     return result
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="CTT model pipeline")
     parser.add_argument("--stage", default="all",
                         choices=["all", *STAGES])
