@@ -52,6 +52,8 @@ def setup_logging(name: str, log_dir: Path = LOG_DIR, level: int = logging.INFO)
 
 
 def run_id() -> str:
+    """PIPELINE_RUN_ID, or a manual__<start time> id that is then set in
+    the environment so later steps of the same run share it."""
     rid = os.environ.get("PIPELINE_RUN_ID")
     if not rid:
         rid = dt.datetime.now().strftime("manual__%Y%m%dT%H%M%S")
@@ -61,6 +63,7 @@ def run_id() -> str:
 
 
 def file_md5(path: Path, chunk_bytes: int = 1 << 20) -> str:
+    """md5 hex digest of a file, read in chunks."""
     h = hashlib.md5()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(chunk_bytes), b""):
@@ -83,6 +86,7 @@ def fingerprint(path: Path) -> dict[str, str | int]:
 
 
 def git_commit() -> str | None:
+    """Short hash of the current git commit, or None outside a repo."""
     try:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
                              cwd=REPO_ROOT, capture_output=True, text=True,
@@ -93,6 +97,8 @@ def git_commit() -> str | None:
 
 
 def _log_to_mlflow(record: dict[str, Any]) -> None:
+    """Log the step's numeric metrics and duration to MLflow when
+    MLFLOW_TRACKING_URI is set; a failure only logs a warning."""
     if not os.environ.get("MLFLOW_TRACKING_URI"):
         return
     try:
