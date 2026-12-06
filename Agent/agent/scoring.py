@@ -89,6 +89,9 @@ def element(column):
 
 
 def band(probability):
+    """Risk band (high, moderate or low) of a calibrated probability of
+    stopping.
+    """
     for cut, name in BANDS:
         if probability >= cut:
             return name
@@ -96,7 +99,11 @@ def band(probability):
 
 
 class Scorer:
+    """Scores trials of the data version with the champion model package."""
     def __init__(self, model_dir=None):
+        """Load the model package and the trial features and BioBERT vectors it
+        needs.
+        """
         from model_pipeline.artifact import load
 
         self.model = load(model_dir or config.MODEL_DIR)
@@ -112,6 +119,9 @@ class Scorer:
 
     @property
     def card(self):
+        """The model card: run id, candidate, threshold, data version and test
+        metrics.
+        """
         return self.model.card
 
     def row(self, nct_id):
@@ -167,6 +177,9 @@ class Scorer:
 
 @lru_cache(maxsize=1)
 def get_scorer():
+    """A Scorer for the configured data version and model, downloading both
+    first if needed (one per process).
+    """
     from agent import data
     data.download()
     data.download_model()
