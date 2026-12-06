@@ -50,6 +50,7 @@ def label(value: object) -> str:
 
 
 def x1000(value: float | None) -> str:
+    """A score times 1000 as a label value ("none" if missing)."""
     return "none" if value is None else label(int(round(value * 1000)))
 
 
@@ -63,21 +64,26 @@ def should_promote(new_score: float, champion_score: float | None,
 
 
 def _aiplatform(reg: dict[str, Any]) -> ModuleType:
+    """The aiplatform module, initialised for the registry's project and
+    region."""
     from google.cloud import aiplatform
     aiplatform.init(project=reg["project"], location=reg["region"])
     return aiplatform
 
 
 def registry_for(aiplatform: ModuleType, parent: Model) -> ModelRegistry:
+    """The Model Registry of a parent model (all its versions)."""
     return aiplatform.models.ModelRegistry(parent.resource_name)
 
 
 def find_parent(aiplatform: ModuleType, name: str) -> Model | None:
+    """The registered model with this display name, or None."""
     models = aiplatform.Model.list(filter=f'display_name="{name}"')
     return models[0] if models else None
 
 
 def get_champion(aiplatform: ModuleType, parent: Model | None) -> Model | None:
+    """The version with the champion alias, or None if there is none."""
     if parent is None:
         return None
     try:
@@ -114,6 +120,8 @@ def make_champion(registry: ModelRegistry, version: str) -> None:
 
 
 def upload_artifact(ctx: Context, reg: dict[str, Any], run_id: str) -> str:
+    """Copy the artifact/ files to the bucket under this run's id;
+    returns the gs:// folder."""
     import gcsfs
     bucket = ctx.params["data"]["bucket"]
     dest = f"{bucket}/{reg['artifacts_prefix']}/{run_id}"
@@ -125,6 +133,7 @@ def upload_artifact(ctx: Context, reg: dict[str, Any], run_id: str) -> str:
 
 
 def download_artifact(uri: str, dest: str) -> str:
+    """Copy the files of a gs:// artifact folder into dest; returns dest."""
     import gcsfs
     fs = gcsfs.GCSFileSystem()
     src = uri.removeprefix("gs://").rstrip("/")
@@ -183,11 +192,16 @@ def decide(
 
 
 def serving_image(reg: dict[str, Any]) -> str:
+    """Serving container image: CTT_SERVING_IMAGE if set, else params."""
     return os.environ.get("CTT_SERVING_IMAGE") or \
         reg["serving_container_image_uri"]
 
 
 def run(ctx: Context) -> dict[str, Any]:
+    """Score the new model and the current champion on this test set,
+    upload a new registry version (alias challenger) and make it
+    champion if it is not worse. Writes reports/registry.json, logs to
+    MLflow, sends an alert either way and returns the result."""
     reg, gate = ctx.params["registry"], ctx.params["gate"]
     card = ctx.read_json("artifact/model_card.json")
     cand = card["candidate"]
@@ -268,6 +282,7 @@ def run(ctx: Context) -> dict[str, Any]:
 
 
 def status(reg: dict[str, Any]) -> None:
+    """Print every registered version with its aliases and labels."""
     aiplatform = _aiplatform(reg)
     parent = find_parent(aiplatform, reg["model_name"])
     if parent is None:
@@ -300,6 +315,7 @@ def rollback(reg: dict[str, Any], version: str) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Command line: status, or rollback --version N (with an alert)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["status", "rollback"])
     parser.add_argument("--version")
