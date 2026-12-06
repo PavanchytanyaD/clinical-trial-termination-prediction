@@ -26,24 +26,32 @@ def metric_functions(threshold: float
     A trial is "flagged" (predicted to stop) when y_score >= threshold.
     """
     def n_trials(y_true: np.ndarray, y_score: np.ndarray) -> int:
+        """Number of trials in the group."""
         return len(y_true)
 
     def stopped_rate(y_true: np.ndarray, y_score: np.ndarray) -> float:
+        """Share of the group's trials that really stopped early."""
         return np.mean(y_true)
 
     def pr_auc(y_true: np.ndarray, y_score: np.ndarray) -> float:
+        """PR-AUC of the scores in the group (no threshold involved)."""
         # PR-AUC needs both stopped and completed trials in the group.
         if len(set(y_true)) < 2:
             return np.nan
         return average_precision_score(y_true, y_score)
 
     def recall(y_true: np.ndarray, y_score: np.ndarray) -> float:
+        """Share of the group's stopped trials the model flags at the
+        threshold.
+        """
         return recall_score(y_true, y_score >= threshold, zero_division=0)
 
     def precision(y_true: np.ndarray, y_score: np.ndarray) -> float:
+        """Share of the group's flagged trials that really stopped."""
         return precision_score(y_true, y_score >= threshold, zero_division=0)
 
     def flagged_rate(y_true: np.ndarray, y_score: np.ndarray) -> float:
+        """Share of the group's trials the model flags at the threshold."""
         return np.mean(y_score >= threshold)
 
     return {"n_trials": n_trials, "stopped_rate": stopped_rate,
