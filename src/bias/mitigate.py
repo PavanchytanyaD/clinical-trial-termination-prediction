@@ -247,7 +247,7 @@ def _group_table(
 ) -> pd.DataFrame:
     """Per-group trial count, weighted share and weighted stopped rate for one slice."""
     w = np.ones(len(df)) if weights is None else np.asarray(weights, dtype=float)
-    ex = pd.DataFrame(
+    exploded = pd.DataFrame(
         {
             "group": split_values(df[col], sep).values,
             "w": w,
@@ -255,9 +255,10 @@ def _group_table(
         }
     ).explode("group")
     # Weighted stopped rate = sum(w * y) / sum(w) within each group.
-    ex["wy"] = ex["w"] * ex["y"]
-    table = ex.groupby("group").agg(n_trials=("w", "size"), w_sum=("w", "sum"),
-                                    wy_sum=("wy", "sum"))
+    exploded["wy"] = exploded["w"] * exploded["y"]
+    table = exploded.groupby("group").agg(
+        n_trials=("w", "size"), w_sum=("w", "sum"), wy_sum=("wy", "sum")
+    )
     table["share"] = table["w_sum"] / w.sum()
     table["stopped_rate"] = table["wy_sum"] / table["w_sum"]
     return table[["n_trials", "share", "stopped_rate"]]
