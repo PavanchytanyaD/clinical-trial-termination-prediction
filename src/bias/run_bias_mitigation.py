@@ -33,6 +33,12 @@ from src.bias.mitigate import (
 
 logger = logging.getLogger("bias_mitigation")
 
+# Output files, written to the config's output_dir.
+WEIGHTS_FILE = "trial_weights.csv"
+RESAMPLED_FILE = "resampled_trials.csv"
+BEFORE_AFTER_FILE = "mitigation_before_after.csv"
+SUMMARY_FILE = "mitigation_summary.json"
+
 # Used when a setting is missing from the config's "mitigation" section.
 DEFAULTS = {
     "input_path": "data/processed/trial_slices.csv",
@@ -121,7 +127,7 @@ def run(config: dict) -> dict:
         )
 
     pd.DataFrame({cfg["id_column"]: df[cfg["id_column"]], "weight": weights}).to_csv(
-        out_dir / "trial_weights.csv", index=False
+        out_dir / WEIGHTS_FILE, index=False
     )
 
     method = cfg["method"]
@@ -131,7 +137,7 @@ def run(config: dict) -> dict:
         ess = effective_sample_size(weights)
     elif method == "resample":
         sampled = resample(df, weights, seed=cfg["random_seed"])
-        sampled.to_csv(out_dir / "resampled_trials.csv", index=False)
+        sampled.to_csv(out_dir / RESAMPLED_FILE, index=False)
         table = before_after(df, sampled, slices, label, cfg["min_share"], sep)
         rate_after = overall_stopped_rate(sampled, label)
         ess = effective_sample_size(weights)
@@ -139,7 +145,7 @@ def run(config: dict) -> dict:
     else:
         raise ValueError(f"unknown mitigation method '{method}' (use reweight or resample)")
 
-    table.to_csv(out_dir / "mitigation_before_after.csv", index=False)
+    table.to_csv(out_dir / BEFORE_AFTER_FILE, index=False)
 
     # Groups we tried to boost but the weight cap stopped. Too-few groups are reported separately.
     too_few_keys = {(g["slice"], g["group"]) for g in too_few}
@@ -169,7 +175,7 @@ def run(config: dict) -> dict:
             for r in still_small.itertuples()
         ],
     }
-    with (out_dir / "mitigation_summary.json").open("w") as f:
+    with (out_dir / SUMMARY_FILE).open("w") as f:
         json.dump(summary, f, indent=2, allow_nan=False)
     logger.info("wrote outputs to %s", out_dir)
     return summary
