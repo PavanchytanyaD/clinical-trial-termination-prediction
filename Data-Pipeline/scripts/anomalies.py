@@ -66,6 +66,7 @@ class AnomaliesFound(DataValidationError):
 def finding(check: str, severity: str, column: str | None = None, count: int = 0,
             share: float | None = None, examples: Iterable[Any] = (),
             detail: str = "") -> dict[str, Any]:
+    """One finding as a JSON-ready dict, with at most five examples."""
     return {"check": check, "severity": severity, "column": column,
             "count": int(count),
             "share": None if share is None else round(float(share), 4),
@@ -83,6 +84,7 @@ def present(df: pd.DataFrame, col: str) -> pd.Series:
 
 
 def id_anomalies(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Duplicate trial ids and ids that are not NCT + 8 digits."""
     out = []
     ids = df[ID_COLUMN].astype(str)
     dupes = ids[ids.duplicated(keep=False)]
@@ -98,6 +100,7 @@ def id_anomalies(df: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def label_anomalies(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Labels other than 0, 1 or empty, and finished trials of one class."""
     out = []
     label = df[LABEL_COLUMN]
     bad = label[label.notna() & ~label.isin([0, 1])]
@@ -114,6 +117,8 @@ def label_anomalies(df: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def range_anomalies(df: pd.DataFrame, year_max: int) -> list[dict[str, Any]]:
+    """Impossible values: negative n_ counts, ages outside 0-120, years
+    outside 1900 to year_max, and a minimum age above the maximum age."""
     out = []
     checks = []
     for col in df.columns:
@@ -143,6 +148,7 @@ def range_anomalies(df: pd.DataFrame, year_max: int) -> list[dict[str, Any]]:
 
 
 def missing_anomalies(df: pd.DataFrame, max_rate: float) -> list[dict[str, Any]]:
+    """Columns whose _missing flag is set for more than max_rate of trials."""
     out = []
     for col in df.columns:
         if not col.endswith("_missing") or col[:-8] not in df:
@@ -157,6 +163,8 @@ def missing_anomalies(df: pd.DataFrame, max_rate: float) -> list[dict[str, Any]]
 
 
 def outlier_anomalies(df: pd.DataFrame, max_share: float, k: float) -> list[dict[str, Any]]:
+    """Numeric columns with more than max_share of values outside
+    [Q1 - k IQR, Q3 + k IQR]."""
     out = []
     for col in df.columns:
         if col in (ID_COLUMN, LABEL_COLUMN) or col.endswith("_missing"):
@@ -179,6 +187,8 @@ def outlier_anomalies(df: pd.DataFrame, max_share: float, k: float) -> list[dict
 
 
 def date_anomalies(df: pd.DataFrame, max_share: float) -> list[dict[str, Any]]:
+    """Date columns with more than max_share of trials not in YYYY-MM or
+    YYYY-MM-DD form."""
     out = []
     for col in DATE_COLUMNS:
         if col not in df:
@@ -206,6 +216,8 @@ def detect(df: pd.DataFrame, params: dict[str, Any] | None = None,
 
 
 def summarize(findings: list[dict[str, Any]], n_rows: int, fail_on: str) -> dict[str, Any]:
+    """Counts per severity, the worst one, and whether the run must stop
+    (worst at or above fail_on)."""
     n_critical = sum(f["severity"] == "critical" for f in findings)
     n_warning = sum(f["severity"] == "warning" for f in findings)
     worst = "critical" if n_critical else ("warning" if n_warning else None)
@@ -222,6 +234,7 @@ def summarize(findings: list[dict[str, Any]], n_rows: int, fail_on: str) -> dict
 
 
 def describe(f: dict[str, Any]) -> str:
+    """One finding as a single readable line for logs and alerts."""
     col = f" in {f['column']}" if f["column"] else ""
     share = f" ({f['share']:.2%})" if f["share"] is not None else ""
     examples = f", e.g. {', '.join(f['examples'][:3])}" if f["examples"] \
@@ -232,6 +245,7 @@ def describe(f: dict[str, Any]) -> str:
 
 
 def write_reports(summary: dict[str, Any], findings: list[dict[str, Any]]) -> None:
+    """Write anomalies.json, summary.json and anomalies.md."""
     ANOMALY_JSON.parent.mkdir(parents=True, exist_ok=True)
     ANOMALY_JSON.write_text(json.dumps(
         {"summary": summary, "findings": findings}, indent=2))
@@ -245,6 +259,8 @@ def write_reports(summary: dict[str, Any], findings: list[dict[str, Any]]) -> No
 
 
 def main() -> None:
+    """Run the stage: detect, write reports, alert, and raise
+    AnomaliesFound when the run must stop."""
     with tracked_step("anomalies") as run:
         params = {**DEFAULTS, **load_params().get("anomalies", {})}
         if params["fail_on"] not in SEVERITY_RANK or \
