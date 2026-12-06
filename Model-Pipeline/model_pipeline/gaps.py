@@ -73,6 +73,9 @@ def pr_auc(y: np.ndarray, s: np.ndarray, w: np.ndarray) -> np.ndarray:
 
 def _metric(name: str, y: np.ndarray, s: np.ndarray, pred: np.ndarray,
             w: np.ndarray) -> np.ndarray:
+    """Weighted recall or PR-AUC (by name) of one bootstrap sample; w are the
+    sample's row weights.
+    """
     return recall(y, pred, w) if name == "recall" else pr_auc(y, s, w)
 
 
@@ -122,6 +125,9 @@ def group_gaps(y: np.ndarray, s: np.ndarray, slices: dict[str, np.ndarray],
 
 
 def level_status(low: float, alert: float, block: float) -> str:
+    """Bias gate decision for one gap from the low end of its interval: block
+    above the block level, alert above the alert level, otherwise ok.
+    """
     if pd.notna(low) and low > block:
         return "block"
     if pd.notna(low) and low > alert:
