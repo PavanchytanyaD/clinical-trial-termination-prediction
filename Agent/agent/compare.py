@@ -39,6 +39,7 @@ BINARY = {
 }
 MIN_RATE_GAP = 0.12
 MIN_REL_GAP = 0.15
+MIN_GROUP = 5      # fewest stopped / completed trials needed to compare a field
 
 
 def _num(v):
@@ -67,7 +68,7 @@ def compare(trial, stopped_rows, completed_rows):
              if x is not None]
         c = [x for x in (_num(r.get(field)) for r in completed_rows)
              if x is not None]
-        if v is None or len(s) < 5 or len(c) < 5:
+        if v is None or len(s) < MIN_GROUP or len(c) < MIN_GROUP:
             continue
         ms, mc = float(np.median(s)), float(np.median(c))
         row = {"field": field, "name": name, "trial": v,
@@ -90,7 +91,7 @@ def compare(trial, stopped_rows, completed_rows):
              if x is not None]
         c = [x for x in (_num(r.get(field)) for r in completed_rows)
              if x is not None]
-        if v is None or len(s) < 5 or len(c) < 5:
+        if v is None or len(s) < MIN_GROUP or len(c) < MIN_GROUP:
             continue
         rs, rc = float(np.mean(s)), float(np.mean(c))
         row = {"field": field, "name": name, "trial": v,
