@@ -79,6 +79,9 @@ def psi(reference, current, bins=10):
 
 
 def metrics(y, scores, threshold):
+    """The model pipeline's metrics (PR-AUC, ROC-AUC, precision, recall, F1 and
+    more) for labels y and scores, rounded to 4 decimals.
+    """
     from model_pipeline import metrics as mp_metrics
     out = mp_metrics.compute(y, scores, threshold)
     return {k: (round(v, 4) if isinstance(v, float) else v)
@@ -86,6 +89,10 @@ def metrics(y, scores, threshold):
 
 
 def feature_drift(ref, cur, columns, th):
+    """PSI of every feature between the reference and the current rows: how
+    many shifted, their share, the largest PSI and the ten most shifted
+    features.
+    """
     rows = []
     for col in columns:
         if col not in ref.columns or col not in cur.columns:
@@ -145,11 +152,13 @@ def decide(baseline, current, drift, served, th):
 # ---------- data and model ----------
 
 def gcs():
+    """A Cloud Storage file system with the default Google credentials."""
     import gcsfs
     return gcsfs.GCSFileSystem()
 
 
 def latest_version(fs):
+    """The newest data version the data pipeline published in the bucket."""
     root = f"{config.BUCKET}/{config.VERSIONS_PREFIX}"
     names = [p.rstrip("/").rsplit("/", 1)[-1] for p in fs.ls(root)]
     return max(n for n in names if n.isdigit())
@@ -217,6 +226,10 @@ def text_columns(model, folder, ids):
 
 
 def score_rows(model, rows, folder):
+    """Model scores for many trials at once, in the model's column order
+    (structured features from the rows, text features from the vectors in
+    `folder`).
+    """
     text = text_columns(model, folder, rows["nct_id"].tolist())
     X = np.column_stack([
         text[c] if c in text else
@@ -279,6 +292,9 @@ def write_metrics(report, project):
 
 
 def save_report(fs, report):
+    """Save the report to the bucket twice: under history/ with its time, and
+    as latest.json.
+    """
     stamp = report["time"].replace(":", "").replace("-", "")
     root = f"{config.BUCKET}/{REPORTS_PREFIX}"
     text = json.dumps(report, indent=2)
@@ -314,6 +330,9 @@ def deployed_model(service_url):
 
 
 def summary_markdown(report):
+    """A short Markdown summary of the report for the CI job page and the
+    terminal.
+    """
     d, cur, base = report["decision"], report["decay"]["current"], \
         report["decay"]["baseline"]
     lines = [f"## Model monitoring: "
@@ -337,6 +356,10 @@ def summary_markdown(report):
 # ---------- the run ----------
 
 def run(args):
+    """One monitoring run: load the deployed model, score the newest and the
+    reference test splits, compare metrics and distributions, decide, act
+    and save.
+    """
     from agent import scoring  # noqa: F401  (puts Model-Pipeline on sys.path)
     from model_pipeline.artifact import load
 
@@ -431,6 +454,7 @@ def run(args):
 
 
 def main(argv=None):
+    """Command line of the monitor."""
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--data-version", help="default: newest in the bucket")
     p.add_argument("--reference-version",
