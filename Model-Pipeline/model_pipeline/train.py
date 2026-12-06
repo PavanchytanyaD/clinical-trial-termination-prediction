@@ -1,6 +1,8 @@
 """Stage train: hyperparameter search for every model family.
 
-Each entry in params.yaml (models) is tried with its search space, on the
+Each entry in params.yaml (models) is tuned with Optuna (tuning.py: grid
+sampler for search: grid, seeded TPE for search: tpe) over its search
+space, on the
 structured features, plus the BioBERT text PCA features with
 text_features: true and the text-only model's score (txt_score, see
 data.text_score) with text_score: true. Every trial is trained on the
@@ -22,9 +24,8 @@ from typing import TYPE_CHECKING, Any
 import joblib
 import pandas as pd
 
-from model_pipeline import data, metrics, tracking
-from model_pipeline.models import (FAMILIES, build_blend, fit, param_grid,
-                                   predict)
+from model_pipeline import data, metrics, tracking, tuning
+from model_pipeline.models import FAMILIES, build_blend, fit, predict
 
 if TYPE_CHECKING:
     import numpy as np
@@ -88,9 +89,12 @@ def run(ctx: Context) -> list[dict[str, Any]]:
                 [[columns.index(c) for c in m["columns"]] for m in members],
                 hp)
 
-        # Try every hyperparameter set; keep the best by validation PR-AUC.
+        # Optuna picks the hyperparameter sets; each is trained here and
+        # scored on validation. Keep the best by validation PR-AUC.
         best = None
-        for number, hp in enumerate(param_grid(spec, seed)):
+
+        def evaluate(number: int, hp: dict[str, Any]) -> float:
+            nonlocal best
             model = make(hp)
             m = metrics.compute(yv, predict(model, Xv), ev["threshold"],
                                 ev["top_k_share"])
@@ -101,6 +105,9 @@ def run(ctx: Context) -> list[dict[str, Any]]:
                         hp, m["pr_auc"])
             if best is None or m["pr_auc"] > best[2]["pr_auc"]:
                 best = (hp, model, m)
+            return float(m["pr_auc"])
+
+        tuning.search(name, spec, seed, evaluate)
 
         # Save the best model of this family as a candidate.
         hp, model, m = best

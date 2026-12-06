@@ -301,3 +301,41 @@ def test_precision_at_k():
     y = np.array([1, 0, 1, 0, 0, 0, 0, 0, 0, 1])
     s = np.array([.9, .8, .7, .1, .1, .1, .1, .1, .1, .2])
     assert metrics.precision_at_k(y, s, 0.3) == pytest.approx(2 / 3)
+
+
+def test_optuna_grid_tries_every_combination_once():
+    from model_pipeline import tuning
+    spec = {"search": "grid", "space": {"C": [0.1, 1.0, 10.0],
+                                        "w": [[0.5, 0.5], [0.7, 0.3]]}}
+    tried = []
+    study = tuning.search("g", spec, 42, lambda n, hp: tried.append(hp) or
+                          hp["C"] * hp["w"][0])
+    assert len(tried) == 6 == tuning.n_trials(spec)
+    assert {(hp["C"], tuple(hp["w"])) for hp in tried} == {
+        (c, tuple(w)) for c in [0.1, 1.0, 10.0] for w in [[0.5, 0.5], [0.7, 0.3]]}
+    assert study.best_value == 7.0
+
+
+def test_optuna_tpe_tries_n_distinct_combinations_reproducibly():
+    from model_pipeline import tuning
+    spec = {"search": "tpe", "n_iter": 8,
+            "space": {"a": [1, 2, 3, 4], "b": [1, 2, 3], "c": [0, 1]}}
+
+    def run():
+        tried = []
+        tuning.search("t", spec, 7, lambda n, hp: tried.append(hp) or
+                      hp["a"] + hp["b"] - hp["c"])
+        return tried
+
+    first, again = run(), run()
+    assert len(first) == 8
+    assert len({tuple(hp.values()) for hp in first}) == 8   # no retraining
+    assert first == again                                   # same seed
+
+
+def test_optuna_search_without_a_space_trains_once():
+    from model_pipeline import tuning
+    tried = []
+    tuning.search("x", {"search": "tpe"}, 1, lambda n, hp: tried.append(hp)
+                  or 0.5)
+    assert tried == [{}]
