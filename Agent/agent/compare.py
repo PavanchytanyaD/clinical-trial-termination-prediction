@@ -40,6 +40,7 @@ BINARY = {
 MIN_RATE_GAP = 0.12
 MIN_REL_GAP = 0.15
 MIN_GROUP = 5      # fewest stopped / completed trials needed to compare a field
+MAX_FACTORS = 6    # risk factors returned, strongest first
 
 
 def _num(v):
@@ -109,4 +110,4 @@ def compare(trial, stopped_rows, completed_rows):
                          f"stopped trials vs {rc:.0%} of similar completed "
                          f"trials")})
     factors.sort(key=lambda f: -f["strength"])
-    return factors[:6], table
+    return factors[:MAX_FACTORS], table
