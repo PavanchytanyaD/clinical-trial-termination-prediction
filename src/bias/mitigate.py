@@ -33,6 +33,17 @@ import pandas as pd
 if TYPE_CHECKING:
     from numpy.typing import ArrayLike
 
+__all__ = [
+    "labeled_trials",
+    "split_values",
+    "group_shares",
+    "compute_weights",
+    "effective_sample_size",
+    "resample",
+    "before_after",
+    "overall_stopped_rate",
+]
+
 logger = logging.getLogger(__name__)
 
 # Group name for missing values (same as src/bias/slicing.py).
