@@ -122,6 +122,19 @@ def _apply_method(
     return table, rate_after
 
 
+def _still_too_small(
+    table: pd.DataFrame, too_few: list[dict], skip_groups: list[str]
+) -> pd.DataFrame:
+    """Rows of the before/after table for groups we tried to boost but the
+    weight cap stopped. Too-few groups are reported separately."""
+    too_few_keys = {(g["slice"], g["group"]) for g in too_few}
+    return table[
+        table["too_small_after"]
+        & ~table["group"].isin(skip_groups)
+        & ~pd.Series(list(zip(table["slice"], table["group"]))).isin(too_few_keys)
+    ]
+
+
 def run(config: dict) -> dict:
     cfg = {**DEFAULTS, **(config.get("mitigation") or {})}
     out_dir = Path(cfg["output_dir"])
@@ -157,13 +170,7 @@ def run(config: dict) -> dict:
 
     table.to_csv(out_dir / BEFORE_AFTER_FILE, index=False)
 
-    # Groups we tried to boost but the weight cap stopped. Too-few groups are reported separately.
-    too_few_keys = {(g["slice"], g["group"]) for g in too_few}
-    still_small = table[
-        table["too_small_after"]
-        & ~table["group"].isin(cfg["skip_groups"])
-        & ~pd.Series(list(zip(table["slice"], table["group"]))).isin(too_few_keys)
-    ]
+    still_small = _still_too_small(table, too_few, cfg["skip_groups"])
     for row in still_small.itertuples():
         logger.warning(
             "still too small after mitigation: %s=%s (share %.4f)",
