@@ -131,6 +131,9 @@ def log_failure(context):
 
 
 def step_env():
+    """Environment for every task: the run id, state folder and try
+    counts (Jinja templates), plus each CTT_<name> deployment setting
+    that is set, passed on as PIPELINE_<name>."""
     env = {"PIPELINE_RUN_ID": "{{ run_id }}",
            "PIPELINE_STATE_URI": STATE_URI,
            # run_stage.py emails a task failure once, on the last attempt;
