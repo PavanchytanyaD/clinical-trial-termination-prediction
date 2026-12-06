@@ -37,6 +37,8 @@ logger = logging.getLogger(__name__)
 
 # Group name for missing values (same as src/bias/slicing.py).
 UNKNOWN = "UNKNOWN"
+# Joins the groups of a multi-value slice, e.g. "neoplasms|infections".
+DEFAULT_SEP = "|"
 # A share within 0.1% of min_share counts as reaching it (avoids rounding flags).
 SHARE_TOL = 1e-3
 
@@ -50,7 +52,7 @@ def labeled_trials(df: pd.DataFrame, label_col: str) -> pd.DataFrame:
     return out.reset_index(drop=True)
 
 
-def split_values(series: pd.Series, sep: str = "|") -> pd.Series:
+def split_values(series: pd.Series, sep: str = DEFAULT_SEP) -> pd.Series:
     """Turn 'a|b' into ['a', 'b']. Missing or empty values become [UNKNOWN]."""
 
     def _split(value: object) -> list[str]:
@@ -65,7 +67,7 @@ def split_values(series: pd.Series, sep: str = "|") -> pd.Series:
 def group_shares(
     df: pd.DataFrame,
     slice_col: str,
-    sep: str = "|",
+    sep: str = DEFAULT_SEP,
     weights: ArrayLike | None = None,
 ) -> pd.Series:
     """Share of (weighted) trials in each group of one slice.
@@ -85,7 +87,7 @@ def compute_weights(
     slices: list[str],
     min_share: float,
     max_weight: float,
-    sep: str = "|",
+    sep: str = DEFAULT_SEP,
     skip_groups: tuple[str, ...] = (UNKNOWN,),
     max_rounds: int = 20,
     min_group_size: int = 0,
@@ -228,7 +230,7 @@ def before_after(
     slices: list[str],
     label_col: str,
     min_share: float,
-    sep: str = "|",
+    sep: str = DEFAULT_SEP,
     after_weights: ArrayLike | None = None,
 ) -> pd.DataFrame:
     """Compare every group before mitigation (unweighted) and after it.
