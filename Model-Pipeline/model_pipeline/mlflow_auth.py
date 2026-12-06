@@ -29,11 +29,17 @@ _cache = {"token": None, "expiry": 0.0, "audience": None}
 
 
 def is_cloud_run(uri: str | None) -> bool:
+    """True if the tracking address is an HTTPS Cloud Run service (*.run.app),
+    which needs a Google identity token.
+    """
     u = urlparse(uri or "")
     return u.scheme == "https" and (u.hostname or "").endswith(".run.app")
 
 
 def audience(uri: str) -> str:
+    """The identity token's audience: the service's base address, without a
+    path.
+    """
     u = urlparse(uri)
     return f"{u.scheme}://{u.hostname}"
 
