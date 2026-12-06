@@ -64,11 +64,15 @@ def best_entry(lock, wanted):
 
 
 def _remote_paths(remote, md5):
+    """Where a file with this md5 can sit in the DVC store: the DVC 3 layout
+    (files/md5/) first, then the older one.
+    """
     return [f"{remote}/files/md5/{md5[:2]}/{md5[2:]}",
             f"{remote}/{md5[:2]}/{md5[2:]}"]
 
 
 def _get(fs, remote, md5, dest):
+    """Copy one object of the DVC store to `dest`."""
     for path in _remote_paths(remote, md5):
         if fs.exists(path):
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -78,6 +82,10 @@ def _get(fs, remote, md5, dest):
 
 
 def fetch(fs, remote, lock, wanted, dest):
+    """Download the file `wanted` (a path in dvc.lock) to `dest`, whether DVC
+    tracked it on its own or inside a tracked folder. Returns its md5, or
+    None if the lock does not list it.
+    """
     entry = best_entry(lock, wanted)
     if entry is None:
         return None
