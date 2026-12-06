@@ -684,7 +684,16 @@ The champion model and the explainer agent are deployed together as **TrialSight
 
 The agent that explains why a trial may stop early lives in [`Agent/`](Agent/README.md): a LangGraph graph that scores the trial with the champion model, finds similar past trials in a BioBERT index of 13,446 finished trials, groups their recorded stop reasons into themes, compares designs, and has Claude write a report. Every cited trial and quoted reason is checked against the registry in code, and the agent declines when the evidence is too thin. On 50 held-out test trials, 100% of citations were valid, 100% of claims were grounded in the evidence, and the top reason matched the recorded reason 70% of the time, meeting the scoping targets (98%, 90%, 70%).
 
-It runs as the TrialSight web app and API (`/api/score`, `/predict`, a streamed report endpoint), a CLI (`python -m agent.explain NCT...`), with tests and its evaluation in `Agent/eval/`.
+**Live report generation is part of the deployed site.** Open a trial that has no report yet and press **Write report**: the agent runs on Cloud Run and streams its progress to the page step by step, showing the model's estimate first and the checked report when it is done (about a minute; on the public site this needs the team's access code, because each report uses the team's Claude account). Reports already written open instantly.
+
+<table>
+<tr>
+<td width="42%" valign="top"><b>1. While it runs</b>: each step is ticked off as the agent finishes it, and the model's estimate appears before the explanation<br><img src="docs/screenshots/deployment/agent_live_steps.jpg" alt="TrialSight agent writing a report live, steps streaming"></td>
+<td width="58%" valign="top"><b>2. The finished report</b> (written live for NCT04216667 with the champion blend): risk, why the model says so, likely reasons with quoted evidence from similar past trials, all 7 citations checked<br><img src="docs/screenshots/deployment/agent_live_report.png" alt="TrialSight report written live by the agent"></td>
+</tr>
+</table>
+
+It runs as the TrialSight web app and API (`/api/score`, `/predict`, `/api/explain/stream` for live reports), a CLI (`python -m agent.explain NCT...`), with tests and its evaluation in `Agent/eval/`.
 
 ---
 
