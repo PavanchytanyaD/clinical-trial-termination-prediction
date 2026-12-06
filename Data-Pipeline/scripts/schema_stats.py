@@ -72,11 +72,14 @@ DEFAULTS = {"min_rows": 100, "range_slack": 0.5, "mostly": 0.99,
 
 
 def load_features(path: Path = FEATURES_CSV) -> pd.DataFrame:
+    """The feature table, with ids, status and dates read as text."""
     text_cols = [ID_COLUMN, STATUS_COLUMN] + DATE_COLUMNS
     return pd.read_csv(path, dtype={c: "str" for c in text_cols})
 
 
 def column_kind(name: str, series: pd.Series) -> str:
+    """id, label, date, binary, numeric or categorical, from the name
+    and the values. A 0/1 numeric column is binary unless it is a count."""
     if name == ID_COLUMN:
         return "id"
     if name == LABEL_COLUMN:
@@ -185,6 +188,8 @@ def snapshot_info() -> dict[str, Any]:
 
 def compute_statistics(df: pd.DataFrame, info: dict[str, Any] | None = None,
                        outlier_k: float = OUTLIER_K) -> dict[str, Any]:
+    """Dataset statistics (rows, label counts, stopped rate) and the
+    statistics of every column, with info (snapshot, source) added."""
     labels = df[LABEL_COLUMN] if LABEL_COLUMN in df else pd.Series(dtype=float)
     labelled = labels.dropna()
     return {
@@ -206,6 +211,8 @@ def compute_statistics(df: pd.DataFrame, info: dict[str, Any] | None = None,
 
 
 def _upper_bound(max_value: float, slack: float) -> float:
+    """Upper limit of a range check: max_value plus slack times its size,
+    and at least 1 above it."""
     return float(max_value + max(abs(max_value) * slack, 1.0))
 
 
@@ -286,6 +293,7 @@ def infer_suite(stats: dict[str, Any],
 
 
 def write_markdown(stats: dict[str, Any], path: Path = STATS_MD) -> None:
+    """Write the statistics as a readable table (statistics.md)."""
     d = stats["dataset"]
     lines = [
         f"# Statistics: snapshot {stats.get('snapshot', '?')}", "",
@@ -313,6 +321,7 @@ def write_markdown(stats: dict[str, Any], path: Path = STATS_MD) -> None:
 
 
 def save_suite(suite: gx.ExpectationSuite, path: Path) -> None:
+    """Write the expectation suite to path as JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(suite.to_json_dict(), indent=2, default=str))
 
@@ -338,6 +347,8 @@ def freeze(reason: str = "") -> dict[str, Any]:
 
 
 def main() -> None:
+    """Run the stage: statistics, statistics.md and the inferred suite;
+    with --freeze, make them the baseline instead."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
