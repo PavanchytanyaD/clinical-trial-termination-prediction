@@ -89,7 +89,7 @@ def read_slices(path: str | Path, id_col: str) -> pd.DataFrame:
         raise KeyError(f"id column '{id_col}' not found in {path}")
     dupes = int(df[id_col].duplicated().sum())
     if dupes:
-        logger.warning("dropping %d duplicate trials", dupes)
+        logger.warning("dropped %d duplicate trials", dupes)
         df = df.drop_duplicates(subset=id_col)
     return df
 
