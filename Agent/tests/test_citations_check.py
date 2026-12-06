@@ -1,4 +1,4 @@
-from agent.citations import check
+from agent.citations import check, strip_invalid
 
 
 class FakeIndex:
@@ -54,3 +54,18 @@ def test_check_rejects_trial_not_in_evidence():
                    ["NCT00000001"], QUERY)
     assert result["ok"] is False
     assert "not in the evidence given" in result["problems"][0]
+
+
+def test_strip_invalid_keeps_only_verified_citations():
+    good = {"nct_id": "NCT00000001", "quote": "slow enrollment"}
+    bad = {"nct_id": "NCT00000002", "quote": "sponsor decision"}
+    draft = {
+        "likely_reasons": [{"theme": "accrual", "explanation": "",
+                            "citations": [good, bad]}],
+        "risk_factors": [{"factor": "small sites", "explanation": "",
+                          "nct_ids": ["NCT00000001", "NCT00000002"]}],
+    }
+    result = check(draft, INDEX, ["NCT00000001"], QUERY)
+    out = strip_invalid(draft, result)
+    assert out["likely_reasons"][0]["citations"] == [good]
+    assert out["risk_factors"][0]["nct_ids"] == ["NCT00000001"]
