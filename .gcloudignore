@@ -21,3 +21,5 @@ Model-Pipeline/vertex/ctt_model_pipeline.json
 **/.venv*/
 **/venv*/
 **/*-venv/
+Agent/.cache/
+Agent/reports/

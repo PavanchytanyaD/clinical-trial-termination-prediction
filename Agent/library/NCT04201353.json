@@ -1,0 +1,495 @@
+{
+  "nct_id": "NCT04201353",
+  "title": "Optimizing the Efficiency and Implementation of Cash Transfers to Improve Adherence to Antiretroviral Therapy Phase II",
+  "phase": "NA",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "University of California, Berkeley",
+  "conditions": "HIV (Human Immunodeficiency Virus)",
+  "registered": "2019-12-11",
+  "planned_start": "2020-03-09",
+  "generated_at": "2026-12-05T19:00:28+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.356,
+    "threshold": 0.5,
+    "flagged": false,
+    "probability": 0.1557,
+    "band": "moderate",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.722
+        }
+      ],
+      "down": [
+        {
+          "element": "exclusion criteria wording",
+          "contribution": -0.258
+        },
+        {
+          "element": "title wording",
+          "contribution": -0.189
+        },
+        {
+          "element": "intervention type",
+          "contribution": -0.185
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.09,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 9,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.362,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.403,
+      "share_all_stopped": 0.2154,
+      "n_trials": 13,
+      "examples": [
+        "NCT03808714",
+        "NCT04017624",
+        "NCT04055896",
+        "NCT04100629"
+      ]
+    },
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.356,
+      "share_all_stopped": 0.3269,
+      "n_trials": 11,
+      "examples": [
+        "NCT03916783",
+        "NCT03808714",
+        "NCT03987282",
+        "NCT04017624"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.202,
+      "share_all_stopped": 0.1887,
+      "n_trials": 6,
+      "examples": [
+        "NCT03992274",
+        "NCT03928834",
+        "NCT03938077",
+        "NCT03825913"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.178,
+      "share_all_stopped": 0.1192,
+      "n_trials": 5,
+      "examples": [
+        "NCT04024488",
+        "NCT04067661",
+        "NCT04232709",
+        "NCT04002726"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.144,
+      "share_all_stopped": 0.1665,
+      "n_trials": 4,
+      "examples": [
+        "NCT03856580",
+        "NCT03869671",
+        "NCT04104568",
+        "NCT03930251"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model gives this trial a moderate stopping probability of 0.1557. That is below the average stop rate of 0.184, and the model did not flag it. Among the 100 most similar trials the stop rate was 0.09. The most common stop reasons in similar stopped trials were COVID-19 disruption, recruitment problems and approval or site issues. These may matter here because the planned start was 2020-03-09 and the trial runs a cluster design across 32 clinics.",
+  "likely_reasons": [
+    {
+      "theme": "covid",
+      "explanation": "COVID-19 disruption is the most common theme among similar stopped trials (share 0.403). This trial was registered in 2019 and planned to start on 2020-03-09. The context notes say the pandemic started in early 2020 and disrupted many trials that were running or about to start then.",
+      "citations": [
+        {
+          "nct_id": "NCT04017624",
+          "quote": "The COVID-19 pandemic impacted study methods."
+        },
+        {
+          "nct_id": "NCT03808714",
+          "quote": "Difficulties in recruitment due to COVID-19"
+        }
+      ],
+      "label": "COVID-19 disruption"
+    },
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment is the second most common theme (share 0.356). This trial needs participants who started ART within the past 30 days at each clinic. Two similar behavioral trials stopped because of too small a sample or a lack of eligible participants.",
+      "citations": [
+        {
+          "nct_id": "NCT03916783",
+          "quote": "did not have a sufficient sample size to carry out the clinical trial portion"
+        },
+        {
+          "nct_id": "NCT03987282",
+          "quote": "lack of eligible participants"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues account for a share of 0.202. Two similar HIV trials with academic or other lead sponsors stopped because of approval problems. This trial depends on 32 clinics across four regions in Tanzania.",
+      "citations": [
+        {
+          "nct_id": "NCT03992274",
+          "quote": "Lack of support and approval by the Yunnan Provincial Health Authority"
+        },
+        {
+          "nct_id": "NCT03928834",
+          "quote": "There was a delay in getting protocol approvals"
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Planned start year",
+      "explanation": "This is the only model driver raising risk. It reflects when the trial was due to start (March 2020, at the start of the COVID-19 pandemic). It is not a design flaw.",
+      "nct_ids": []
+    },
+    {
+      "factor": "More collaborators than similar trials",
+      "explanation": "This trial has 3 collaborators. The median is 1.5 for similar stopped trials and 1 for similar completed trials. More partners may add coordination and approval steps.",
+      "nct_ids": [
+        "NCT03992274",
+        "NCT03916783",
+        "NCT04024488",
+        "NCT04067661"
+      ]
+    },
+    {
+      "factor": "Recruitment limited to people who recently started ART",
+      "explanation": "Eligibility requires starting ART within the past 30 days, which may limit the pool at each clinic. Similar trials stopped for lack of eligible participants or too small a sample.",
+      "nct_ids": [
+        "NCT03987282",
+        "NCT03916783"
+      ]
+    }
+  ],
+  "design_suggestions": [
+    "Run a recruitment feasibility check at each of the 32 clinics. Use recent counts of people starting ART to confirm the sample size can be reached.",
+    "Get all required national and regional approvals for the four regions before the planned start. Build time for approval delays into the timeline.",
+    "Write a continuity plan for pauses in clinic visits or study activity, so the study can delay or adapt its methods rather than stop.",
+    "Agree on roles, timelines and funding commitments with all 3 collaborators before launch to reduce coordination risk."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT04017624",
+      "brief_title": "Fresh Truck Pilot to Reduce Food Insecurity in a Medicaid ACO",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "The COVID-19 pandemic impacted study methods. Therefore, the study team opted not to conduct this study as written. The study never started and no participants were enrolled.",
+      "themes": "enrollment|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Boston Medical Center",
+      "registered": "2019-07-10",
+      "n_arms": 2,
+      "n_inclusion": 4,
+      "n_exclusion": 2,
+      "criteria_words": 71,
+      "min_age_years": 18.0,
+      "max_age_years": 64.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.302
+    },
+    {
+      "nct_id": "NCT03808714",
+      "brief_title": "Smoking Cessation Tailored to Rural Young Adult African American Men:",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Difficulties in recruitment due to COVID-19",
+      "themes": "enrollment|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "University of Alabama at Birmingham",
+      "registered": "2019-01-16",
+      "n_arms": 2,
+      "n_inclusion": 1,
+      "n_exclusion": 1,
+      "criteria_words": 59,
+      "min_age_years": 18.0,
+      "max_age_years": 30.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.333
+    },
+    {
+      "nct_id": "NCT03916783",
+      "brief_title": "Suubi4Cancer: Improving Access to Pediatric Cancer Services and Treatment Adherence Among Children Living With HIV/AIDS",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "We implemented Aims 1 and 2, but did not have a sufficient sample size to carry out the clinical trial portion",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "immune system diseases|infections|neoplasms|urogenital diseases",
+      "lead_sponsor": "Washington University School of Medicine",
+      "registered": "2019-04-09",
+      "n_arms": 1,
+      "n_inclusion": 7,
+      "n_exclusion": 3,
+      "criteria_words": 96,
+      "min_age_years": 10.0,
+      "max_age_years": 24.0,
+      "n_primary_outcomes": 3,
+      "n_secondary_outcomes": 6,
+      "n_collaborators": 3,
+      "n_conditions": 2,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.349
+    },
+    {
+      "nct_id": "NCT03987282",
+      "brief_title": "Implementation of STTR Strategies Among People Who Inject Drugs in Malaysia",
+      "overall_status": "TERMINATED",
+      "why_stopped": "lack of eligible participants",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "chemically-induced disorders|immune system diseases|infections|mental disorders|urogenital diseases",
+      "lead_sponsor": "Yale University",
+      "registered": "2019-06-11",
+      "n_arms": 2,
+      "n_inclusion": 1,
+      "n_exclusion": 1,
+      "criteria_words": 37,
+      "min_age_years": 18.0,
+      "max_age_years": 65.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 2,
+      "n_conditions": 2,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.281
+    },
+    {
+      "nct_id": "NCT03992274",
+      "brief_title": "Biomedical HIV/AIDS Prevention Program Yunnan",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Lack of support and approval by the Yunnan Provincial Health Authority",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "immune system diseases|infections|urogenital diseases",
+      "lead_sponsor": "Columbia University",
+      "registered": "2019-06-18",
+      "n_arms": 2,
+      "n_inclusion": 13,
+      "n_exclusion": 9,
+      "criteria_words": 271,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 8,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 4,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.362
+    },
+    {
+      "nct_id": "NCT03928834",
+      "brief_title": "Sustainable Adherence and Prevention of HIV Drug Resistance in Adolescents",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "There was a delay in getting protocol approvals and hence the study would not be completed in time.",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "University of Zimbabwe",
+      "registered": "2019-04-23",
+      "n_arms": 2,
+      "n_inclusion": 3,
+      "n_exclusion": 2,
+      "criteria_words": 88,
+      "min_age_years": 10.0,
+      "max_age_years": 19.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 2,
+      "n_conditions": 2,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.367
+    },
+    {
+      "nct_id": "NCT04024488",
+      "brief_title": "Group-Based Intervention to Improve Mental Health and Adherence Among Youth Living With HIV in Low Resource Settings",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The study was closed early due to funding issue",
+      "themes": "funding",
+      "phase": "NA",
+      "sponsor_class": "NETWORK",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "International Maternal Pediatric Adolescent AIDS Clinical Trials Group",
+      "registered": "2019-07-02",
+      "n_arms": 4,
+      "n_inclusion": 12,
+      "n_exclusion": 4,
+      "criteria_words": 328,
+      "min_age_years": 15.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 4,
+      "n_secondary_outcomes": 8,
+      "n_collaborators": 3,
+      "n_conditions": 1,
+      "n_interventions": 4,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.394
+    },
+    {
+      "nct_id": "NCT04067661",
+      "brief_title": "A Couples-based Intervention for Transgender Women and Their Partners",
+      "overall_status": "TERMINATED",
+      "why_stopped": "NIH terminated funding for this project stating \"This award no longer effectuates agency priorities.\"",
+      "themes": "funding",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "immune system diseases|infections|urogenital diseases",
+      "lead_sponsor": "University of Michigan",
+      "registered": "2019-08-22",
+      "n_arms": 2,
+      "n_inclusion": 6,
+      "n_exclusion": 2,
+      "criteria_words": 84,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 4,
+      "n_conditions": 2,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.304
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 8,
+    "n_valid": 8,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

@@ -1,0 +1,35 @@
+# Builds the explainer agent image for Cloud Run and pushes it to Artifact
+# Registry. Run from the repository root:
+#   gcloud builds submit --config Agent/cloudbuild.yaml \
+#     --gcs-source-staging-dir gs://ctt-mlops-project-data/cloudbuild-source \
+#     --substitutions _TAG=$(git rev-parse --short=12 HEAD) .
+# Normally run by Agent/deploy.sh image (or `all`), which first makes sure
+# the agent cache of the champion model (data version, index, model) is in
+# the bucket and passes its key and the model's details here.
+steps:
+  - id: cache
+    name: gcr.io/cloud-builders/gsutil
+    args: ["cp", "gs://ctt-mlops-project-data/agent/cache/${_CACHE_KEY}.tar.gz", "cache.tar.gz"]
+  - id: base
+    name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "Agent/Dockerfile", "-t", "ctt-agent-base", "."]
+  - id: cloud
+    name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "Agent/Dockerfile.cloud", "--build-arg", "BASE=ctt-agent-base",
+           "--build-arg", "DATA_VERSION=${_DATA_VERSION}",
+           "--build-arg", "MODEL_URI=${_MODEL_URI}",
+           "--build-arg", "MODEL_VERSION=${_MODEL_VERSION}",
+           "-t", "${_IMAGE}:${_TAG}", "-t", "${_IMAGE}:latest", "."]
+images: ["${_IMAGE}:${_TAG}", "${_IMAGE}:latest"]
+substitutions:
+  _IMAGE: us-central1-docker.pkg.dev/ctt-mlops-project/ctt-images/agent
+  _TAG: manual
+  _DATA_VERSION: "20261115"
+  _CACHE_KEY: "20261115"
+  _MODEL_URI: gs://ctt-mlops-project-data/model-pipeline/models/run-20261115-200412
+  _MODEL_VERSION: "2"
+options:
+  machineType: E2_HIGHCPU_8
+timeout: 1800s

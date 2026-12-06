@@ -1,0 +1,455 @@
+{
+  "nct_id": "NCT04169360",
+  "title": "Safety and Preliminary Efficacy of ANS-6637 to Reduce Drug Craving and Harm in People With Opioid Use Disorder",
+  "phase": "PHASE2",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "University of Maryland, Baltimore",
+  "conditions": "Opioid-use Disorder",
+  "registered": "2019-11-05",
+  "planned_start": "2021-01-31",
+  "generated_at": "2026-12-05T18:55:58+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.8238,
+    "threshold": 0.5,
+    "flagged": true,
+    "probability": 0.4667,
+    "band": "high",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.967
+        },
+        {
+          "element": "summary wording",
+          "contribution": 0.187
+        },
+        {
+          "element": "FDA-regulated drug",
+          "contribution": 0.171
+        },
+        {
+          "element": "description wording",
+          "contribution": 0.161
+        },
+        {
+          "element": "exclusion criteria wording",
+          "contribution": 0.063
+        }
+      ],
+      "down": [
+        {
+          "element": "title wording",
+          "contribution": -0.136
+        },
+        {
+          "element": "number of other outcomes",
+          "contribution": -0.106
+        },
+        {
+          "element": "masking (blinding)",
+          "contribution": -0.037
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.21,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 35,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.49,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.305,
+      "share_all_stopped": 0.1305,
+      "n_trials": 9,
+      "examples": [
+        "NCT03987750",
+        "NCT04016792",
+        "NCT03960541",
+        "NCT03980730"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.249,
+      "share_all_stopped": 0.1665,
+      "n_trials": 7,
+      "examples": [
+        "NCT03893565",
+        "NCT04109950",
+        "NCT03800420",
+        "NCT03879278"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.206,
+      "share_all_stopped": 0.2154,
+      "n_trials": 6,
+      "examples": [
+        "NCT03948464",
+        "NCT03889756",
+        "NCT05413187",
+        "NCT04121208"
+      ]
+    },
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.166,
+      "share_all_stopped": 0.3269,
+      "n_trials": 5,
+      "examples": [
+        "NCT03889756",
+        "NCT04016792",
+        "NCT03970109",
+        "NCT04087941"
+      ]
+    },
+    {
+      "theme": "efficacy",
+      "label": "Efficacy or futility",
+      "share_similar": 0.09,
+      "share_all_stopped": 0.0404,
+      "n_trials": 3,
+      "examples": [
+        "NCT03817190",
+        "NCT03852628",
+        "NCT03996460"
+      ]
+    },
+    {
+      "theme": "safety",
+      "label": "Safety",
+      "share_similar": 0.076,
+      "share_all_stopped": 0.0267,
+      "n_trials": 2,
+      "examples": [
+        "NCT04016792",
+        "NCT03938922"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model rates this academic Phase 2 trial of ANS-6637 in opioid use disorder as high risk (probability 0.4667 vs average 0.184). The most direct warning sign is a similar trial of the same drug, ANS-6637, in alcohol use disorder that was terminated after liver enzyme increases. Among similar stopped trials, the most common theme is sponsor or business decision (0.305), and some also point to COVID-19 disruption and recruitment problems that led to funding loss.",
+  "likely_reasons": [
+    {
+      "theme": "safety",
+      "explanation": "A similar trial testing the same drug, ANS-6637, was terminated because of liver enzyme increases. Safety is only 0.076 of reasons among similar stopped trials. It is listed first because it involves the same investigational drug as this trial, not because of its share.",
+      "citations": [
+        {
+          "nct_id": "NCT03970109",
+          "quote": "terminated early following enrollment of n=43 due to clinically significant increases in liver enzymes in 3 women following at least 3 weeks of dosing with both doses of ANS-6637"
+        }
+      ],
+      "label": "Safety"
+    },
+    {
+      "theme": "covid",
+      "explanation": "COVID-19 disruption accounts for 0.206 of reasons among similar stopped trials. The context notes say the planned start year driver reflects the pandemic period. A similar randomized two-arm opioid use disorder trial with an academic or other lead sponsor was stopped because of COVID-19 precautions.",
+      "citations": [
+        {
+          "nct_id": "NCT03948464",
+          "quote": "Study unable to proceed per protocol due to COVID-19 precautions"
+        },
+        {
+          "nct_id": "NCT03889756",
+          "quote": "we could not recruit throughout the pandemic"
+        }
+      ],
+      "label": "COVID-19 disruption"
+    },
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment problems account for 0.166 of reasons among similar stopped trials. A similar randomized two-arm trial with an academic or other lead sponsor ran out of funding after it could not recruit.",
+      "citations": [
+        {
+          "nct_id": "NCT03889756",
+          "quote": "No more funding available to continue since we could not recruit"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Same investigational drug as a trial stopped for safety",
+      "explanation": "ANS-6637 was stopped in a similar trial after liver enzyme increases in 3 women dosed for at least 3 weeks. This trial plans three months of dosing.",
+      "nct_ids": [
+        "NCT03970109"
+      ]
+    },
+    {
+      "factor": "FDA-regulated drug",
+      "explanation": "The model lists FDA-regulated drug as a driver that raises risk. Most similar stopped trials in the evidence list also tested an FDA-regulated drug.",
+      "nct_ids": [
+        "NCT03970109",
+        "NCT03889756",
+        "NCT03893565",
+        "NCT03960541"
+      ]
+    },
+    {
+      "factor": "Maximum age of 65",
+      "explanation": "This trial's upper age limit is 65. In the design comparison, the median for similar stopped trials is 65 and for similar completed trials it is 55.",
+      "nct_ids": [
+        "NCT03948464",
+        "NCT04109950"
+      ]
+    },
+    {
+      "factor": "Planned start year",
+      "explanation": "This driver raises risk because of when the trial was set to run (planned start 2021-01-31, during the COVID-19 pandemic period). It reflects timing, not a design flaw.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Summary, description and exclusion criteria wording",
+      "explanation": "The model flags the wording of the summary, description and exclusion criteria as raising risk. This trial lists 18 exclusion criteria.",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Add a liver safety plan for ANS-6637. Include scheduled liver enzyme checks, predefined stopping rules and an independent data monitoring committee, since this trial currently has none and the same drug was stopped for liver enzyme increases.",
+    "Run a recruitment feasibility check before launch and plan for possible disruptions, such as visit procedures that can continue if in-person protocol steps are restricted.",
+    "Secure funding that covers a slower-than-planned enrollment period, so recruitment delays do not end the trial early.",
+    "Review the 18 exclusion criteria and the upper age limit of 65 to see whether eligibility can be broadened without adding safety risk."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT03970109",
+      "brief_title": "HLAB-002 of ANS-6637 for Alcohol Use Disorder",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The study was terminated early following enrollment of n=43 due to clinically significant increases in liver enzymes in 3 women following at least 3 weeks of dosing with both doses of ANS-6637.",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "NIH",
+      "therapeutic_area": "chemically-induced disorders|mental disorders",
+      "lead_sponsor": "National Institute on Alcohol Abuse and Alcoholism (NIAAA)",
+      "registered": "2019-05-28",
+      "n_arms": 3,
+      "n_inclusion": 43,
+      "n_exclusion": 47,
+      "criteria_words": 1720,
+      "min_age_years": 21.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 16,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.389
+    },
+    {
+      "nct_id": "NCT03948464",
+      "brief_title": "Slow-Release Oral Morphine for the Treatment of Opioid Use Disorder",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Study unable to proceed per protocol due to COVID-19 precautions",
+      "themes": "covid",
+      "phase": "PHASE3",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "chemically-induced disorders|mental disorders",
+      "lead_sponsor": "M. Eugenia Socias",
+      "registered": "2019-05-07",
+      "n_arms": 2,
+      "n_inclusion": 11,
+      "n_exclusion": 11,
+      "criteria_words": 460,
+      "min_age_years": 19.0,
+      "max_age_years": 65.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 9,
+      "n_collaborators": 3,
+      "n_conditions": 5,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.455
+    },
+    {
+      "nct_id": "NCT03889756",
+      "brief_title": "Ketamine for Severe Adolescent Depression: Intermediate-term Safety and Efficacy",
+      "overall_status": "TERMINATED",
+      "why_stopped": "No more funding available to continue since we could not recruit throughout the pandemic.",
+      "themes": "enrollment|funding|covid",
+      "phase": "PHASE2/PHASE3",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "mental disorders",
+      "lead_sponsor": "Yale University",
+      "registered": "2019-03-22",
+      "n_arms": 2,
+      "n_inclusion": 7,
+      "n_exclusion": 6,
+      "criteria_words": 184,
+      "min_age_years": 13.0,
+      "max_age_years": 17.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.42
+    },
+    {
+      "nct_id": "NCT03893565",
+      "brief_title": "Safety, Tolerability, Efficacy and Dose-response of GSK2831781 in Ulcerative Colitis",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The trial was stopped based on the assessment of clinical data.",
+      "themes": "other",
+      "phase": "PHASE2",
+      "sponsor_class": "INDUSTRY",
+      "therapeutic_area": "digestive system diseases",
+      "lead_sponsor": "GlaxoSmithKline",
+      "registered": "2019-03-26",
+      "n_arms": 3,
+      "n_inclusion": 8,
+      "n_exclusion": 32,
+      "criteria_words": 1392,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 8,
+      "n_secondary_outcomes": 23,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 1,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.46
+    },
+    {
+      "nct_id": "NCT03960541",
+      "brief_title": "Efprezimod Alfa (CD24Fc, MK-7110) Administration to Decrease Low-Density Lipoprotein (LDL) and Inflammation in Human Immunodeficiency Virus (HIV) Patients (CALIBER) (MK-7110-003)",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Business Reasons",
+      "themes": "sponsor_decision",
+      "phase": "PHASE2",
+      "sponsor_class": "INDUSTRY",
+      "therapeutic_area": "immune system diseases|infections|nutritional and metabolic diseases|urogenital diseases",
+      "lead_sponsor": "Oncoimmune, Inc., a subsidiary of Merck & Co., Inc. (Rahway, New Jersey USA)",
+      "registered": "2019-05-15",
+      "n_arms": 2,
+      "n_inclusion": 18,
+      "n_exclusion": 26,
+      "criteria_words": 798,
+      "min_age_years": 50.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 3,
+      "n_secondary_outcomes": 17,
+      "n_collaborators": 1,
+      "n_conditions": 2,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 1,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.444
+    },
+    {
+      "nct_id": "NCT04109950",
+      "brief_title": "A Clinical Study to Evaluate the Long-term Safety and Tolerability of an Investigational Drug in People With Schizophrenia",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Study terminated early, main goals achieved",
+      "themes": "other",
+      "phase": "PHASE3",
+      "sponsor_class": "INDUSTRY",
+      "therapeutic_area": "mental disorders",
+      "lead_sponsor": "Otsuka Pharmaceutical Development & Commercialization, Inc.",
+      "registered": "2019-09-27",
+      "n_arms": 1,
+      "n_inclusion": 6,
+      "n_exclusion": 4,
+      "criteria_words": 363,
+      "min_age_years": 13.0,
+      "max_age_years": 65.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 1,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.418
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 7,
+    "n_valid": 7,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

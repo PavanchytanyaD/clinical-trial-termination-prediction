@@ -22,6 +22,11 @@ RUN pip install -r requirements.txt
 # model_pipeline/artifact.py loads the champion package (read only here)
 COPY Model-Pipeline/model_pipeline/ /app/Model-Pipeline/model_pipeline/
 COPY Agent/agent/ agent/
+# the web page, the saved reports it opens without Claude, and the
+# evaluation summary it shows
+COPY Agent/web/ web/
+COPY Agent/library/ library/
+COPY Agent/eval/results/summary.json eval/results/summary.json
 
 RUN useradd --create-home --uid 1000 app && mkdir -p /data \
     && chown app /data

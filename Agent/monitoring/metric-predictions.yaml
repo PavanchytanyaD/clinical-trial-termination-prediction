@@ -1,0 +1,15 @@
+# Log-based metric: predictions the service served (one JSON log line each,
+# see log_prediction in agent/service.py), by source (score, predict,
+# explain).
+description: Predictions served by the ctt-agent service
+filter: >-
+  resource.type="cloud_run_revision" AND
+  resource.labels.service_name="ctt-agent" AND jsonPayload.message="prediction"
+labelExtractors:
+  source: EXTRACT(jsonPayload.source)
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: source
+      valueType: STRING

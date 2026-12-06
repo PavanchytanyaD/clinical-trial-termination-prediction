@@ -1,0 +1,487 @@
+{
+  "nct_id": "NCT04195828",
+  "title": "Camrelizumab Combined with Apatinib Mesylate Tablets, Nab-paclitaxel and S-1 in the Treatment of Locally Advanced Gastric Cancer",
+  "phase": "PHASE2",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Fujian Medical University",
+  "conditions": "Advanced Gastric Cancer",
+  "registered": "2019-12-10",
+  "planned_start": "2020-06-18",
+  "generated_at": "2026-12-05T18:59:52+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.491,
+    "threshold": 0.5,
+    "flagged": false,
+    "probability": 0.1961,
+    "band": "moderate",
+    "drivers": {
+      "up": [
+        {
+          "element": "planned start year",
+          "contribution": 0.672
+        },
+        {
+          "element": "length of eligibility criteria",
+          "contribution": 0.052
+        },
+        {
+          "element": "healthy volunteers accepted",
+          "contribution": 0.042
+        },
+        {
+          "element": "phase",
+          "contribution": 0.026
+        }
+      ],
+      "down": [
+        {
+          "element": "summary wording",
+          "contribution": -0.329
+        },
+        {
+          "element": "exclusion criteria wording",
+          "contribution": -0.176
+        },
+        {
+          "element": "outcome wording",
+          "contribution": -0.111
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.4,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 40,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.626,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.335,
+      "share_all_stopped": 0.3269,
+      "n_trials": 10,
+      "examples": [
+        "NCT04050462",
+        "NCT04088500",
+        "NCT03919383",
+        "NCT04067102"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.235,
+      "share_all_stopped": 0.1665,
+      "n_trials": 7,
+      "examples": [
+        "NCT04066790",
+        "NCT03957551",
+        "NCT03792503",
+        "NCT03982173"
+      ]
+    },
+    {
+      "theme": "sponsor_decision",
+      "label": "Sponsor or business decision",
+      "share_similar": 0.2,
+      "share_all_stopped": 0.1305,
+      "n_trials": 6,
+      "examples": [
+        "NCT04119336",
+        "NCT03982121",
+        "NCT03833427",
+        "NCT03829930"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.16,
+      "share_all_stopped": 0.1192,
+      "n_trials": 5,
+      "examples": [
+        "NCT04119336",
+        "NCT04058145",
+        "NCT03806049",
+        "NCT03891173"
+      ]
+    },
+    {
+      "theme": "safety",
+      "label": "Safety",
+      "share_similar": 0.073,
+      "share_all_stopped": 0.0267,
+      "n_trials": 2,
+      "examples": [
+        "NCT03938337",
+        "NCT04046887"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.032,
+      "share_all_stopped": 0.2154,
+      "n_trials": 1,
+      "examples": [
+        "NCT03891173"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model gives this trial a moderate stopping risk of 0.1961, close to the average stop rate of 0.184, and does not flag it. Among the 100 most similar trials, the stop rate was 0.4. In those similar stopped trials, the most common stop themes were enrollment or recruitment, other reasons, and sponsor or business decisions.",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment is the most common stop theme among similar stopped trials, with a share of 0.335. Two similar phase 2 open-label trials were terminated for slow accrual.",
+      "citations": [
+        {
+          "nct_id": "NCT04088500",
+          "quote": "Slow accrual"
+        },
+        {
+          "nct_id": "NCT04050462",
+          "quote": "terminated early by the drug sponsor due to slow accrual"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "other",
+      "explanation": "Other reasons have a share of 0.235 among similar stopped trials. In two similar open-label trials, the recorded reason was a change in approach: one was replaced by a new trial with a different regimen, and one was stopped due to changes in the treatment of melanoma.",
+      "citations": [
+        {
+          "nct_id": "NCT04066790",
+          "quote": "We terminated this trial and initiated a new one including pertuzumab."
+        },
+        {
+          "nct_id": "NCT03957551",
+          "quote": "Study was terminated early due to changes in the treatment of melanoma"
+        }
+      ],
+      "label": "Other"
+    },
+    {
+      "theme": "sponsor_decision",
+      "explanation": "Sponsor or business decisions have a share of 0.2 among similar stopped trials. In two similar academic-led trials, an industry funder or partner closed the study or withdrew.",
+      "citations": [
+        {
+          "nct_id": "NCT04119336",
+          "quote": "Study closure initiated by industry funding sponsor for commercial reasons."
+        },
+        {
+          "nct_id": "NCT03982121",
+          "quote": "Study never began because of withdrawal of the industrial partner"
+        }
+      ],
+      "label": "Sponsor or business decision"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Open label design",
+      "explanation": "This trial is open label. In the design comparison, 100% of similar stopped trials were open label, compared with 85% of similar completed trials.",
+      "nct_ids": [
+        "NCT04066790",
+        "NCT04050462",
+        "NCT04088500",
+        "NCT04058145"
+      ]
+    },
+    {
+      "factor": "Length of eligibility criteria",
+      "explanation": "The eligibility criteria run to 641 words, with 15 inclusion and 15 exclusion criteria. The model lists eligibility length as a driver that raises risk. Longer criteria may make it harder to recruit, and enrollment is the top stop theme among similar stopped trials.",
+      "nct_ids": []
+    },
+    {
+      "factor": "Phase 2",
+      "explanation": "The model lists phase as a driver that raises risk. Several similar stopped trials were also phase 2.",
+      "nct_ids": [
+        "NCT04050462",
+        "NCT04088500",
+        "NCT04058145",
+        "NCT04119336"
+      ]
+    },
+    {
+      "factor": "Planned start year",
+      "explanation": "The model lists planned start year as a driver that raises risk. The context notes say this reflects timing around the COVID-19 pandemic, which began in early 2020, not a design choice. COVID-19 disruption has a share of only 0.032 among similar stopped trials.",
+      "nct_ids": []
+    }
+  ],
+  "design_suggestions": [
+    "Before starting, check recruitment feasibility against realistic patient numbers at each center, and plan extra sites in case accrual is slow.",
+    "Review the 15 inclusion and 15 exclusion criteria and remove any that are not essential, to widen the eligible pool.",
+    "Secure funding and drug supply commitments in writing before the trial starts, so that a funder or partner withdrawing does not stop it.",
+    "Add a pre-planned review point to check whether changes in standard treatment still support the trial's comparison, and set out in advance how the protocol would adapt."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT04088500",
+      "brief_title": "A Study of Combination Nivolumab and Ipilimumab Retreatment in Patients With Advanced Renal Cell Carcinoma",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Slow accrual",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "INDUSTRY",
+      "therapeutic_area": "neoplasms|urogenital diseases",
+      "lead_sponsor": "Bristol-Myers Squibb",
+      "registered": "2019-09-10",
+      "n_arms": 1,
+      "n_inclusion": 12,
+      "n_exclusion": 0,
+      "criteria_words": 151,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 6,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 1,
+      "lead_sponsor_other": 0,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.545
+    },
+    {
+      "nct_id": "NCT04050462",
+      "brief_title": "Nivolumab Combined With BMS-986253 in HCC Patients",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Study was terminated early by the drug sponsor due to slow accrual and a change in the company's drug development priorities",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|neoplasms",
+      "lead_sponsor": "NYU Langone Health",
+      "registered": "2019-08-07",
+      "n_arms": 3,
+      "n_inclusion": 20,
+      "n_exclusion": 27,
+      "criteria_words": 891,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.582
+    },
+    {
+      "nct_id": "NCT04066790",
+      "brief_title": "Pyrotinib or Trastuzumab Plus Nab-paclitaxel as Neoadjuvant Therapy in HER2-positive Breast Cancer",
+      "overall_status": "TERMINATED",
+      "why_stopped": "We terminated this trial and initiated a new one including pertuzumab.",
+      "themes": "other",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms|skin and connective tissue diseases",
+      "lead_sponsor": "Shanghai Jiao Tong University School of Medicine",
+      "registered": "2019-08-19",
+      "n_arms": 2,
+      "n_inclusion": 10,
+      "n_exclusion": 11,
+      "criteria_words": 267,
+      "min_age_years": 18.0,
+      "max_age_years": 75.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 1,
+      "n_conditions": 1,
+      "n_interventions": 5,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.626
+    },
+    {
+      "nct_id": "NCT03957551",
+      "brief_title": "Cabozantinib and Pembrolizumab for Advanced Metastatic Melanoma",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Study was terminated early due to changes in the treatment of melanoma",
+      "themes": "other",
+      "phase": "PHASE1/PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "John Rieth",
+      "registered": "2019-05-17",
+      "n_arms": 1,
+      "n_inclusion": 15,
+      "n_exclusion": 67,
+      "criteria_words": 2070,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 3,
+      "n_collaborators": 2,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.561
+    },
+    {
+      "nct_id": "NCT04119336",
+      "brief_title": "Nivolumab, Ixazomib, Cyclophosphamide, and Dexamethasone in Relapsed/Refractory Myeloma",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Study closure initiated by industry funding sponsor for commercial reasons.",
+      "themes": "funding|sponsor_decision",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|hemic and lymphatic diseases|immune system diseases|neoplasms",
+      "lead_sponsor": "Andrew Yee, MD",
+      "registered": "2019-10-05",
+      "n_arms": 1,
+      "n_inclusion": 21,
+      "n_exclusion": 27,
+      "criteria_words": 1215,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 2,
+      "n_conditions": 2,
+      "n_interventions": 4,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.527
+    },
+    {
+      "nct_id": "NCT03982121",
+      "brief_title": "Study of Intratumoral Ipilimumab and TLR4 Agonist GLA-SE in Combination With Systemic Nivolumab and Chemotherapy",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Study never began because of withdrawal of the industrial partner",
+      "themes": "sponsor_decision",
+      "phase": "PHASE1",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "UNKNOWN",
+      "lead_sponsor": "Gustave Roussy, Cancer Campus, Grand Paris",
+      "registered": "2019-06-07",
+      "n_arms": 6,
+      "n_inclusion": 29,
+      "n_exclusion": 21,
+      "criteria_words": 992,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 4,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.524
+    },
+    {
+      "nct_id": "NCT04058145",
+      "brief_title": "AMD3100 Plus Pembrolizumab in Immune Checkpoint Blockade Refractory Head and Neck Squamous Cell Carcinoma",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Funding Withdrawn",
+      "themes": "funding",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms",
+      "lead_sponsor": "Massachusetts General Hospital",
+      "registered": "2019-08-14",
+      "n_arms": 3,
+      "n_inclusion": 22,
+      "n_exclusion": 21,
+      "criteria_words": 1147,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 2,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 2,
+      "n_conditions": 1,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 1,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.506
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 7,
+    "n_valid": 7,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

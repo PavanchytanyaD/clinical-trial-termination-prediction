@@ -1,0 +1,496 @@
+{
+  "nct_id": "NCT04150666",
+  "title": "The Water Intake Trail and Primary Aldosteronism Postoperation(WIT-PAP)",
+  "phase": "NA",
+  "sponsor_class": "OTHER",
+  "lead_sponsor": "Qifu Li",
+  "conditions": "Hyperaldosteronism; Renal Insufficiency",
+  "registered": "2019-11-01",
+  "planned_start": "2019-12-01",
+  "generated_at": "2026-12-05T18:57:58+00:00",
+  "data_version": "20261115",
+  "score": {
+    "model": "xgboost_text",
+    "model_run": "run-20261115-200412",
+    "raw_score": 0.3179,
+    "threshold": 0.5,
+    "flagged": false,
+    "probability": 0.1187,
+    "band": "low",
+    "drivers": {
+      "up": [
+        {
+          "element": "healthy volunteers accepted",
+          "contribution": 0.079
+        },
+        {
+          "element": "length of eligibility criteria",
+          "contribution": 0.054
+        },
+        {
+          "element": "title wording",
+          "contribution": 0.048
+        }
+      ],
+      "down": [
+        {
+          "element": "description wording",
+          "contribution": -0.281
+        },
+        {
+          "element": "exclusion criteria wording",
+          "contribution": -0.177
+        },
+        {
+          "element": "summary wording",
+          "contribution": -0.172
+        }
+      ]
+    }
+  },
+  "similar": {
+    "pool_stop_rate": 0.17,
+    "pool_size": 100,
+    "index_stop_rate": 0.184,
+    "n_close_stopped": 7,
+    "min_similarity": 0.3,
+    "min_evidence": 3,
+    "best_similarity": 0.404,
+    "weak": false
+  },
+  "themes": [
+    {
+      "theme": "enrollment",
+      "label": "Enrollment or recruitment",
+      "share_similar": 0.547,
+      "share_all_stopped": 0.3269,
+      "n_trials": 16,
+      "examples": [
+        "NCT03822936",
+        "NCT04125498",
+        "NCT03932630",
+        "NCT04073485"
+      ]
+    },
+    {
+      "theme": "covid",
+      "label": "COVID-19 disruption",
+      "share_similar": 0.29,
+      "share_all_stopped": 0.2154,
+      "n_trials": 9,
+      "examples": [
+        "NCT04125498",
+        "NCT03889496",
+        "NCT03932630",
+        "NCT04052607"
+      ]
+    },
+    {
+      "theme": "other",
+      "label": "Other",
+      "share_similar": 0.14,
+      "share_all_stopped": 0.1665,
+      "n_trials": 4,
+      "examples": [
+        "NCT03875794",
+        "NCT03943771",
+        "NCT04117295",
+        "NCT03835741"
+      ]
+    },
+    {
+      "theme": "operations",
+      "label": "Investigator, site or regulatory issues",
+      "share_similar": 0.14,
+      "share_all_stopped": 0.1887,
+      "n_trials": 4,
+      "examples": [
+        "NCT04078854",
+        "NCT03995758",
+        "NCT03830216",
+        "NCT03906994"
+      ]
+    },
+    {
+      "theme": "funding",
+      "label": "Funding",
+      "share_similar": 0.06,
+      "share_all_stopped": 0.1192,
+      "n_trials": 2,
+      "examples": [
+        "NCT03889496",
+        "NCT04124809"
+      ]
+    },
+    {
+      "theme": "efficacy",
+      "label": "Efficacy or futility",
+      "share_similar": 0.029,
+      "share_all_stopped": 0.0404,
+      "n_trials": 1,
+      "examples": [
+        "NCT03963986"
+      ]
+    }
+  ],
+  "declined": false,
+  "decline_reason": null,
+  "summary": "The model gives this trial a low risk of stopping (probability 0.1187 against an average stop rate of 0.184), and it is not flagged. Among similar stopped trials, the most common stop reasons were enrollment problems (share 0.547) and COVID-19 disruption (0.29), followed by investigator, site or regulatory issues and other reasons (0.14 each). The trial's eligibility criteria, exclusion criteria and secondary outcomes are all above the medians of both similar stopped and similar completed trials, and closer to the stopped ones.",
+  "likely_reasons": [
+    {
+      "theme": "enrollment",
+      "explanation": "Enrollment or recruitment was the most common stop reason among similar stopped trials (share 0.547). This trial has longer eligibility criteria and more exclusion criteria than the medians of both similar stopped and completed trials, which may make it harder to recruit enough patients.",
+      "citations": [
+        {
+          "nct_id": "NCT03822936",
+          "quote": "The study was early closed due to low accrual"
+        },
+        {
+          "nct_id": "NCT04073485",
+          "quote": "poor patient accrual"
+        },
+        {
+          "nct_id": "NCT04125498",
+          "quote": "Recruitment during pandemic was impossible to achieve"
+        }
+      ],
+      "label": "Enrollment or recruitment"
+    },
+    {
+      "theme": "covid",
+      "explanation": "COVID-19 disruption was the second most common theme (share 0.29). This trial was registered in 2019 with a planned start of 2019-12-01. So it was likely planned to be running or about to start when the pandemic began in early 2020, the period the context notes link to COVID-19 stops.",
+      "citations": [
+        {
+          "nct_id": "NCT03932630",
+          "quote": "Due to COVID-19 related challenges and restrictions, the project could not be launched as planned"
+        },
+        {
+          "nct_id": "NCT03889496",
+          "quote": "Because of the COVID-19 pandemic, funding for the trial was terminated"
+        }
+      ],
+      "label": "COVID-19 disruption"
+    },
+    {
+      "theme": "operations",
+      "explanation": "Investigator, site or regulatory issues had a share of 0.14 among similar stopped trials. This trial has an academic or other lead sponsor and no collaborators, like the cited trials. That may leave it exposed if the investigator leaves or approvals lapse.",
+      "citations": [
+        {
+          "nct_id": "NCT03995758",
+          "quote": "Original study PI departed the institution"
+        },
+        {
+          "nct_id": "NCT04078854",
+          "quote": "IRB approval expired on 3/16/2022"
+        }
+      ],
+      "label": "Investigator, site or regulatory issues"
+    }
+  ],
+  "risk_factors": [
+    {
+      "factor": "Long eligibility criteria",
+      "explanation": "This trial's eligibility criteria run 210 words. The median is 103.5 for similar stopped trials and 68 for similar completed trials. The model also lists eligibility length as a driver raising risk.",
+      "nct_ids": [
+        "NCT04073485",
+        "NCT03822936"
+      ]
+    },
+    {
+      "factor": "Many exclusion criteria",
+      "explanation": "This trial has 11 exclusion criteria. The median is 7.5 for similar stopped trials and 5.5 for similar completed trials.",
+      "nct_ids": [
+        "NCT03822936",
+        "NCT04073485"
+      ]
+    },
+    {
+      "factor": "Many secondary outcomes",
+      "explanation": "This trial has 8 secondary outcomes. The median is 3 for similar stopped trials and 2 for similar completed trials.",
+      "nct_ids": [
+        "NCT03932630"
+      ]
+    },
+    {
+      "factor": "Single intervention",
+      "explanation": "This trial has 1 intervention. That matches the median of 1 for similar stopped trials, while similar completed trials have a median of 2.",
+      "nct_ids": [
+        "NCT04073485",
+        "NCT03995758"
+      ]
+    },
+    {
+      "factor": "Has a data monitoring committee",
+      "explanation": "32% of similar stopped trials had a data monitoring committee, against 15% of similar completed trials. This trial has one. This is a pattern in the data, not a flaw in itself.",
+      "nct_ids": [
+        "NCT03822936",
+        "NCT03995758"
+      ]
+    }
+  ],
+  "design_suggestions": [
+    "Before launch, run a recruitment feasibility check. Count how many postoperative patients with primary aldosteronism are eligible under the current criteria and compare that with the target sample size.",
+    "Review the 11 exclusion criteria and the 210-word eligibility text. Remove or loosen criteria that are not needed for safety or for the primary outcome, to widen the eligible pool.",
+    "Cut the 8 secondary outcomes down to the most important ones to lower the burden on participants and staff.",
+    "Write a continuity plan. Name a backup investigator, track the ethics approval renewal dates, and set contingency steps for recruitment if outside disruptions pause the trial."
+  ],
+  "evidence": [
+    {
+      "nct_id": "NCT03822936",
+      "brief_title": "Carbon Ions Radiation Therapy for Resectable or Borderline Resectable Pancreas Adenocarcinoma",
+      "overall_status": "TERMINATED",
+      "why_stopped": "The study was early closed due to low accrual in August 2022.",
+      "themes": "enrollment",
+      "phase": "PHASE2",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "digestive system diseases|endocrine system diseases|neoplasms",
+      "lead_sponsor": "CNAO National Center of Oncological Hadrontherapy",
+      "registered": "2019-01-25",
+      "n_arms": 1,
+      "n_inclusion": 10,
+      "n_exclusion": 13,
+      "criteria_words": 162,
+      "min_age_years": 18.0,
+      "max_age_years": 75.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 1,
+      "n_conditions": 3,
+      "n_interventions": 2,
+      "has_dmc": 1,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 1,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.373
+    },
+    {
+      "nct_id": "NCT04073485",
+      "brief_title": "Microwave Ablation for Uterine Fibroids",
+      "overall_status": "TERMINATED",
+      "why_stopped": "poor patient accrual",
+      "themes": "enrollment",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "neoplasms",
+      "lead_sponsor": "Chinese University of Hong Kong",
+      "registered": "2019-08-28",
+      "n_arms": 1,
+      "n_inclusion": 12,
+      "n_exclusion": 10,
+      "criteria_words": 201,
+      "min_age_years": 30.0,
+      "max_age_years": 50.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 2,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.326
+    },
+    {
+      "nct_id": "NCT04125498",
+      "brief_title": "The S-CARE Trial: Manual Treatment for C-sections Scars, a Pilot Study.",
+      "overall_status": "SUSPENDED",
+      "why_stopped": "Recruitment during pandemic was impossible to achieve",
+      "themes": "enrollment|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "infections|pathological conditions, signs and symptoms|wounds and injuries",
+      "lead_sponsor": "Studio Osteopatico Busto Arsizio",
+      "registered": "2019-10-10",
+      "n_arms": 4,
+      "n_inclusion": 3,
+      "n_exclusion": 4,
+      "criteria_words": 70,
+      "min_age_years": 18.0,
+      "max_age_years": 45.0,
+      "n_primary_outcomes": 3,
+      "n_secondary_outcomes": 4,
+      "n_collaborators": 0,
+      "n_conditions": 2,
+      "n_interventions": 3,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 1,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.339
+    },
+    {
+      "nct_id": "NCT03932630",
+      "brief_title": "Looping Whilst Restricting Carbohydrates",
+      "overall_status": "WITHDRAWN",
+      "why_stopped": "Due to COVID-19 related challenges and restrictions, the project could not be launched as planned. Meanwhile, the current state of research has changed and the initialisation of the project is no longer appropriate. No participants were recurited.",
+      "themes": "enrollment|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "endocrine system diseases|immune system diseases|nutritional and metabolic diseases",
+      "lead_sponsor": "Insel Gruppe AG, University Hospital Bern",
+      "registered": "2019-04-28",
+      "n_arms": 2,
+      "n_inclusion": 5,
+      "n_exclusion": 8,
+      "criteria_words": 121,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 26,
+      "n_collaborators": 0,
+      "n_conditions": 2,
+      "n_interventions": 2,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.279
+    },
+    {
+      "nct_id": "NCT03889496",
+      "brief_title": "Quantitative GLP-1 Receptor Imaging Correlated to ex Vivo Distribution of In-111-exendin",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Because of the COVID-19 pandemic, funding for the trial was terminated and attempts to find alternative sources of funding were to no avail.",
+      "themes": "funding|covid",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "endocrine system diseases|nutritional and metabolic diseases",
+      "lead_sponsor": "Radboud University Medical Center",
+      "registered": "2019-01-23",
+      "n_arms": 1,
+      "n_inclusion": 1,
+      "n_exclusion": 7,
+      "criteria_words": 50,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 0,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 0,
+      "intervention_model_single_group": 1,
+      "masking_none": 1,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.282
+    },
+    {
+      "nct_id": "NCT03995758",
+      "brief_title": "MOSES Lithotripsy Technology Applied to Stone Fragmentation During Ureteroscopy",
+      "overall_status": "TERMINATED",
+      "why_stopped": "Original study PI departed the institution",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "pathological conditions, signs and symptoms|urogenital diseases",
+      "lead_sponsor": "Indiana University",
+      "registered": "2019-06-20",
+      "n_arms": 2,
+      "n_inclusion": 2,
+      "n_exclusion": 3,
+      "criteria_words": 36,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 1,
+      "n_collaborators": 0,
+      "n_conditions": 1,
+      "n_interventions": 1,
+      "has_dmc": 1,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 1,
+      "has_behavioral_intervention": 0,
+      "similarity": 0.297
+    },
+    {
+      "nct_id": "NCT04078854",
+      "brief_title": "The Impact of Sexual Health and Amputation Focused Education on Regulation of Glucose and Amputation Prevention",
+      "overall_status": "TERMINATED",
+      "why_stopped": "IRB approval expired on 3/16/2022. Study would need to be reapproved by the IRB with a new submission given the duration of expiration.",
+      "themes": "operations",
+      "phase": "NA",
+      "sponsor_class": "OTHER",
+      "therapeutic_area": "cardiovascular diseases|endocrine system diseases|skin and connective tissue diseases|urogenital diseases",
+      "lead_sponsor": "Montefiore Medical Center",
+      "registered": "2019-08-31",
+      "n_arms": 2,
+      "n_inclusion": 5,
+      "n_exclusion": 0,
+      "criteria_words": 20,
+      "min_age_years": 18.0,
+      "max_age_years": 0.0,
+      "n_primary_outcomes": 1,
+      "n_secondary_outcomes": 5,
+      "n_collaborators": 0,
+      "n_conditions": 4,
+      "n_interventions": 1,
+      "has_dmc": 0,
+      "allocation_randomized": 1,
+      "intervention_model_single_group": 0,
+      "masking_none": 0,
+      "healthy_volunteers": 0,
+      "lead_sponsor_industry": 0,
+      "lead_sponsor_other": 1,
+      "has_industry_collaborator": 0,
+      "is_fda_regulated_drug": 0,
+      "has_device_intervention": 0,
+      "has_behavioral_intervention": 1,
+      "similarity": 0.332
+    }
+  ],
+  "citation_check": {
+    "ok": true,
+    "n_citations": 7,
+    "n_valid": 7,
+    "attempts": 1,
+    "problems": [],
+    "first_attempt_ok": true,
+    "repaired": false
+  },
+  "writer": "claude-opus-5-5",
+  "reviewed": true,
+  "prompt_version": "writer-v3+review-v1"
+}

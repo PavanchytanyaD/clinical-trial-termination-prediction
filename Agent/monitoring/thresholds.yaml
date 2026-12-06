@@ -1,0 +1,15 @@
+# When the deployed model needs retraining (read by agent/monitor.py).
+# Baselines: the model card's test metrics, and the test split of the data
+# version the model was trained on (what it was validated on).
+decay:
+  min_labeled: 200        # finished trials needed before judging decay
+  max_pr_auc_drop: 0.05   # retrain if test PR-AUC falls more than this
+  max_roc_auc_drop: 0.05  # retrain if test ROC-AUC falls more than this
+drift:
+  psi_feature: 0.2        # PSI above this: the feature has shifted
+  max_shifted_share: 0.10 # retrain if more than this share of features shifted
+  psi_score: 0.2          # retrain if the predicted risk shifted more than this
+served:
+  window_days: 30         # served predictions looked at
+  min_predictions: 50     # needed before judging their risk distribution
+  min_labeled: 50         # finished served trials needed before judging decay
