@@ -48,6 +48,10 @@ def ctt_model_pipeline(workdir: str, snapshot: str = "latest",
                        run_id: str = "manual", git_sha: str = "manual",
                        mlflow_uri: str = ""):
     def step(name, after=None, cpu="2", memory="8G"):
+        """Add one stage of the model pipeline as a Vertex AI task with its CPU
+        and memory, run after `after`. Caching is off so every run trains on
+        the data it was given.
+        """
         task = stage(name=name, workdir=workdir, snapshot=snapshot,
                      run_id=run_id, git_sha=git_sha, mlflow_uri=mlflow_uri)
         task.set_display_name(name).set_caching_options(False)
@@ -71,6 +75,9 @@ def ctt_model_pipeline(workdir: str, snapshot: str = "latest",
 
 
 def compile_pipeline(path=TEMPLATE):
+    """Compile the pipeline to the JSON template that Vertex AI runs; returns
+    its path.
+    """
     compiler.Compiler().compile(ctt_model_pipeline, str(path))
     return path
 
