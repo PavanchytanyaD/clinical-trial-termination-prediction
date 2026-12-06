@@ -112,6 +112,9 @@ def write_report(runs: pd.DataFrame, out_dir: str | Path,
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Command line: compare the MLflow runs of one experiment by a metric and
+    write the table and chart to --out.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--uri", action="append", required=True,
                         help="MLflow server URL or mlruns folder; repeat "
