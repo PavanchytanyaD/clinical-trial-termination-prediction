@@ -6,6 +6,8 @@ so ligatures and full-width characters ("ﬁ", "：", "Ⅲ") become plain
 equivalents.
 """
 
+from __future__ import annotations
+
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -43,7 +45,7 @@ _NON_INCLUSION = re.compile(r"non[- ]?inclusion", re.IGNORECASE)
 _BARE_HEADERS = ("inclusion", "exclusion", "non-inclusion")
 
 
-def clean_text(text):
+def clean_text(text: str | None) -> str:
     """Return cleaned text, one line per original line ("" if missing)."""
     if not text:
         return ""
@@ -73,15 +75,15 @@ class Eligibility:
     split_found: bool = False
 
     @property
-    def inclusion_text(self):
+    def inclusion_text(self) -> str:
         return "\n".join(self.inclusion)
 
     @property
-    def exclusion_text(self):
+    def exclusion_text(self) -> str:
         return "\n".join(self.exclusion)
 
 
-def _header_kind(line):
+def _header_kind(line: str) -> tuple[str | None, str]:
     """Return (kind, tail) for a section header line, else (None, "").
 
     kind is "inclusion" or "exclusion"; tail is any text after the colon.
@@ -106,7 +108,7 @@ def _header_kind(line):
     return ("exclusion" if has_exc else "inclusion"), tail.strip()
 
 
-def split_eligibility(criteria):
+def split_eligibility(criteria: str | None) -> Eligibility:
     """Split AACT eligibilities.criteria into inclusion and exclusion items.
 
     Text before the first header, and all text when no header is found, is

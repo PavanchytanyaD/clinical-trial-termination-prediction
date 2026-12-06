@@ -9,11 +9,15 @@ finished (completed or stopped early); --all cleans every trial.
         --out data/processed/text_all.jsonl
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import logging
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -38,7 +42,9 @@ class AACTTableError(DataValidationError, RuntimeError):
     """An AACT table file exists but cannot be read."""
 
 
-def read_chunks(export_dir, table, usecols, nct_ids=None, chunksize=100_000):
+def read_chunks(export_dir: str | Path, table: str, usecols: list[str],
+                nct_ids: set[str] | None = None,
+                chunksize: int = 100_000) -> Iterator[pd.DataFrame]:
     """Yield chunks of selected columns of an AACT pipe-delimited table.
 
     Rows are filtered to nct_ids when given. Raises FileNotFoundError for a
@@ -59,7 +65,8 @@ def read_chunks(export_dir, table, usecols, nct_ids=None, chunksize=100_000):
         raise AACTTableError(f"could not read {path}: {e}") from e
 
 
-def clean_column(export_dir, table, column, nct_ids):
+def clean_column(export_dir: str | Path, table: str, column: str,
+                 nct_ids: set[str] | None) -> pd.Series:
     """Cleaned text of one column, indexed by nct_id (cleaned per chunk)."""
     parts = [pd.Series(c[column].map(clean_text).values, index=c.nct_id)
              for c in read_chunks(export_dir, table, ["nct_id", column],
@@ -69,7 +76,8 @@ def clean_column(export_dir, table, column, nct_ids):
     return s[~s.index.duplicated()]
 
 
-def split_eligibilities(export_dir, nct_ids):
+def split_eligibilities(export_dir: str | Path,
+                        nct_ids: set[str] | None) -> pd.DataFrame:
     """Inclusion/exclusion text, item counts and split flag per trial."""
     parts = []
     cols = ["nct_id", "criteria"]
@@ -86,7 +94,8 @@ def split_eligibilities(export_dir, nct_ids):
     return df[~df.index.duplicated()]
 
 
-def outcomes_texts(export_dir, nct_ids):
+def outcomes_texts(export_dir: str | Path,
+                   nct_ids: set[str] | None) -> dict[str, str]:
     """Planned outcomes per trial (design_outcomes), primary first.
 
     These are the outcome measures written at registration, not results.
@@ -108,7 +117,8 @@ def outcomes_texts(export_dir, nct_ids):
             for k, v in by_trial.items()}
 
 
-def build_sample(export_dir, n, seed, all_trials=False):
+def build_sample(export_dir: str | Path, n: int, seed: int,
+                 all_trials: bool = False) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Return (table, meta): one row of cleaned text per trial.
 
     With all_trials=True every trial is kept; otherwise n finished trials are
@@ -170,7 +180,8 @@ def build_sample(export_dir, n, seed, all_trials=False):
     return out, meta
 
 
-def write_jsonl(df, path, rows_per_write=50_000):
+def write_jsonl(df: pd.DataFrame, path: str | Path,
+                rows_per_write: int = 50_000) -> None:
     """Write in slices so large tables never become one huge JSON string."""
     with open(path, "w", encoding="utf-8") as f:
         for start in range(0, len(df), rows_per_write):
@@ -180,7 +191,7 @@ def write_jsonl(df, path, rows_per_write=50_000):
             f.write(text if text.endswith("\n") else text + "\n")
 
 
-def main():
+def main() -> None:
     """Build the text table and write it as JSON lines plus a meta file."""
     parser = argparse.ArgumentParser(
         description=__doc__,
