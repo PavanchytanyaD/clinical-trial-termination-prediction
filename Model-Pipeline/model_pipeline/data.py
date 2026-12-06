@@ -72,6 +72,8 @@ def remote_paths(remote: str, md5: str) -> list[str]:
 
 
 def _fetch(fs: GCSFileSystem, remote: str, md5: str, dest: Path) -> None:
+    """Download a DVC object by md5 to dest, trying the DVC 3 then DVC 2
+    layout. Raises FileNotFoundError if neither has it."""
     for path in remote_paths(remote, md5):
         if fs.exists(path):
             fs.get(path, str(dest))
@@ -100,6 +102,7 @@ def fetch_from_lock(fs: GCSFileSystem, remote: str, lock: dict[str, Any],
 
 
 def latest_snapshot(fs: GCSFileSystem, base: str) -> str:
+    """Name of the newest (largest numbered) data version under base."""
     names = sorted(Path(p.rstrip("/")).name for p in fs.ls(base))
     snapshots = [n for n in names if n.isdigit()]
     if not snapshots:
@@ -162,6 +165,7 @@ def download(ctx: Context, raw: Path) -> dict[str, Any]:
 
 
 def _md5(path: Path) -> str:
+    """MD5 hex digest of a file, read in 1 MB blocks."""
     h = hashlib.md5()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
@@ -338,6 +342,10 @@ def split_by_time(
 
 
 def run(ctx: Context) -> dict[str, Any]:
+    """Download the data version, split it by time, add slices, weights,
+    stop dates and text features, and write the splits and column lists
+    to data/ (plus text_pca.joblib). Logs the data version to MLflow and
+    returns the data-version record."""
     from scripts.bias_model import feature_columns
 
     raw = ctx.path("data", "raw", ".keep").parent
@@ -436,6 +444,7 @@ def run(ctx: Context) -> dict[str, Any]:
 
 
 def load_split(ctx: Context, name: str) -> pd.DataFrame:
+    """The train, val or test split written by this stage."""
     return pd.read_pickle(ctx.path("data", f"{name}.pkl"))
 
 
@@ -453,5 +462,6 @@ def load_columns(ctx: Context,
 
 
 def load_text_columns(ctx: Context, name: str = "text_columns") -> list[str]:
+    """A column list from data/<name>.json, or [] if the file is missing."""
     path = ctx.path("data", f"{name}.json")
     return json.loads(path.read_text()) if path.exists() else []
