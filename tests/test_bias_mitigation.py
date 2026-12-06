@@ -20,7 +20,13 @@ from src.bias.run_bias_mitigation import run
 
 
 def make_trials(n_big=95, n_small=3, n_unknown=2):
-    """Toy slice table: one big sponsor group, one small one, a few UNKNOWN."""
+    """Toy slice table: one big sponsor group, one small one, a few UNKNOWN.
+
+    With the defaults there are 100 trials: 95 INDUSTRY, 3 NIH (a 3% share,
+    below the 5% min_share most tests use) and 2 with no sponsor (UNKNOWN,
+    which is never boosted). Labels alternate 0/1, and every trial has the
+    same therapeutic_area, so that slice has nothing to boost.
+    """
     sponsors = ["INDUSTRY"] * n_big + ["NIH"] * n_small + [None] * n_unknown
     n = len(sponsors)
     return pd.DataFrame(
