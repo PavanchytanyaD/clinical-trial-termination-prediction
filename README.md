@@ -16,7 +16,11 @@
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Composer%20%7C%20Vertex%20AI%20%7C%20Cloud%20Run%20%7C%20GCS-4285F4?logo=googlecloud&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-agent-1C3C3C)
 
-Northeastern University · MLOps (IE 7305) · [Data pipeline](Data-Pipeline/README.md) · [Model pipeline](Model-Pipeline/README.md) · [Deployment](DEPLOYMENT.md) · [Explainer agent](Agent/README.md)
+Northeastern University · MLOps (IE 7305) · [Data pipeline](Data-Pipeline/README.md) · [Model pipeline](Model-Pipeline/README.md) · [Model deployment](#model-deployment) · [Explainer agent](Agent/README.md)
+
+<img src="docs/screenshots/deployment/trialsight_report.png" alt="TrialSight: risk estimate and the agent's report for a glioblastoma trial" width="900">
+
+<sub>TrialSight on Cloud Run: the agent's steps, the stop-risk estimate, its explanation and the past trials it cites. Pick an example or type an NCT number at the live link.</sub>
 
 </div>
 
@@ -648,15 +652,33 @@ The two pipelines run separately: changes under `Model-Pipeline/` start only the
 
 ## Model deployment
 
-The champion model and the explainer agent are deployed together as **TrialSight** on Cloud Run (https://ctt-agent-431597074609.us-central1.run.app).
+The champion model and the explainer agent are deployed together as **TrialSight** on **Google Cloud Run** (https://ctt-agent-431597074609.us-central1.run.app). Full guide, from a fresh machine to rollback: [DEPLOYMENT.md](DEPLOYMENT.md).
 
-- **Deploy:** `Agent/deploy.sh all` reads the registry's champion, packs its data version, trial index and model into the image (Cloud Build), deploys it to Cloud Run and checks that `/health` reports that model and that a trial can be scored.
-- **CI/CD:** `agent-deploy.yml` redeploys when agent code changes on main, and after every successful model pipeline run if the registry has a new champion.
-- **Monitoring:** `model-monitor.yml` checks the deployed model every week for decay (PR-AUC, ROC-AUC, recall, F1 against the model card) and data drift (PSI); a crossed threshold starts the model pipeline and sends an email. Cloud Monitoring has an uptime check, four alert policies and a dashboard.
+<table>
+<tr>
+<td width="62%" valign="top"><b>Home page</b>: enter an NCT number or pick a held-out test trial<br><img src="docs/screenshots/deployment/trialsight_home.png" alt="TrialSight home page"></td>
+<td width="38%" valign="top"><b>On a phone</b><br><img src="docs/screenshots/deployment/trialsight_mobile.png" alt="TrialSight report on a phone"></td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><b>Continuous deployment</b>: <code>agent-deploy.yml</code> tests the agent, then deploys the registry's champion to Cloud Run and verifies it<br><img src="docs/screenshots/deployment/ci_agent_deploy.png" alt="GitHub Actions agent-deploy run"></td>
+</tr>
+</table>
 
-Setup from a fresh machine, verification and rollback: [DEPLOYMENT.md](DEPLOYMENT.md).
+**Deployment assignment checklist** (`Deployment_pipeline.pdf`):
 
----
+| Requirement | Where it is |
+|---|---|
+| Cloud provider and service | Google Cloud: Cloud Run (service `ctt-agent`), models in the Vertex AI Model Registry, images in Artifact Registry ([DEPLOYMENT.md §1](DEPLOYMENT.md#1-what-is-deployed-and-where)) |
+| Deployment automation: pull the latest model, deploy or update it, check and log the status | [`Agent/deploy.sh`](Agent/deploy.sh) `all`: reads the registry's `champion` → builds its cache → Cloud Build image ([`Agent/cloudbuild.yaml`](Agent/cloudbuild.yaml)) → `gcloud run deploy` → waits until `/health` reports that model and scores one trial |
+| Connection to the repository (CI/CD) | [`.github/workflows/agent-deploy.yml`](.github/workflows/agent-deploy.yml): on agent changes and after every successful [`model-pipeline.yml`](.github/workflows/model-pipeline.yml) run that promoted a new champion |
+| Replication steps (setup, run, verify) | [DEPLOYMENT.md §2–4](DEPLOYMENT.md#2-set-up-a-fresh-environment): environment, permissions, secrets, `deploy.sh all`, `curl` checks |
+| Monitoring for model decay and data shift | [`Agent/agent/monitor.py`](Agent/agent/monitor.py), weekly via [`model-monitor.yml`](.github/workflows/model-monitor.yml): PR-AUC, ROC-AUC, precision, recall, F1 against the model card; PSI of every feature and of the score; served predictions |
+| Thresholds for retraining | [`Agent/monitoring/thresholds.yaml`](Agent/monitoring/thresholds.yaml): PR-AUC or ROC-AUC down more than 0.05, more than 10% of features with PSI above 0.2, score PSI above 0.2 |
+| Automated retraining, validate, deploy only if better | the monitor starts `model-pipeline.yml` on the newest data version; the registry promotes the new model only if it is not worse ([`registry.py`](Model-Pipeline/model_pipeline/registry.py)); `agent-deploy.yml` then deploys it or keeps the current one |
+| Notifications | emails from the workflows (deploy result, retraining started, failures) and from Cloud Monitoring alert policies |
+| Environment configuration | [`Agent/Dockerfile`](Agent/Dockerfile), [`Agent/Dockerfile.cloud`](Agent/Dockerfile.cloud), [`Agent/requirements.txt`](Agent/requirements.txt), [`Agent/cloudbuild.yaml`](Agent/cloudbuild.yaml) |
+| Logs and monitoring | Cloud Logging (one JSON line per prediction), predictions kept in `gs://…/agent/predictions/`; [`Agent/monitoring/setup.sh`](Agent/monitoring/setup.sh): uptime check, 4 alert policies, dashboard |
+| Video on a fresh environment | 5–10 minute recording, submitted with the assignment on Canvas |
 
 ## Explainer agent (TrialSight)
 
