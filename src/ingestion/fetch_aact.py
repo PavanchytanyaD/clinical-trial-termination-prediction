@@ -17,6 +17,8 @@ with DVC.
     python -m src.ingestion.fetch_aact --db
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime as dt
 import json
@@ -27,6 +29,7 @@ import shutil
 import time
 import zipfile
 from pathlib import Path
+from typing import Any
 
 import requests
 
@@ -52,7 +55,8 @@ AACT_DBNAME = "aact"
 # Source 1: AACT flat-file export (.zip)
 # ---------------------------------------------------------------------------
 
-def download(url, dest, retries=3, backoff_seconds=10, chunk_bytes=1 << 20):
+def download(url: str, dest: str | Path, retries: int = 3,
+             backoff_seconds: float = 10, chunk_bytes: int = 1 << 20) -> Path:
     """Stream url to dest, retrying on network errors.
 
     Writes to a .part file first so a failed download leaves no partial
@@ -83,7 +87,8 @@ def download(url, dest, retries=3, backoff_seconds=10, chunk_bytes=1 << 20):
             time.sleep(backoff_seconds * attempt)
 
 
-def extract_tables(zip_path, out_dir, tables=REQUIRED_TABLES):
+def extract_tables(zip_path: str | Path, out_dir: str | Path,
+                   tables: list[str] = REQUIRED_TABLES) -> None:
     """Extract <table>.txt for each table from an AACT export zip.
 
     The table files may sit in a subfolder inside the zip.
@@ -114,7 +119,11 @@ def extract_tables(zip_path, out_dir, tables=REQUIRED_TABLES):
 # Source 2: AACT cloud PostgreSQL database
 # ---------------------------------------------------------------------------
 
-def trial_filter(registered_from=None, registered_to=None, study_types=None):
+def trial_filter(
+    registered_from: str | dt.date | None = None,
+    registered_to: str | dt.date | None = None,
+    study_types: list[str] | None = None,
+) -> tuple[str | None, list[Any]]:
     """SQL condition on ctgov.studies selecting the trials to export, and its
     parameters: registration date (study_first_submitted_date) within
     [registered_from, registered_to] and study_type in study_types. Each
@@ -132,10 +141,12 @@ def trial_filter(registered_from=None, registered_to=None, study_types=None):
     return (" AND ".join(conds) or None), args
 
 
-def export_from_db(out_dir, tables=REQUIRED_TABLES, user=None,
-                   password=None, host=AACT_HOST, port=AACT_PORT,
-                   registered_from=None, registered_to=None,
-                   study_types=None):
+def export_from_db(out_dir: str | Path, tables: list[str] = REQUIRED_TABLES,
+                   user: str | None = None, password: str | None = None,
+                   host: str = AACT_HOST, port: int = AACT_PORT,
+                   registered_from: str | dt.date | None = None,
+                   registered_to: str | dt.date | None = None,
+                   study_types: list[str] | None = None) -> None:
     """Export each table from the AACT database in the flat-file format.
 
     registered_from / registered_to (YYYY-MM-DD) and study_types limit the
@@ -193,7 +204,8 @@ def export_from_db(out_dir, tables=REQUIRED_TABLES, user=None,
 # Checks and entry point
 # ---------------------------------------------------------------------------
 
-def validate(out_dir, tables=REQUIRED_TABLES):
+def validate(out_dir: str | Path,
+             tables: list[str] = REQUIRED_TABLES) -> dict[str, int]:
     """Check each table file has an nct_id column and at least one row.
 
     Returns file sizes in bytes.
@@ -220,13 +232,13 @@ def validate(out_dir, tables=REQUIRED_TABLES):
     return sizes
 
 
-def snapshot_name(source):
+def snapshot_name(source: str | Path) -> str:
     """YYYYMMDD from a name like 20261001_export_ctgov.zip, else today."""
     match = re.match(r"(\d{8})", Path(str(source)).name)
     return match.group(1) if match else dt.date.today().strftime("%Y%m%d")
 
 
-def main():
+def main() -> None:
     """Fetch one snapshot (zip or database), validate it, write manifest.json."""
     parser = argparse.ArgumentParser(
         description=__doc__,

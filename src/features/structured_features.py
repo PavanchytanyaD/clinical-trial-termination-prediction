@@ -15,11 +15,14 @@ fitted on the full data.
     python -m src.features.structured_features --export-dir <dir>
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import logging
 import re
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -144,12 +147,13 @@ _AGE_UNIT_YEARS = {"year": 1.0, "month": 1 / 12, "week": 7 / 365.25,
 # Small conversion helpers
 # ---------------------------------------------------------------------------
 
-def column_name(text):
+def column_name(text: str) -> str:
     """Turn a category value into a column-name part ("PHASE1/PHASE2" -> "phase1_phase2")."""
     return re.sub(r"[^0-9a-z]+", "_", text.lower()).strip("_")
 
 
-def one_hot(values, prefix, categories):
+def one_hot(values: pd.Series, prefix: str,
+            categories: list[str]) -> pd.DataFrame:
     """One column per category plus <prefix>_unlisted and <prefix>_missing.
 
     The catch-all is not called _other: several AACT fields have a real OTHER
@@ -163,42 +167,45 @@ def one_hot(values, prefix, categories):
     return pd.DataFrame(cols, index=values.index).astype(np.int8)
 
 
-def to_flag(values):
+def to_flag(values: pd.Series) -> pd.Series:
     """AACT booleans: 't' -> 1, 'f' -> 0, anything else -> NaN."""
     return values.map({"t": 1.0, "f": 0.0})
 
 
-def to_number(values):
+def to_number(values: pd.Series) -> pd.Series:
     """Parse numbers; anything that is not a number becomes NaN."""
     return pd.to_numeric(values, errors="coerce")
 
 
-def age_in_years(num, unit):
+def age_in_years(num: pd.Series, unit: pd.Series) -> pd.Series:
     """Convert an AACT age ("18" + "Years", "6" + "Months", ...) to years."""
     unit = unit.fillna("").astype(str).str.lower().str.strip()
     return to_number(num) * unit.str.rstrip("s").map(_AGE_UNIT_YEARS)
 
 
-def label_from_status(status):
+def label_from_status(status: pd.Series) -> pd.Series:
     """1 = stopped early, 0 = completed, NaN = not finished (censored)."""
-    def label(s):
+    def label(s: str) -> float:
         if s in STOPPED_STATUSES:
             return 1.0
         return 0.0 if s == "COMPLETED" else np.nan
     return status.map(label)
 
 
-def _first_per_trial(df, index):
+def _first_per_trial(df: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
     """First row per nct_id, aligned to index (NaN rows for missing trials)."""
     return df.drop_duplicates("nct_id").set_index("nct_id").reindex(index)
 
 
-def _per_trial(series, index, fill=0):
+def _per_trial(series: pd.Series, index: pd.Index,
+               fill: float = 0) -> pd.Series:
     """Align a per-trial series to index; trials with no value get fill."""
     return series.reindex(index).fillna(fill)
 
 
-def _flags_per_trial(present, values, index, prefix, suffix=""):
+def _flags_per_trial(present: pd.DataFrame, values: list[str],
+                     index: pd.Index, prefix: str,
+                     suffix: str = "") -> pd.DataFrame:
     """has_<value> int8 columns from a boolean crosstab of nct_id x value."""
     cols = {}
     for value in values:
@@ -213,7 +220,7 @@ def _flags_per_trial(present, values, index, prefix, suffix=""):
 # Feature groups, one function per AACT table
 # ---------------------------------------------------------------------------
 
-def study_features(studies, index):
+def study_features(studies: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
     """Study type, phase, number of arms, oversight flags and start/registration year."""
     s = _first_per_trial(studies, index)
     f = pd.concat([
@@ -231,7 +238,7 @@ def study_features(studies, index):
     return f
 
 
-def design_features(designs, index):
+def design_features(designs: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
     """Design categories (allocation, masking, ...) and number of masked roles."""
     d = _first_per_trial(designs, index)
     f = pd.concat([one_hot(d[c], c, CATEGORIES[c]) for c in DESIGN_FIELDS],
@@ -241,7 +248,8 @@ def design_features(designs, index):
     return f
 
 
-def calculated_features(calculated, index):
+def calculated_features(calculated: pd.DataFrame,
+                        index: pd.Index) -> pd.DataFrame:
     """Facility counts, age range in years and planned outcome counts."""
     c = _first_per_trial(calculated, index)
     f = pd.DataFrame(index=index)
@@ -256,7 +264,7 @@ def calculated_features(calculated, index):
     return f
 
 
-def criteria_counts(eligibilities):
+def criteria_counts(eligibilities: pd.DataFrame) -> pd.DataFrame:
     """Item counts, word count and split flag from eligibilities.criteria."""
     rows = []
     for criteria in eligibilities.criteria:
@@ -269,7 +277,8 @@ def criteria_counts(eligibilities):
                                  "criteria_words", "eligibility_split_found"])
 
 
-def eligibility_features(eligibilities, counts, index):
+def eligibility_features(eligibilities: pd.DataFrame, counts: pd.DataFrame,
+                         index: pd.Index) -> pd.DataFrame:
     """Gender, age-group and healthy-volunteer flags plus the criteria counts."""
     e = _first_per_trial(eligibilities, index)
     f = one_hot(e.gender, "gender", CATEGORIES["gender"])
@@ -279,7 +288,7 @@ def eligibility_features(eligibilities, counts, index):
     return pd.concat([f, counts.fillna(0).astype(np.int64)], axis=1)
 
 
-def sponsor_features(sponsors, index):
+def sponsor_features(sponsors: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
     """Lead sponsor class, number of collaborators, industry/NIH collaborator flags."""
     lead = sponsors[sponsors.lead_or_collaborator == "lead"]
     lead_class = _first_per_trial(lead, index).agency_class
@@ -292,7 +301,8 @@ def sponsor_features(sponsors, index):
     return pd.concat([f, flags], axis=1)
 
 
-def country_features(countries, index):
+def country_features(countries: pd.DataFrame,
+                     index: pd.Index) -> pd.DataFrame:
     """Number of distinct countries per trial."""
     # Counts countries ever listed, including ones later removed, to stay
     # close to the original design.
@@ -300,7 +310,8 @@ def country_features(countries, index):
     return pd.DataFrame({"n_countries": _per_trial(n, index)})
 
 
-def intervention_features(interventions, index):
+def intervention_features(interventions: pd.DataFrame,
+                          index: pd.Index) -> pd.DataFrame:
     """Number of interventions and one has_<type>_intervention flag per type."""
     n = interventions.groupby("nct_id").size()
     f = pd.DataFrame({"n_interventions": _per_trial(n, index)})
@@ -311,7 +322,8 @@ def intervention_features(interventions, index):
     return pd.concat([f, flags], axis=1)
 
 
-def condition_features(conditions, area_rows, index):
+def condition_features(conditions: pd.DataFrame, area_rows: pd.DataFrame,
+                       index: pd.Index) -> pd.DataFrame:
     """Number of conditions, therapeutic-area flags and number of areas."""
     n = conditions.groupby("nct_id").size()
     f = pd.DataFrame({"n_conditions": _per_trial(n, index)})
@@ -326,7 +338,7 @@ def condition_features(conditions, area_rows, index):
 # Assemble the feature table
 # ---------------------------------------------------------------------------
 
-def fill_missing(features):
+def fill_missing(features: pd.DataFrame) -> pd.DataFrame:
     """Add a _missing flag per NULLABLE column, then fill NaN with 0."""
     features = features.copy()
     for col in NULLABLE:
@@ -334,12 +346,12 @@ def fill_missing(features):
     return features.fillna(0)
 
 
-def build_features(export_dir):
+def build_features(export_dir: str | Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Return (table, meta): ids, label and features, one row per trial.
 
     meta records the label counts, leakage lists and feature column names.
     """
-    def table(name, cols):
+    def table(name: str, cols: list[str]) -> pd.DataFrame:
         df = pd.concat(read_chunks(export_dir, name, cols),
                        ignore_index=True)
         logger.info("read %s: %d rows", name, len(df))
@@ -417,7 +429,7 @@ def build_features(export_dir):
     return out, meta
 
 
-def main():
+def main() -> None:
     """Build the features and write the CSV plus its .meta.json file."""
     parser = argparse.ArgumentParser(
         description=__doc__,

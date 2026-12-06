@@ -5,11 +5,17 @@ window is mean-pooled over its tokens, and a text's embedding is the
 token-weighted mean of its windows. Empty texts get a zero vector.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
 from transformers import AutoModel, AutoTokenizer
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +23,8 @@ logger = logging.getLogger(__name__)
 MODEL_NAME = "dmis-lab/biobert-base-cased-v1.2"
 
 
-def load_biobert(model_name=MODEL_NAME, device=None):
+def load_biobert(model_name: str = MODEL_NAME, device: str | None = None
+                 ) -> tuple[PreTrainedTokenizerBase, PreTrainedModel, str]:
     """Load the tokenizer and model. Returns (tokenizer, model, device).
 
     Uses the GPU when one is available (in half precision), else the CPU.
@@ -40,8 +47,10 @@ def load_biobert(model_name=MODEL_NAME, device=None):
     return tokenizer, model, device
 
 
-def chunk_texts(texts, tokenizer, max_length=512, stride=64,
-                max_chunks=None):
+def chunk_texts(texts: list[str], tokenizer: PreTrainedTokenizerBase,
+                max_length: int = 512, stride: int = 64,
+                max_chunks: int | None = None
+                ) -> tuple[list[list[int]], np.ndarray]:
     """Tokenize texts into windows. Returns (windows, owner per window)."""
     windows, owners = [], []
     for i, text in enumerate(texts):
@@ -58,7 +67,9 @@ def chunk_texts(texts, tokenizer, max_length=512, stride=64,
     return windows, np.array(owners, dtype=np.int64)
 
 
-def _pool_batch(windows, idx, counts, model, device, pad_id):
+def _pool_batch(windows: list[list[int]], idx: np.ndarray,
+                counts: np.ndarray, model: PreTrainedModel, device: str,
+                pad_id: int) -> np.ndarray:
     """Mean-pooled vectors for the windows in idx (one padded batch)."""
     # Pad every window in the batch to the longest one.
     width = int(counts[idx].max())
@@ -74,7 +85,9 @@ def _pool_batch(windows, idx, counts, model, device, pad_id):
     return pooled.float().cpu().numpy()
 
 
-def _embed_batch(windows, idx, counts, model, device, pad_id, vecs):
+def _embed_batch(windows: list[list[int]], idx: np.ndarray,
+                 counts: np.ndarray, model: PreTrainedModel, device: str,
+                 pad_id: int, vecs: np.ndarray) -> None:
     """Embed one batch; on GPU out-of-memory, split it in half and retry."""
     try:
         vecs[idx] = _pool_batch(windows, idx, counts, model, device, pad_id)
@@ -91,7 +104,9 @@ def _embed_batch(windows, idx, counts, model, device, pad_id, vecs):
 
 
 @torch.no_grad()
-def embed_windows(windows, model, device, pad_id, batch_size=32):
+def embed_windows(windows: list[list[int]], model: PreTrainedModel,
+                  device: str, pad_id: int, batch_size: int = 32
+                  ) -> tuple[np.ndarray, np.ndarray]:
     """Mean-pooled embedding and token count for each window."""
     vecs = np.zeros((len(windows), model.config.hidden_size),
                     dtype=np.float32)
@@ -104,8 +119,10 @@ def embed_windows(windows, model, device, pad_id, batch_size=32):
     return vecs, counts
 
 
-def embed_texts(texts, tokenizer, model, device, max_length=512, stride=64,
-                max_chunks=None, batch_size=32):
+def embed_texts(texts: list[str], tokenizer: PreTrainedTokenizerBase,
+                model: PreTrainedModel, device: str, max_length: int = 512,
+                stride: int = 64, max_chunks: int | None = None,
+                batch_size: int = 32) -> tuple[np.ndarray, np.ndarray]:
     """Return an (n_texts, hidden) float32 array and windows per text."""
     windows, owners = chunk_texts(texts, tokenizer, max_length, stride,
                                   max_chunks)
