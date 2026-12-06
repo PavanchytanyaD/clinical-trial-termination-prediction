@@ -53,7 +53,12 @@ def labeled_trials(df: pd.DataFrame, label_col: str) -> pd.DataFrame:
 
 
 def split_values(series: pd.Series, sep: str = DEFAULT_SEP) -> pd.Series:
-    """Turn 'a|b' into ['a', 'b']. Missing or empty values become [UNKNOWN]."""
+    """Turn 'a|b' into ['a', 'b']. Missing or empty values become [UNKNOWN].
+
+    Example:
+        >>> split_values(pd.Series(["neoplasms|infections", None])).tolist()
+        [['neoplasms', 'infections'], ['UNKNOWN']]
+    """
 
     def _split(value: object) -> list[str]:
         if pd.isna(value) or str(value).strip() == "":
