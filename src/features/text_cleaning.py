@@ -76,10 +76,12 @@ class Eligibility:
 
     @property
     def inclusion_text(self) -> str:
+        """Inclusion items joined by newlines."""
         return "\n".join(self.inclusion)
 
     @property
     def exclusion_text(self) -> str:
+        """Exclusion items joined by newlines."""
         return "\n".join(self.exclusion)
 
 
