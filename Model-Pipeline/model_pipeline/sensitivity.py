@@ -10,17 +10,26 @@
    hyperparameter changes the result.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
 from model_pipeline import data, plots, tracking
 from model_pipeline.train import load_model
 
+if TYPE_CHECKING:
+    import numpy as np
+
+    from model_pipeline.config import Context
+
 logger = logging.getLogger(__name__)
 
 
-def shap_importance(model, family, X, columns, seed, background=100):
+def shap_importance(model: Any, family: str, X: np.ndarray, columns: list[str],
+                    seed: int, background: int = 100) -> pd.Series:
     import shap
     if family in ("xgboost", "lightgbm"):
         values = shap.TreeExplainer(model).shap_values(X)
@@ -36,7 +45,7 @@ def shap_importance(model, family, X, columns, seed, background=100):
         .sort_values(ascending=False)
 
 
-def text_field_importance(imp):
+def text_field_importance(imp: pd.Series) -> pd.Series:
     """Mean |SHAP| summed over each text field's PCA columns
     (txt_<field>_<i>) beside the structured features' total."""
     text = imp[imp.index.str.startswith("txt_")]
@@ -48,7 +57,7 @@ def text_field_importance(imp):
     return out.sort_values(ascending=False)
 
 
-def hyperparameter_sensitivity(tuning):
+def hyperparameter_sensitivity(tuning: pd.DataFrame) -> pd.DataFrame:
     rows = []
     skip = {"family", "trial"}
     for family, g in tuning.groupby("family"):
@@ -65,7 +74,7 @@ def hyperparameter_sensitivity(tuning):
         if rows else pd.DataFrame()
 
 
-def run(ctx):
+def run(ctx: Context) -> None:
     out = ctx.path("reports", "sensitivity", ".keep").parent
     selected = ctx.read_json("reports/selection.json")["selected"]
     cand = next(c for c in ctx.read_json("candidates.json")

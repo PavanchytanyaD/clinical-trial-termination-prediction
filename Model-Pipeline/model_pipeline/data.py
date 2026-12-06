@@ -20,11 +20,14 @@ status. They are kept beside the features for the lead_time stage and never
 used as features (they are written after the trial).
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import logging
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import joblib
 import numpy as np
@@ -32,6 +35,13 @@ import pandas as pd
 import yaml
 
 from model_pipeline import tracking
+
+if TYPE_CHECKING:
+    from gcsfs import GCSFileSystem
+    from sklearn.decomposition import PCA
+    from sklearn.pipeline import Pipeline
+
+    from model_pipeline.config import Context
 
 logger = logging.getLogger(__name__)
 REQUIRED = ("features", "meta", "slices")
@@ -41,7 +51,8 @@ TEXT_SCORE = "txt_score"
 
 # ---------- finding files in a DVC data version ----------
 
-def find_out(lock, wanted):
+def find_out(lock: dict[str, Any],
+             wanted: str) -> tuple[str | None, str | None]:
     """(md5, path inside a directory output or None) of the dvc.lock output
     that holds the file `wanted`; (None, None) if no output holds it."""
     for stage in (lock.get("stages") or {}).values():
@@ -54,13 +65,13 @@ def find_out(lock, wanted):
     return None, None
 
 
-def remote_paths(remote, md5):
+def remote_paths(remote: str, md5: str) -> list[str]:
     """Where DVC 3 (files/md5/) or DVC 2 (top level) keeps an object."""
     return [f"{remote}/files/md5/{md5[:2]}/{md5[2:]}",
             f"{remote}/{md5[:2]}/{md5[2:]}"]
 
 
-def _fetch(fs, remote, md5, dest):
+def _fetch(fs: GCSFileSystem, remote: str, md5: str, dest: Path) -> None:
     for path in remote_paths(remote, md5):
         if fs.exists(path):
             fs.get(path, str(dest))
@@ -68,7 +79,8 @@ def _fetch(fs, remote, md5, dest):
     raise FileNotFoundError(f"object {md5} not in the DVC remote {remote}")
 
 
-def fetch_from_lock(fs, remote, lock, wanted, dest):
+def fetch_from_lock(fs: GCSFileSystem, remote: str, lock: dict[str, Any],
+                    wanted: str, dest: Path) -> str | None:
     """Download one file of the data version; returns its md5 or None."""
     md5, inner = find_out(lock, wanted)
     if md5 is None:
@@ -87,7 +99,7 @@ def fetch_from_lock(fs, remote, lock, wanted, dest):
     return None
 
 
-def latest_snapshot(fs, base):
+def latest_snapshot(fs: GCSFileSystem, base: str) -> str:
     names = sorted(Path(p.rstrip("/")).name for p in fs.ls(base))
     snapshots = [n for n in names if n.isdigit()]
     if not snapshots:
@@ -95,7 +107,7 @@ def latest_snapshot(fs, base):
     return snapshots[-1]
 
 
-def targets(cfg, raw):
+def targets(cfg: dict[str, Any], raw: Path) -> dict[str, tuple[str, Path]]:
     """{key: (path in dvc.lock, local file)} of every file to get. The
     embedding files go to raw/embeddings/."""
     out = {key: (rel, raw / Path(rel).name)
@@ -109,7 +121,7 @@ def targets(cfg, raw):
     return out
 
 
-def download(ctx, raw):
+def download(ctx: Context, raw: Path) -> dict[str, Any]:
     """Get the data files into raw/; returns a data-version record."""
     cfg = ctx.params["data"]
     files = targets(cfg, raw)
@@ -149,7 +161,7 @@ def download(ctx, raw):
             "dvc_lock": f"gs://{lock_path}", "md5": hashes}
 
 
-def _md5(path):
+def _md5(path: Path) -> str:
     h = hashlib.md5()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
@@ -159,7 +171,9 @@ def _md5(path):
 
 # ---------- text features and stop dates ----------
 
-def load_embeddings(folder, fields):
+def load_embeddings(
+    folder: str | Path, fields: list[str],
+) -> tuple[list[str], dict[str, np.ndarray]] | None:
     """(nct_ids, {field: float32 array}) or None if the version has none."""
     folder = Path(folder)
     if not (folder / "ids.txt").exists():
@@ -175,7 +189,12 @@ def load_embeddings(folder, fields):
     return ids, arrays
 
 
-def text_features(parts, embeddings, n_components, seed):
+def text_features(
+    parts: dict[str, pd.DataFrame],
+    embeddings: tuple[list[str], dict[str, np.ndarray]],
+    n_components: int,
+    seed: int,
+) -> tuple[list[str], dict[str, PCA]]:
     """Add txt_<field>_<i> columns to every split. PCA is fitted on the
     training split only; trials without embeddings get zero vectors.
     Returns (text columns, fitted reducers)."""
@@ -188,7 +207,7 @@ def text_features(parts, embeddings, n_components, seed):
     rows_of = {name: position.reindex(df["nct_id"]).to_numpy()
                for name, df in parts.items()}
     for field, array in arrays.items():
-        def vectors(name):
+        def vectors(name: str) -> np.ndarray:
             pos = rows_of[name]
             out = np.zeros((len(pos), array.shape[1]), dtype=np.float32)
             found = ~np.isnan(pos)
@@ -209,7 +228,7 @@ def text_features(parts, embeddings, n_components, seed):
     return columns, reducers
 
 
-def build_text_scorer(C, seed):
+def build_text_scorer(C: float, seed: int) -> Pipeline:
     """Scaled, strongly regularised logistic regression on the full BioBERT
     vectors of all fields side by side."""
     from sklearn.linear_model import LogisticRegression
@@ -221,7 +240,13 @@ def build_text_scorer(C, seed):
         random_state=seed))
 
 
-def text_score(parts, embeddings, fields, cfg, seed):
+def text_score(
+    parts: dict[str, pd.DataFrame],
+    embeddings: tuple[list[str], dict[str, np.ndarray]],
+    fields: list[str],
+    cfg: dict[str, Any],
+    seed: int,
+) -> Pipeline:
     """Add the txt_score column to every split: a text-only model's score
     of stopping. On the training split it is out-of-fold (each trial scored
     by a model that did not see it), so a model trained on it sees the
@@ -233,7 +258,7 @@ def text_score(parts, embeddings, fields, cfg, seed):
     position = pd.Series(np.arange(len(ids)), index=ids)
     position = position[~position.index.duplicated()]
 
-    def vectors(df):
+    def vectors(df: pd.DataFrame) -> np.ndarray:
         pos = position.reindex(df["nct_id"]).to_numpy()
         found = ~np.isnan(pos)
         blocks = []
@@ -260,7 +285,7 @@ def text_score(parts, embeddings, fields, cfg, seed):
     return scorer
 
 
-def stop_dates(raw):
+def stop_dates(raw: Path) -> pd.DataFrame | None:
     """nct_id, stop_date, stop_date_source from the AACT studies table, or
     None without it. The stop date is the actual completion date, else the
     actual primary completion date, else the last update (withdrawn trials
@@ -300,7 +325,9 @@ def stop_dates(raw):
 
 # ---------- splitting ----------
 
-def split_by_time(finished, val_share, test_share):
+def split_by_time(
+    finished: pd.DataFrame, val_share: float, test_share: float,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Oldest trials train, newer validation, newest test (by registration
     date, the same order the data pipeline's bias_model stage uses)."""
     from scripts.bias_model import time_split
@@ -310,7 +337,7 @@ def split_by_time(finished, val_share, test_share):
     return train, val, test
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, Any]:
     from scripts.bias_model import feature_columns
 
     raw = ctx.path("data", "raw", ".keep").parent
@@ -408,11 +435,12 @@ def run(ctx):
     return version
 
 
-def load_split(ctx, name):
+def load_split(ctx: Context, name: str) -> pd.DataFrame:
     return pd.read_pickle(ctx.path("data", f"{name}.pkl"))
 
 
-def load_columns(ctx, candidate=None):
+def load_columns(ctx: Context,
+                 candidate: dict[str, Any] | None = None) -> list[str]:
     """Feature columns: the structured ones, plus the text PCA ones for a
     candidate trained with text_features and the text score for one
     trained with text_score."""
@@ -424,6 +452,6 @@ def load_columns(ctx, candidate=None):
     return columns
 
 
-def load_text_columns(ctx, name="text_columns"):
+def load_text_columns(ctx: Context, name: str = "text_columns") -> list[str]:
     path = ctx.path("data", f"{name}.json")
     return json.loads(path.read_text()) if path.exists() else []

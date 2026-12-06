@@ -7,10 +7,19 @@ family under another name (family: xgboost) and set text_features: true to
 also get the BioBERT text features.
 """
 
+from __future__ import annotations
+
 import itertools
 import random
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:
+    import pandas as pd
+    from lightgbm import LGBMClassifier
+    from sklearn.pipeline import Pipeline
+    from xgboost import XGBClassifier
 
 
 # ---------------------------------------------------------------------------
@@ -18,7 +27,7 @@ import numpy as np
 # returns an untrained model.
 # ---------------------------------------------------------------------------
 
-def build_logreg(hp, y, seed):
+def build_logreg(hp: dict[str, Any], y: np.ndarray, seed: int) -> Pipeline:
     """Scaled logistic regression, as in the data pipeline's baseline."""
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
@@ -31,7 +40,8 @@ def build_logreg(hp, y, seed):
                            random_state=seed))
 
 
-def build_xgboost(hp, y, seed):
+def build_xgboost(hp: dict[str, Any], y: np.ndarray,
+                  seed: int) -> XGBClassifier:
     """Gradient-boosted trees; scale_pos_weight balances the classes."""
     from xgboost import XGBClassifier
 
@@ -42,7 +52,8 @@ def build_xgboost(hp, y, seed):
                          n_jobs=-1, random_state=seed)
 
 
-def build_lightgbm(hp, y, seed):
+def build_lightgbm(hp: dict[str, Any], y: np.ndarray,
+                   seed: int) -> LGBMClassifier:
     """LightGBM gradient-boosted trees (leaf-wise growth, num_leaves);
     scale_pos_weight balances the classes as in build_xgboost. Row
     subsampling is applied on every tree (subsample_freq 1)."""
@@ -54,7 +65,7 @@ def build_lightgbm(hp, y, seed):
                           n_jobs=-1, random_state=seed, verbose=-1)
 
 
-def build_nn(hp, y, seed):
+def build_nn(hp: dict[str, Any], y: np.ndarray, seed: int) -> Pipeline:
     """Feed-forward network: scaled inputs, ReLU layers, L2 penalty (alpha)
     and early stopping on a held-out 10% of the training set. A single
     network's validation PR-AUC moves by about 0.02 with the random seed,
@@ -67,7 +78,7 @@ def build_nn(hp, y, seed):
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
-    def network(s):
+    def network(s: int) -> MLPClassifier:
         return MLPClassifier(
             hidden_layer_sizes=tuple(hp.get("hidden_layer_sizes", (128,))),
             alpha=float(hp.get("alpha", 1.0)),
@@ -95,24 +106,27 @@ class Blend:
     combined. Plain Python, so it pickles with joblib and loads wherever
     model_pipeline/ is on the path (the serving image copies it)."""
 
-    def __init__(self, members, columns, weights):
+    def __init__(self, members: list[Any], columns: list[list[int]],
+                 weights: list[float]) -> None:
         self.members = list(members)
         self.columns = [list(c) for c in columns]
         w = np.asarray(weights, dtype=float)
         self.weights = w / w.sum()
 
-    def fit(self, X, y, sample_weight=None):
+    def fit(self, X: np.ndarray, y: np.ndarray,
+            sample_weight: np.ndarray | None = None) -> Blend:
         """Members are trained by the train stage; nothing to fit."""
         return self
 
-    def predict_proba(self, X):
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
         X = np.asarray(X, dtype=float)
         p = sum(w * m.predict_proba(X[:, c])[:, 1]
                 for m, c, w in zip(self.members, self.columns, self.weights))
         return np.column_stack([1 - p, p])
 
 
-def build_blend(members, columns, hp):
+def build_blend(members: list[Any], columns: list[list[int]],
+                hp: dict[str, Any]) -> Blend:
     """A Blend of trained models; hp["weights"] has one weight per member
     (equal weights if not given)."""
     weights = hp.get("weights") or [1.0] * len(members)
@@ -132,7 +146,8 @@ FAMILIES = {"logreg": build_logreg, "xgboost": build_xgboost,
 # Training, search space and scoring
 # ---------------------------------------------------------------------------
 
-def balanced_weights(y, weights=None):
+def balanced_weights(y: np.ndarray,
+                     weights: np.ndarray | None = None) -> np.ndarray:
     """Per-trial weights that give both classes the same total weight,
     times the given weights."""
     y = np.asarray(y)
@@ -144,7 +159,8 @@ def balanced_weights(y, weights=None):
     return out
 
 
-def fit(model, X, y, weights=None):
+def fit(model: Any, X: np.ndarray, y: np.ndarray,
+        weights: np.ndarray | None = None) -> Any:
     """Train model with optional per-trial weights; returns the fitted model."""
     if getattr(model, "balance_classes", False):
         weights = balanced_weights(y, weights)
@@ -154,7 +170,7 @@ def fit(model, X, y, weights=None):
     return model.fit(X, y, sample_weight=weights)
 
 
-def param_grid(spec, seed):
+def param_grid(spec: dict[str, Any], seed: int) -> list[dict[str, Any]]:
     """All combinations (search: grid) or n_iter distinct random ones
     (search: random) of the search space."""
     space = spec.get("space", {})
@@ -167,12 +183,13 @@ def param_grid(spec, seed):
     return combos or [{}]
 
 
-def predict(model, X):
+def predict(model: Any, X: np.ndarray) -> np.ndarray:
     """Predicted probability that each trial stops early."""
     return model.predict_proba(X)[:, 1]
 
 
-def shift_for_groups(scores, groups, cuts, threshold):
+def shift_for_groups(scores: np.ndarray, groups: np.ndarray | pd.Series,
+                     cuts: dict[str, float], threshold: float) -> np.ndarray:
     """Apply per-group decision thresholds (the data pipeline's
     group_thresholds mitigation) to raw scores."""
     if not cuts:
@@ -182,7 +199,8 @@ def shift_for_groups(scores, groups, cuts, threshold):
     return shift_scores(scores, np.asarray(groups), cuts, threshold)
 
 
-def score_candidate(candidate, model, rows, columns, threshold):
+def score_candidate(candidate: dict[str, Any], model: Any, rows: pd.DataFrame,
+                    columns: list[str], threshold: float) -> np.ndarray:
     """Scores of one candidate on a split, with its mitigation applied."""
     s = predict(model, rows[columns].to_numpy(dtype=float))
     for step in threshold_steps(candidate):
@@ -190,7 +208,7 @@ def score_candidate(candidate, model, rows, columns, threshold):
     return s
 
 
-def threshold_steps(candidate):
+def threshold_steps(candidate: dict[str, Any]) -> list[dict[str, Any]]:
     """Per-group thresholds of a candidate, one slice after the other."""
     if candidate.get("threshold_steps"):
         return candidate["threshold_steps"]

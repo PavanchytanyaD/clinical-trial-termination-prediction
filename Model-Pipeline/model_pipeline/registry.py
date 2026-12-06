@@ -18,13 +18,23 @@ Manual rollback or a look at the versions:
     python -m model_pipeline.registry rollback --version 3
 """
 
+from __future__ import annotations
+
 import argparse
 import logging
 import os
 import tempfile
+from typing import TYPE_CHECKING, Any
 
 from model_pipeline import artifact, data, metrics, notify, tracking
 from model_pipeline.config import Context, load_params
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+    import pandas as pd
+    from google.cloud.aiplatform import Model
+    from google.cloud.aiplatform.models import ModelRegistry
 
 logger = logging.getLogger(__name__)
 CHAMPION = "champion"
@@ -32,18 +42,19 @@ CHALLENGER = "challenger"
 DEFAULT = "default"
 
 
-def label(value):
+def label(value: object) -> str:
     """Vertex AI label values: lowercase letters, digits, - and _."""
     text = str(value).lower()
     clean = "".join(c if c.isalnum() or c in "-_" else "-" for c in text)
     return clean[:63] or "none"
 
 
-def x1000(value):
+def x1000(value: float | None) -> str:
     return "none" if value is None else label(int(round(value * 1000)))
 
 
-def should_promote(new_score, champion_score, min_improvement):
+def should_promote(new_score: float, champion_score: float | None,
+                   min_improvement: float) -> bool:
     """True if there is no champion yet or the new model is not worse
     (both scores on the same test rows)."""
     if champion_score is None:
@@ -51,22 +62,22 @@ def should_promote(new_score, champion_score, min_improvement):
     return new_score >= champion_score + min_improvement
 
 
-def _aiplatform(reg):
+def _aiplatform(reg: dict[str, Any]) -> ModuleType:
     from google.cloud import aiplatform
     aiplatform.init(project=reg["project"], location=reg["region"])
     return aiplatform
 
 
-def registry_for(aiplatform, parent):
+def registry_for(aiplatform: ModuleType, parent: Model) -> ModelRegistry:
     return aiplatform.models.ModelRegistry(parent.resource_name)
 
 
-def find_parent(aiplatform, name):
+def find_parent(aiplatform: ModuleType, name: str) -> Model | None:
     models = aiplatform.Model.list(filter=f'display_name="{name}"')
     return models[0] if models else None
 
 
-def get_champion(aiplatform, parent):
+def get_champion(aiplatform: ModuleType, parent: Model | None) -> Model | None:
     if parent is None:
         return None
     try:
@@ -75,7 +86,7 @@ def get_champion(aiplatform, parent):
         return None
 
 
-def holder_of(registry, alias):
+def holder_of(registry: ModelRegistry, alias: str) -> str | None:
     """Version id that has the alias now, or None."""
     for v in registry.list_versions():
         if alias in (v.version_aliases or []):
@@ -83,7 +94,7 @@ def holder_of(registry, alias):
     return None
 
 
-def move_alias(registry, alias, version):
+def move_alias(registry: ModelRegistry, alias: str, version: str) -> None:
     """Give `alias` to `version`, taking it from the version that has it
     (an alias belongs to one version at a time). The default alias cannot
     be removed, only moved, so it is just added to the new version."""
@@ -96,13 +107,13 @@ def move_alias(registry, alias, version):
     registry.add_version_aliases([alias], version=version)
 
 
-def make_champion(registry, version):
+def make_champion(registry: ModelRegistry, version: str) -> None:
     """Champion alias and default version follow each other."""
     move_alias(registry, CHAMPION, version)
     move_alias(registry, DEFAULT, version)
 
 
-def upload_artifact(ctx, reg, run_id):
+def upload_artifact(ctx: Context, reg: dict[str, Any], run_id: str) -> str:
     import gcsfs
     bucket = ctx.params["data"]["bucket"]
     dest = f"{bucket}/{reg['artifacts_prefix']}/{run_id}"
@@ -113,7 +124,7 @@ def upload_artifact(ctx, reg, run_id):
     return f"gs://{dest}"
 
 
-def download_artifact(uri, dest):
+def download_artifact(uri: str, dest: str) -> str:
     import gcsfs
     fs = gcsfs.GCSFileSystem()
     src = uri.removeprefix("gs://").rstrip("/")
@@ -125,7 +136,8 @@ def download_artifact(uri, dest):
     return dest
 
 
-def test_pr_auc(packaged, test):
+def test_pr_auc(packaged: artifact.PackagedModel,
+                test: pd.DataFrame) -> float | None:
     """PR-AUC of a packaged model on the test rows; None if it cannot score
     them (e.g. it needs features this data version does not have)."""
     missing = packaged.missing_columns(test.columns)
@@ -137,7 +149,8 @@ def test_pr_auc(packaged, test):
     return metrics.compute(test["label"], s)["pr_auc"]
 
 
-def score_champion(champion, test, work):
+def score_champion(champion: Model, test: pd.DataFrame,
+                   work: str) -> tuple[float | None, str | None]:
     """(PR-AUC of the champion on this test set or None, reason)."""
     try:
         folder = download_artifact(champion.uri, work)
@@ -150,7 +163,14 @@ def score_champion(champion, test, work):
     return score, None
 
 
-def decide(new, old, unscorable_reason, has_champion, reg, gate):
+def decide(
+    new: float | None,
+    old: float | None,
+    unscorable_reason: str | None,
+    has_champion: bool,
+    reg: dict[str, Any],
+    gate: dict[str, Any],
+) -> tuple[bool, str | None]:
     """(promote?, reason)."""
     if not has_champion:
         return True, "first champion"
@@ -162,12 +182,12 @@ def decide(new, old, unscorable_reason, has_champion, reg, gate):
     return False, f"test PR-AUC {new:.4f} < champion {old:.4f}"
 
 
-def serving_image(reg):
+def serving_image(reg: dict[str, Any]) -> str:
     return os.environ.get("CTT_SERVING_IMAGE") or \
         reg["serving_container_image_uri"]
 
 
-def run(ctx):
+def run(ctx: Context) -> dict[str, Any]:
     reg, gate = ctx.params["registry"], ctx.params["gate"]
     card = ctx.read_json("artifact/model_card.json")
     cand = card["candidate"]
@@ -247,7 +267,7 @@ def run(ctx):
     return result
 
 
-def status(reg):
+def status(reg: dict[str, Any]) -> None:
     aiplatform = _aiplatform(reg)
     parent = find_parent(aiplatform, reg["model_name"])
     if parent is None:
@@ -263,7 +283,7 @@ def status(reg):
               f"created {v.version_create_time}")
 
 
-def rollback(reg, version):
+def rollback(reg: dict[str, Any], version: str) -> str | None:
     """Move the champion alias (and the default version) to `version`."""
     aiplatform = _aiplatform(reg)
     parent = find_parent(aiplatform, reg["model_name"])
@@ -279,7 +299,7 @@ def rollback(reg, version):
     return before
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["status", "rollback"])
     parser.add_argument("--version")
