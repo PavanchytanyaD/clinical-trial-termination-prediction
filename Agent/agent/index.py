@@ -76,6 +76,9 @@ def assign_splits(features):
 
 
 def _read_aact(name, cols):
+    """Read some columns of one AACT table (pipe-separated) from the data
+    version, or None if the table was not downloaded.
+    """
     path = config.DATA_DIR / name
     if not path.exists():
         return None
@@ -84,6 +87,11 @@ def _read_aact(name, cols):
 
 
 def build_table():
+    """One row per trial of the data version: its split, outcome, stop reason
+    and themes, design fields, slices (phase, sponsor, region, area), lead
+    sponsor, conditions and cleaned text. Only finished train and validation
+    trials are searchable (in_index).
+    """
     d = config.DATA_DIR
     features = pd.read_csv(d / "structured_features.csv",
                            dtype={"nct_id": str}).copy()
@@ -157,6 +165,11 @@ def build_vectors(table):
 
 
 def build(force=False):
+    """Build the index of the data version into config.INDEX_DIR (downloading
+    the data first if needed): the trial table, the search vectors, their
+    centring means and meta.json with counts and the stop-reason theme
+    rates. Skipped when already built, unless force.
+    """
     out = config.INDEX_DIR
     if (out / "meta.json").exists() and not force:
         logger.info("index already built in %s", out)
@@ -203,6 +216,9 @@ class TrialIndex:
     """The built index, loaded in memory (about 200 MB)."""
 
     def __init__(self, folder=None):
+        """Load the index from `folder` (default config.INDEX_DIR) and
+        precompute the lookups search needs.
+        """
         folder = folder or config.INDEX_DIR
         self.meta = json.loads((folder / "meta.json").read_text())
         self.table = pd.read_parquet(folder / "trials.parquet")
@@ -219,17 +235,24 @@ class TrialIndex:
 
     @classmethod
     def load(cls, build_if_missing=True):
+        """The index of the configured data version, built first if it is not
+        there yet.
+        """
         if build_if_missing and not (config.INDEX_DIR / "meta.json").exists():
             build()
         return cls()
 
     def has(self, nct_id):
+        """True if the trial is in the data version (any split)."""
         return nct_id in self.row.index
 
     def record(self, nct_id):
+        """All fields of one trial as a dict."""
         return self.table.iloc[int(self.row[nct_id])].to_dict()
 
     def is_indexed(self, nct_id):
+        """True if the trial is a finished past trial that search can return.
+        """
         return self.has(nct_id) and bool(self.in_index[self.row[nct_id]])
 
     def text_similarity(self, nct_id):
@@ -264,6 +287,9 @@ class TrialIndex:
         has_reason = self.table["why_stopped"].to_numpy() != ""
 
         def top(mask, k):
+            """The k best-ranked rows among those in `mask`, as (row, text
+            similarity, ranking score).
+            """
             idx = np.flatnonzero(mask)
             idx = idx[np.argsort(-score[idx])[:k]]
             return [(int(j), float(text[j]), float(score[j])) for j in idx]
