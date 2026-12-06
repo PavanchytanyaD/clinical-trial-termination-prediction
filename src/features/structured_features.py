@@ -186,6 +186,9 @@ def age_in_years(num: pd.Series, unit: pd.Series) -> pd.Series:
 def label_from_status(status: pd.Series) -> pd.Series:
     """1 = stopped early, 0 = completed, NaN = not finished (censored)."""
     def label(s: str) -> float:
+        """Label of one overall status: 1 stopped early, 0 completed, NaN still
+        running or unknown.
+        """
         if s in STOPPED_STATUSES:
             return 1.0
         return 0.0 if s == "COMPLETED" else np.nan
@@ -352,6 +355,7 @@ def build_features(export_dir: str | Path) -> tuple[pd.DataFrame, dict[str, Any]
     meta records the label counts, leakage lists and feature column names.
     """
     def table(name: str, cols: list[str]) -> pd.DataFrame:
+        """One AACT table of the export (only `cols`), read in chunks."""
         df = pd.concat(read_chunks(export_dir, name, cols),
                        ignore_index=True)
         logger.info("read %s: %d rows", name, len(df))

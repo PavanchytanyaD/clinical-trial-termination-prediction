@@ -90,6 +90,9 @@ def age_group_slice(trials: pd.DataFrame) -> pd.Series:
 def region_slice(trials: pd.DataFrame) -> pd.Series:
     """US_ONLY, NON_US_ONLY or US_AND_NON_US, from the trial's countries."""
     def region(countries: object) -> str:
+        """Region of one trial from its pipe-separated country list; UNKNOWN
+        when no country is listed.
+        """
         if not isinstance(countries, str) or countries == "":
             return UNKNOWN
         names = countries.split("|")

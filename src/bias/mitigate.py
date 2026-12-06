@@ -72,6 +72,8 @@ def split_values(series: pd.Series, sep: str = DEFAULT_SEP) -> pd.Series:
     """
 
     def _split(value: object) -> list[str]:
+        """The groups of one multi-valued cell, or [UNKNOWN] when it is empty.
+        """
         if pd.isna(value) or str(value).strip() == "":
             return [UNKNOWN]
         parts = [p.strip() for p in str(value).split(sep) if p.strip()]
