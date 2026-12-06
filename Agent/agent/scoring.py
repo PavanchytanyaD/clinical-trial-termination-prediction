@@ -159,6 +159,8 @@ class Scorer:
         return {"up": up, "down": down}
 
     def score(self, nct_id):
+        """Model output for one trial: raw score, flag, calibrated
+        probability, risk band and score drivers."""
         x = self.row(nct_id)
         raw = float(self.model.scores(x.reshape(1, -1))[0])
         cal = self.model.calibrated([raw])
