@@ -693,6 +693,31 @@ The agent that explains why a trial may stop early lives in [`Agent/`](Agent/REA
 </tr>
 </table>
 
+**Replay mode, for demos without Claude credits.** A small **Replay saved runs** switch sits in the page footer (on by default). Every report has a **▶ Watch the agent work** button:
+
+- **Switch on:** the button replays the saved run step by step, at the pace of a real run, then shows the report, marked "no Claude call was made".
+- **Switch off:** the same button runs the agent live with Claude and writes a new report.
+
+<table>
+<tr>
+<td width="50%" valign="top"><b>Replaying a saved run</b>: the same steps, labelled "replay of a saved run"<br><img src="docs/screenshots/deployment/agent_replay_steps.jpg" alt="Replay of a saved agent run"></td>
+<td width="50%" valign="top"><b>After the replay</b>: the report, with the <i>Watch the agent work</i> button<br><img src="docs/screenshots/deployment/agent_replay_done.jpg" alt="Report after a replay, with the Watch the agent work button"></td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><b>The switch</b>, in the footer<br><img src="docs/screenshots/deployment/agent_replay_switch.png" alt="Replay saved runs switch in the footer"></td>
+</tr>
+</table>
+
+**Agent evaluation** ([`Agent/eval/results/summary.md`](Agent/eval/results/summary.md)), on 50 held-out test trials (40 stopped, 10 completed):
+
+| Measure | Result | Target |
+|---|---|---|
+| Citations valid (every cited trial and quoted reason checked against the registry) | 100% | 98% |
+| Claims grounded in the evidence (Claude judge) | 100% | 90% |
+| Recorded stop reason among the agent's likely reasons (Claude judge) | 70% | 70% |
+| Declined for thin evidence | 4 of 50 | |
+| Retrieval check on all 622 stopped test trials (code only): the real reason is among the top 3 themes of similar trials | 73% (always guessing the 3 most common reasons: 59%) | |
+
 It runs as the TrialSight web app and API (`/api/score`, `/predict`, `/api/explain/stream` for live reports), a CLI (`python -m agent.explain NCT...`), with tests and its evaluation in `Agent/eval/`.
 
 ---

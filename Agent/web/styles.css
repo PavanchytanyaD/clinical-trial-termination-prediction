@@ -147,7 +147,14 @@ button:hover, .btn:hover { filter: brightness(1.08); }
 
 .about { padding-top: 16px; }
 .about p { color: var(--ink-2); margin: 0 0 10px; max-width: 75ch; }
-.foot { padding-top: 28px; padding-bottom: 36px; font-size: 12.5px; color: var(--ink-3); }
+.foot { padding-top: 28px; padding-bottom: 36px; font-size: 12.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; align-items: center; }
+.replay { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+.replay input { width: 14px; height: 14px; margin: 0; accent-color: var(--teal); }
+.ph { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.ph h2 { margin: 0; }
+.ghost { height: auto; padding: 5px 11px; font: 600 12.5px var(--sans); color: var(--teal); background: var(--teal-soft); border-radius: 8px; }
+.mode { font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--soft); color: var(--ink-3); }
+.mode.live { background: var(--teal-soft); color: var(--teal-ink); }
 
 @media (max-width: 600px) {
   .top, .layout, .about, .foot { padding-left: 16px; padding-right: 16px; }

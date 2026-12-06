@@ -33,6 +33,12 @@ const STEPS = [
 ];
 
 let meta = null, running = null;
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// Replay mode (the small switch in the footer): watching the agent replays
+// a saved run step by step instead of calling Claude. On by default, so a
+// demo costs no Claude credits; switch it off to run the agent live.
+let replayOn = (() => { try { const v = localStorage.getItem("ts-replay"); return v === null ? true : v === "1"; } catch { return true; } })();
 const store = {
   get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } },
@@ -125,6 +131,12 @@ async function show(id) {
 }
 
 function offer(id, message) {
+  if (replayOn && !message) {
+    $("#out").innerHTML = `
+      <div class="panel gate"><h2>${esc(id)}</h2>
+        <p>There is no saved run for this trial, and replay mode only replays saved runs. Pick one of the examples, or switch off <b>Replay saved runs</b> at the bottom of the page to run the agent live.</p></div>`;
+    return;
+  }
   const needCode = meta?.passcode_required;
   $("#out").innerHTML = `
     <div class="panel gate">
@@ -144,19 +156,51 @@ function offer(id, message) {
   });
 }
 
+// The agent's steps as it works through them (live or replayed).
+function progress(id, steps, done, early, mode) {
+  const next = steps.find(([k]) => !done.has(k));
+  $("#out").innerHTML = `
+    <div class="panel"><div class="ph"><h2>What the agent is doing · ${esc(id)}</h2><span class="mode ${mode}">${mode === "replay" ? "replay of a saved run" : "live"}</span></div>
+    <ul class="steps">${steps.map(([k, t]) => `<li class="${done.has(k) ? "done" : next && next[0] === k ? "now" : ""}">${esc(t)}</li>`).join("")}</ul>
+    ${early ? `<p class="early">Model estimate so far: <b>${pct(early.probability)}</b> chance of stopping early. The explanation follows.</p>` : ""}</div>`;
+}
+
+// Replay a saved run: the same steps, paced like a real run, no Claude call.
+const PACE = { load_trial: 600, score_trial: 900, retrieve: 1200, group_reasons: 900, compare_design: 900, write_report: 3400, review_draft: 2200, check_citations: 1000 };
+async function replay(r) {
+  if (running) running.abort();
+  const ctrl = new AbortController();
+  running = ctrl;
+  const steps = r.declined ? STEPS.slice(0, 5) : STEPS;
+  const done = new Set();
+  let early = null;
+  for (const [k] of steps) {
+    progress(r.nct_id, steps, done, early, "replay");
+    await sleep(PACE[k] || 800);
+    if (ctrl.signal.aborted) return;
+    done.add(k);
+    if (k === "score_trial") early = r.score;
+  }
+  progress(r.nct_id, steps, done, early, "replay");
+  await sleep(500);
+  if (ctrl.signal.aborted) return;
+  running = null;
+  render(r, { replayed: true });
+}
+
+// The button on a report: replay it, or run the agent live again.
+function watch(r) {
+  if (replayOn) return replay(r);
+  if (meta?.passcode_required) return offer(r.nct_id, "Run the agent live on this trial. It writes a new report with Claude (about a minute).");
+  write(r.nct_id, "");
+}
+
 async function write(id, code) {
   const ctrl = new AbortController();
   running = ctrl;
   const done = new Set();
   let early = null, declined = false;
-  const draw = () => {
-    const steps = declined ? STEPS.slice(0, 5) : STEPS;
-    const next = steps.find(([k]) => !done.has(k));
-    $("#out").innerHTML = `
-      <div class="panel"><h2>What the agent is doing · ${esc(id)}</h2>
-      <ul class="steps">${steps.map(([k, t]) => `<li class="${done.has(k) ? "done" : next && next[0] === k ? "now" : ""}">${esc(t)}</li>`).join("")}</ul>
-      ${early ? `<p class="early">Model estimate so far: <b>${pct(early.probability)}</b> chance of stopping early. The explanation follows.</p>` : ""}</div>`;
-  };
+  const draw = () => progress(id, declined ? STEPS.slice(0, 5) : STEPS, done, early, "live");
   draw();
   try {
     const r = await fetch("/api/explain/stream", {
@@ -195,7 +239,7 @@ async function write(id, code) {
 }
 
 // ---------- the report ----------
-function render(r) {
+function render(r, opts = {}) {
   const s = r.score || {}, sim = r.similar || {}, cc = r.citation_check || {};
   const share = Object.fromEntries((r.themes || []).map((t) => [t.theme, t]));
   const facts = [phase(r.phase), r.lead_sponsor || words(r.sponsor_class), r.conditions, r.registered && `registered ${r.registered}`].filter(Boolean);
@@ -236,8 +280,9 @@ function render(r) {
     </div>
 
     <div class="panel">
-      <h2>What the agent did</h2>
+      <div class="ph"><h2>What the agent did</h2><button type="button" class="ghost" id="watch">▶ Watch the agent work</button></div>
       <ul class="steps">${did.map((d) => `<li class="done">${d}</li>`).join("")}</ul>
+      ${opts.replayed ? `<p class="hint" style="margin-top:8px">Replayed from the saved run${r.generated_at ? ` of ${esc(String(r.generated_at).slice(0, 10))}` : ""}; no Claude call was made.</p>` : ""}
     </div>
 
     <div class="panel">
@@ -268,6 +313,8 @@ function render(r) {
       <div id="outcome" style="margin-top:8px"><button class="linkbtn" id="reveal">What actually happened to this trial?</button></div>
     </div>`;
 
+  $("#watch").addEventListener("click", () => watch(r));
+  $("#watch").title = replayOn ? "Replays the saved run step by step (no Claude call)" : "Runs the agent live with Claude and writes a new report";
   $("#reveal").addEventListener("click", async () => {
     try {
       const o = await getJSON(`/api/outcome/${r.nct_id}`);
@@ -278,6 +325,14 @@ function render(r) {
   if (window.innerWidth < 900) window.scrollTo({ top: $("#out").offsetTop - 16, behavior: "smooth" });
   else window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+const rp = $("#replay");
+rp.checked = replayOn;
+rp.addEventListener("change", () => {
+  replayOn = rp.checked;
+  try { localStorage.setItem("ts-replay", replayOn ? "1" : "0"); } catch { /* ignore */ }
+  route();
+});
 
 renderExamples();
 loadMeta().then(route);
