@@ -10,11 +10,16 @@ from model_pipeline import tracking
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
+    """Run every test without MLflow settings from the shell, so a tracking
+    address or file-store flag set on this machine cannot change the result."""
     monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
     monkeypatch.delenv("MLFLOW_ALLOW_FILE_STORE", raising=False)
 
 
 def make_ctx(tmp_path, uri=None):
+    """A stand-in for the pipeline Context: params with a tracking section
+    (experiment "test-exp", plus uri when given) and tmp_path as the work
+    folder, which is where the default mlruns/ store goes."""
     settings = {"experiment": "test-exp"}
     if uri is not None:
         settings["uri"] = uri
