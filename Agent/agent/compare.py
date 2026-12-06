@@ -58,6 +58,7 @@ def _values(rows, field):
 
 
 def design_of(record):
+    """The design fields (NUMERIC and BINARY) of a record that have a value."""
     out = {}
     for f in [*NUMERIC, *BINARY]:
         v = _num(record.get(f))
