@@ -108,6 +108,7 @@ class Blend:
 
     def __init__(self, members: list[Any], columns: list[list[int]],
                  weights: list[float]) -> None:
+        """Weights are normalised to sum to 1."""
         self.members = list(members)
         self.columns = [list(c) for c in columns]
         w = np.asarray(weights, dtype=float)
@@ -119,6 +120,8 @@ class Blend:
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """Weighted average of the members' stop probabilities, as
+        [1 - p, p] columns."""
         X = np.asarray(X, dtype=float)
         p = sum(w * m.predict_proba(X[:, c])[:, 1]
                 for m, c, w in zip(self.members, self.columns, self.weights))
