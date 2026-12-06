@@ -52,6 +52,8 @@ def months_to_stop(rows: pd.DataFrame) -> pd.Series:
 
 
 def summary(months: pd.Series) -> dict[str, float]:
+    """Count, number registered after the stop, and the median,
+    quartiles and share over 12 months of the positive lead times."""
     m = months.dropna()
     ahead = m[m > 0]
     if ahead.empty:
@@ -65,6 +67,7 @@ def summary(months: pd.Series) -> dict[str, float]:
 
 
 def recall_by(stopped: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Stopped trials, flagged trials and recall per value of column."""
     g = stopped.groupby(column, observed=True)["flagged"]
     return pd.DataFrame({"stopped_trials": g.size(),
                          "flagged": g.sum(),
@@ -72,6 +75,7 @@ def recall_by(stopped: pd.DataFrame, column: str) -> pd.DataFrame:
 
 
 def table_md(df: pd.DataFrame) -> str:
+    """A DataFrame as a markdown table (floats with 3 decimals)."""
     fmt = (lambda v: f"{v:.3f}" if isinstance(v, float) else str(v))
     lines = ["| " + " | ".join(map(str, df.columns)) + " |",
              "|" + "---|" * len(df.columns)]
@@ -82,6 +86,7 @@ def table_md(df: pd.DataFrame) -> str:
 
 def markdown(result: dict[str, Any], by_status: pd.DataFrame,
              by_time: pd.DataFrame) -> str:
+    """The lead_time.md text: lead-time summary and recall tables."""
     tp, every = result["true_positives"], result["all_stopped"]
     lines = ["# Lead time and error analysis (test set)", "",
              f"Model: {result['candidate']}. Lead time = stop date - "
@@ -110,6 +115,9 @@ def markdown(result: dict[str, Any], by_status: pd.DataFrame,
 
 
 def run(ctx: Context) -> dict[str, Any] | None:
+    """Lead times and error analysis of the selected model on the test
+    set; writes reports/lead_time/ and logs it to MLflow. Returns the
+    result, or None (with a short note) if the data has no stop dates."""
     out = ctx.path("reports", "lead_time", ".keep").parent
     rows = pd.read_pickle(ctx.path("data", "test_scores.pkl"))
     name = ctx.read_json("reports/selection.json")["selected"]["name"]
