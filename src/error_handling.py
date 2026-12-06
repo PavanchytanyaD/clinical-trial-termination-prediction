@@ -21,10 +21,14 @@ Or wrap a single stage inside a larger function:
         df = clean(df)
 """
 
+from __future__ import annotations
+
 import functools
 import logging
 import time
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 
 # ---------------------------------------------------------------------------
@@ -53,12 +57,15 @@ class ConfigError(PipelineError, RuntimeError):
 # Stage logging helpers
 # ---------------------------------------------------------------------------
 
-def _logger(name=None):
+def _logger(name: str | None = None) -> logging.Logger:
     """Return the named logger, or the generic "pipeline" logger."""
     return logging.getLogger(name if name else "pipeline")
 
 
-def log_stage(stage_name, logger_name=None):
+def log_stage(
+    stage_name: str,
+    logger_name: str | None = None,
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Decorator: log START / DONE / FAILED for a function, with timing.
 
     On failure it logs one FAILED line with the error and re-raises, so an
@@ -68,9 +75,9 @@ def log_stage(stage_name, logger_name=None):
     inside the stage is reported too.
     """
 
-    def decorator(func):
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             log = _logger(logger_name or stage_name)
             log.info("START %s", stage_name)
             t0 = time.perf_counter()
@@ -88,7 +95,7 @@ def log_stage(stage_name, logger_name=None):
 
 
 @contextmanager
-def stage(stage_name, logger_name=None):
+def stage(stage_name: str, logger_name: str | None = None) -> Iterator[None]:
     """Context-manager form of ``log_stage`` for part of a function."""
     log = _logger(logger_name or stage_name)
     log.info("START %s", stage_name)
@@ -105,7 +112,8 @@ def stage(stage_name, logger_name=None):
 # Checks
 # ---------------------------------------------------------------------------
 
-def require(condition, message, error=DataValidationError):
+def require(condition: object, message: str,
+            error: type[Exception] = DataValidationError) -> None:
     """Raise ``error(message)`` if ``condition`` is falsy. A readable assert.
 
     require(path.exists(), f"snapshot missing: {path}", DataUnavailableError)

@@ -6,6 +6,10 @@ lands in a group. Therapeutic area is the one slice where a trial can be in
 several groups at once; those are kept as one text value joined by "|".
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -19,7 +23,7 @@ _BOOL = {True: True, False: False, "t": True, "f": False,
          "True": True, "False": False}
 
 
-def make_label(status):
+def make_label(status: pd.Series) -> pd.Series:
     """1 = stopped early, 0 = completed, NaN = not finished yet (censored)."""
     label = pd.Series(np.nan, index=status.index)
     label[status.isin(STOPPED_STATUSES)] = 1.0
@@ -27,7 +31,7 @@ def make_label(status):
     return label
 
 
-def as_group(values):
+def as_group(values: pd.Series) -> pd.Series:
     """Use the raw value as the group name; missing values become UNKNOWN."""
     return values.fillna(UNKNOWN).astype(str).replace("", UNKNOWN)
 
@@ -36,27 +40,27 @@ def as_group(values):
 # Slices that use a column's value as the group name
 # ---------------------------------------------------------------------------
 
-def phase_slice(trials):
+def phase_slice(trials: pd.DataFrame) -> pd.Series:
     """Trial phase, e.g. PHASE2."""
     return as_group(trials.phase)
 
 
-def study_type_slice(trials):
+def study_type_slice(trials: pd.DataFrame) -> pd.Series:
     """INTERVENTIONAL, OBSERVATIONAL or EXPANDED_ACCESS."""
     return as_group(trials.study_type)
 
 
-def sponsor_class_slice(trials):
+def sponsor_class_slice(trials: pd.DataFrame) -> pd.Series:
     """Lead sponsor class, e.g. INDUSTRY or NIH."""
     return as_group(trials.sponsor_class)
 
 
-def gender_slice(trials):
+def gender_slice(trials: pd.DataFrame) -> pd.Series:
     """Eligible gender: ALL, FEMALE or MALE."""
     return as_group(trials.gender)
 
 
-def therapeutic_area_slice(trials):
+def therapeutic_area_slice(trials: pd.DataFrame) -> pd.Series:
     """Therapeutic areas joined by "|" (a trial can have several)."""
     return as_group(trials.therapeutic_areas)
 
@@ -66,12 +70,12 @@ def therapeutic_area_slice(trials):
 # ---------------------------------------------------------------------------
 
 
-def to_bool(values):
+def to_bool(values: pd.Series) -> pd.Series:
     """True/False per row; missing or unexpected values count as False."""
     return values.map(lambda v: _BOOL.get(v, False)).astype(bool)
 
 
-def age_group_slice(trials):
+def age_group_slice(trials: pd.DataFrame) -> pd.Series:
     """CHILD_ONLY, ADULT_ONLY (adults and/or older adults) or CHILD_AND_ADULT.
     Trials with none of the three age flags set are UNKNOWN."""
     child = to_bool(trials.child)
@@ -83,9 +87,9 @@ def age_group_slice(trials):
     return group
 
 
-def region_slice(trials):
+def region_slice(trials: pd.DataFrame) -> pd.Series:
     """US_ONLY, NON_US_ONLY or US_AND_NON_US, from the trial's countries."""
-    def region(countries):
+    def region(countries: object) -> str:
         if not isinstance(countries, str) or countries == "":
             return UNKNOWN
         names = countries.split("|")
@@ -97,7 +101,7 @@ def region_slice(trials):
     return trials.countries.map(region)
 
 
-def start_era_slice(trials, edges):
+def start_era_slice(trials: pd.DataFrame, edges: list[int]) -> pd.Series:
     """Group by start year, e.g. edges [2000, 2010] -> before 2000,
     2000-2009, 2010 and later."""
     year = pd.to_datetime(trials.start_date, errors="coerce").dt.year
@@ -123,7 +127,8 @@ SLICE_FUNCTIONS = {
 }
 
 
-def add_slices(trials, slice_config):
+def add_slices(trials: pd.DataFrame,
+               slice_config: dict[str, Any]) -> pd.DataFrame:
     """Return nct_id, overall_status, label and one column per slice."""
     out = trials[["nct_id", "overall_status"]].copy()
     out["label"] = make_label(trials.overall_status)

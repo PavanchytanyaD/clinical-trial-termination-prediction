@@ -6,6 +6,10 @@ metric overall and per group; the gap for a metric is the best group minus
 the worst group, using only groups with enough trials.
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
+
 import numpy as np
 import pandas as pd
 from fairlearn.metrics import MetricFrame
@@ -15,30 +19,31 @@ from sklearn.metrics import average_precision_score, precision_score, \
 from src.bias.slice_report import explode_slice
 
 
-def metric_functions(threshold):
+def metric_functions(threshold: float
+                     ) -> dict[str, Callable[[np.ndarray, np.ndarray], float]]:
     """Metrics in Fairlearn's form f(y_true, y_score).
 
     A trial is "flagged" (predicted to stop) when y_score >= threshold.
     """
-    def n_trials(y_true, y_score):
+    def n_trials(y_true: np.ndarray, y_score: np.ndarray) -> int:
         return len(y_true)
 
-    def stopped_rate(y_true, y_score):
+    def stopped_rate(y_true: np.ndarray, y_score: np.ndarray) -> float:
         return np.mean(y_true)
 
-    def pr_auc(y_true, y_score):
+    def pr_auc(y_true: np.ndarray, y_score: np.ndarray) -> float:
         # PR-AUC needs both stopped and completed trials in the group.
         if len(set(y_true)) < 2:
             return np.nan
         return average_precision_score(y_true, y_score)
 
-    def recall(y_true, y_score):
+    def recall(y_true: np.ndarray, y_score: np.ndarray) -> float:
         return recall_score(y_true, y_score >= threshold, zero_division=0)
 
-    def precision(y_true, y_score):
+    def precision(y_true: np.ndarray, y_score: np.ndarray) -> float:
         return precision_score(y_true, y_score >= threshold, zero_division=0)
 
-    def flagged_rate(y_true, y_score):
+    def flagged_rate(y_true: np.ndarray, y_score: np.ndarray) -> float:
         return np.mean(y_score >= threshold)
 
     return {"n_trials": n_trials, "stopped_rate": stopped_rate,
@@ -46,7 +51,9 @@ def metric_functions(threshold):
             "flagged_rate": flagged_rate}
 
 
-def model_slice_report(trials, slice_names, threshold, min_group_size):
+def model_slice_report(trials: pd.DataFrame, slice_names: list[str],
+                       threshold: float, min_group_size: int
+                       ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return (per-group metrics table, gaps table) for all slices."""
     metrics = metric_functions(threshold)
     tables, gaps = [], []
