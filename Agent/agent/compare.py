@@ -41,6 +41,7 @@ MIN_RATE_GAP = 0.12
 MIN_REL_GAP = 0.15
 MIN_GROUP = 5      # fewest stopped / completed trials needed to compare a field
 MAX_FACTORS = 6    # risk factors returned, strongest first
+BINARY_CUT = 0.5   # a binary field counts as "yes" at or above this value
 
 
 def _num(v):
@@ -105,8 +106,8 @@ def compare(trial, stopped_rows, completed_rows):
         gap = rs - rc
         if abs(gap) < MIN_RATE_GAP:
             continue
-        if (v >= 0.5 and gap > 0) or (v < 0.5 and gap < 0):
-            has = "yes" if v >= 0.5 else "no"
+        if (v >= BINARY_CUT and gap > 0) or (v < BINARY_CUT and gap < 0):
+            has = "yes" if v >= BINARY_CUT else "no"
             factors.append({
                 **row, "kind": "binary", "strength": abs(gap),
                 "text": (f"{name}: this trial {has}; {rs:.0%} of similar "

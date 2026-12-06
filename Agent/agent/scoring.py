@@ -31,6 +31,8 @@ BANDS = [(0.30, "high"), (0.15, "moderate"), (0.0, "low")]
 
 # Smallest summed SHAP contribution shown as a driver, in either direction.
 MIN_DRIVER = 0.02
+# Most score-lowering drivers shown (raising drivers use drivers(top=...)).
+MAX_DOWN_DRIVERS = 3
 
 # One-hot families shown as one design element.
 FAMILIES = ["study_type", "phase", "allocation", "intervention_model",
@@ -158,7 +160,7 @@ class Scorer:
         up = [{"element": k, "contribution": round(v, 3)}
               for k, v in ranked[:top] if v > MIN_DRIVER]
         down = [{"element": k, "contribution": round(v, 3)}
-                for k, v in ranked[::-1][:3] if v < -MIN_DRIVER]
+                for k, v in ranked[::-1][:MAX_DOWN_DRIVERS] if v < -MIN_DRIVER]
         return {"up": up, "down": down}
 
     def score(self, nct_id):
