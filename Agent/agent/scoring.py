@@ -29,6 +29,9 @@ if _MP.exists() and str(_MP) not in sys.path:
 # Risk bands on the calibrated probability (the average stop rate is 18.5%).
 BANDS = [(0.30, "high"), (0.15, "moderate"), (0.0, "low")]
 
+# Smallest summed SHAP contribution shown as a driver, in either direction.
+MIN_DRIVER = 0.02
+
 # One-hot families shown as one design element.
 FAMILIES = ["study_type", "phase", "allocation", "intervention_model",
             "observational_model", "primary_purpose", "time_perspective",
@@ -153,12 +156,14 @@ class Scorer:
             totals[element(col)] = totals.get(element(col), 0.0) + float(c)
         ranked = sorted(totals.items(), key=lambda kv: -kv[1])
         up = [{"element": k, "contribution": round(v, 3)}
-              for k, v in ranked[:top] if v > 0.02]
+              for k, v in ranked[:top] if v > MIN_DRIVER]
         down = [{"element": k, "contribution": round(v, 3)}
-                for k, v in ranked[::-1][:3] if v < -0.02]
+                for k, v in ranked[::-1][:3] if v < -MIN_DRIVER]
         return {"up": up, "down": down}
 
     def score(self, nct_id):
+        """Model output for one trial: raw score, flag, calibrated
+        probability, risk band and score drivers."""
         x = self.row(nct_id)
         raw = float(self.model.scores(x.reshape(1, -1))[0])
         cal = self.model.calibrated([raw])

@@ -39,9 +39,12 @@ BINARY = {
 }
 MIN_RATE_GAP = 0.12
 MIN_REL_GAP = 0.15
+MIN_GROUP = 5      # fewest stopped / completed trials needed to compare a field
+MAX_FACTORS = 6    # risk factors returned, strongest first
 
 
 def _num(v):
+    """v as a float, or None if it is missing, NaN or not a number."""
     try:
         v = float(v)
     except (TypeError, ValueError):
@@ -49,7 +52,13 @@ def _num(v):
     return None if math.isnan(v) else v
 
 
+def _values(rows, field):
+    """Numeric values of one field across rows, skipping missing ones."""
+    return [x for x in (_num(r.get(field)) for r in rows) if x is not None]
+
+
 def design_of(record):
+    """The design fields (NUMERIC and BINARY) of a record that have a value."""
     out = {}
     for f in [*NUMERIC, *BINARY]:
         v = _num(record.get(f))
@@ -63,11 +72,9 @@ def compare(trial, stopped_rows, completed_rows):
     factors, table = [], []
     for field, name in NUMERIC.items():
         v = _num(trial.get(field))
-        s = [x for x in (_num(r.get(field)) for r in stopped_rows)
-             if x is not None]
-        c = [x for x in (_num(r.get(field)) for r in completed_rows)
-             if x is not None]
-        if v is None or len(s) < 5 or len(c) < 5:
+        s = _values(stopped_rows, field)
+        c = _values(completed_rows, field)
+        if v is None or len(s) < MIN_GROUP or len(c) < MIN_GROUP:
             continue
         ms, mc = float(np.median(s)), float(np.median(c))
         row = {"field": field, "name": name, "trial": v,
@@ -86,11 +93,9 @@ def compare(trial, stopped_rows, completed_rows):
                          f"{mc:g}")})
     for field, name in BINARY.items():
         v = _num(trial.get(field))
-        s = [x for x in (_num(r.get(field)) for r in stopped_rows)
-             if x is not None]
-        c = [x for x in (_num(r.get(field)) for r in completed_rows)
-             if x is not None]
-        if v is None or len(s) < 5 or len(c) < 5:
+        s = _values(stopped_rows, field)
+        c = _values(completed_rows, field)
+        if v is None or len(s) < MIN_GROUP or len(c) < MIN_GROUP:
             continue
         rs, rc = float(np.mean(s)), float(np.mean(c))
         row = {"field": field, "name": name, "trial": v,
@@ -108,4 +113,4 @@ def compare(trial, stopped_rows, completed_rows):
                          f"stopped trials vs {rc:.0%} of similar completed "
                          f"trials")})
     factors.sort(key=lambda f: -f["strength"])
-    return factors[:6], table
+    return factors[:MAX_FACTORS], table

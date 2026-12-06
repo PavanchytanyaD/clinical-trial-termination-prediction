@@ -13,7 +13,7 @@ Rules for every report:
 import re
 
 NCT = re.compile(r"\bNCT\d{8}\b")
-MIN_QUOTE = 4
+MIN_QUOTE = 4  # shortest accepted quote, in characters after normalize()
 
 
 def normalize(text):
@@ -40,8 +40,15 @@ def _strings(obj):
 
 
 def check(draft, index, evidence_ids, query_id):
-    """Result dict: ok, n_citations, n_valid, problems (list of str) and
-    per-citation details."""
+    """Verify every citation in a writer draft.
+
+    draft: the writer's report dict; index: the trial index (has,
+    is_indexed, record); evidence_ids: NCT ids given to the writer;
+    query_id: the trial being explained.
+
+    Returns a dict: ok, n_citations, n_valid, problems (list of str) and
+    per-citation details.
+    """
     problems, details = [], []
     evidence_ids = set(evidence_ids)
 
