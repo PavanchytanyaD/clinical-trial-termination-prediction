@@ -8,14 +8,17 @@ BAND_TEXT = {"high": "High", "moderate": "Moderate", "low": "Low"}
 
 
 def _pct(x):
+    """A share as a whole percentage, or n/a."""
     return "n/a" if x is None else f"{x:.0%}"
 
 
 def _md_escape(text):
+    """Text that is safe inside a Markdown table cell."""
     return (text or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
 def to_markdown(r):
+    """The report as Markdown (what the command line prints and saves)."""
     s = r["score"]
     out = [f"# Stop-risk explanation: {r['nct_id']}", "",
            f"**{r['title']}**", "",
@@ -131,6 +134,7 @@ code{background:#f6f8fa;padding:0 .25rem;border-radius:4px}
 
 
 def to_html(r):
+    """The report as a standalone HTML page."""
     try:
         import markdown
         # registry text may contain "<" or "&": escape it, then render
