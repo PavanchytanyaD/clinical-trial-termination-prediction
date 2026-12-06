@@ -58,6 +58,10 @@ def run_model_report(trials: pd.DataFrame, slice_names: list[str],
 
 
 def run(config: dict[str, Any]) -> None:
+    """Load the trials, add slice columns and write all bias reports.
+
+    The model report runs only if model.predictions_path is set.
+    """
     trials = load_trials(config["input"])
     sliced = add_slices(trials, config["slices"])
     slice_names = config["slices"]["names"]
@@ -89,6 +93,7 @@ def run(config: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    """Command-line entry point; exits with code 1 if detection fails."""
     parser = argparse.ArgumentParser(description="Bias detection by slicing")
     parser.add_argument("--config", default="configs/bias_config.yaml")
     args = parser.parse_args()
