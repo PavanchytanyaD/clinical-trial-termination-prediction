@@ -14,7 +14,8 @@
 #                             score one trial through the API
 #   Agent/deploy.sh status    the serving revision, image and model
 #   Agent/deploy.sh secrets   one-time setup: service account, access code,
-#                             bucket and secret permissions
+#                             sign-in cookie key, bucket and secret
+#                             permissions
 #   Agent/deploy.sh url | delete
 #
 # Settings (environment): PROJECT, REGION, SERVICE, BUCKET, PYTHON. Set
@@ -101,8 +102,10 @@ deploy() {
     --add-volume-mount "volume=reports,mount-path=/reports" \
     --add-volume "name=predictions,type=cloud-storage,bucket=${BUCKET},mount-options=only-dir=agent/predictions" \
     --add-volume-mount "volume=predictions,mount-path=/predictions" \
-    --set-env-vars "AGENT_REPORTS_DIR=/reports,AGENT_PREDICTIONS_DIR=/predictions,AGENT_MAX_RUNS=2" \
-    --set-secrets "CLAUDE_CODE_OAUTH_TOKEN=claude-oauth-token:latest,AGENT_PASSCODE=agent-passcode:latest" \
+    --add-volume "name=users,type=cloud-storage,bucket=${BUCKET},mount-options=only-dir=agent/users" \
+    --add-volume-mount "volume=users,mount-path=/users" \
+    --set-env-vars "AGENT_REPORTS_DIR=/reports,AGENT_PREDICTIONS_DIR=/predictions,AGENT_USERS_DIR=/users,AGENT_MAX_RUNS=2" \
+    --set-secrets "CLAUDE_CODE_OAUTH_TOKEN=claude-oauth-token:latest,AGENT_PASSCODE=agent-passcode:latest,AGENT_SESSION_SECRET=agent-session-key:latest" \
     --labels "model-version=${MODEL_VERSION:-unknown},data-version=${DATA_VERSION:-unknown}"
 }
 
@@ -155,10 +158,16 @@ case "${1:-}" in
       printf '%s' "${code}" | gc secrets create agent-passcode --data-file=-
       echo "access code for writing new reports: ${code}"
     fi
-    # reports and predictions written in the cloud are kept in the bucket
+    # the key that signs the web page's sign-in cookies (never printed)
+    if ! gc secrets describe agent-session-key >/dev/null 2>&1; then
+      openssl rand -hex 32 | tr -d '\n' | gc secrets create agent-session-key --data-file=-
+      echo "created the secret agent-session-key"
+    fi
+    # reports, predictions and accounts written in the cloud are kept in
+    # the bucket
     gc storage buckets add-iam-policy-binding "gs://${BUCKET}" \
       --member "serviceAccount:${SA}" --role roles/storage.objectUser >/dev/null
-    for s in agent-passcode claude-oauth-token; do
+    for s in agent-passcode agent-session-key claude-oauth-token; do
       if gc secrets describe "${s}" >/dev/null 2>&1; then
         gc secrets add-iam-policy-binding "${s}" --member "serviceAccount:${SA}" \
           --role roles/secretmanager.secretAccessor >/dev/null

@@ -244,9 +244,40 @@ Results ([`eval/results/summary.md`](eval/results/summary.md), per trial in
   Unknown ids give 404, malformed ids 422, and 503 if Claude is not
   reachable.
 
+- `GET /api/browse?q=&split=` and `GET /api/live/{nct_id}` (signed in):
+  search every trial of the data version (NCT number, NCT range such as
+  `NCT04100000-NCT04100500`, or keywords) and score any of them now with
+  the serving model.
+- `POST /api/auth/signup`, `/signin`, `/signout`, `/password` and
+  `GET /api/auth/me`: email and password accounts for the web page.
+
 ```bash
 uvicorn agent.service:app --port 8080
 ```
+
+### Accounts
+
+The web page has sign-up, sign-in and sign-out (`/signup`, `/signin`,
+`/account`), with no email sending and no third-party login. Signing in
+unlocks scoring any trial; the saved example reports stay public, and
+writing a new report with Claude still needs the access code.
+
+- [`agent/users.py`](agent/users.py): one JSON file per account in
+  `AGENT_USERS_DIR` (on Cloud Run the bucket folder `agent/users/`, mounted
+  at `/users`), passwords hashed with scrypt and a per-account salt, and a
+  signed session cookie (HttpOnly, Secure, SameSite=Lax) keyed by
+  `AGENT_SESSION_SECRET` (Secret Manager `agent-session-key`; local runs
+  without it use a random key per process).
+- Sign-in is rate limited per address and per email; sign-up per address.
+- A forgotten password is reset by the team, who then send the new
+  password to the person directly:
+
+```bash
+AGENT_USERS_DIR=gs://ctt-mlops-project-data/agent/users python -m agent.users reset someone@example.org
+```
+
+  (`list` and `delete <email>` also work.) A reset signs out the account's
+  old sessions.
 
 ```bash
 curl -s localhost:8080/explain -H 'content-type: application/json' -d '{"nct_id": "NCT04137159", "format": "markdown"}'
@@ -345,6 +376,7 @@ model, so changing the provider means changing that one file.
 | [`agent/runner.py`](agent/runner.py), [`agent/explain.py`](agent/explain.py) | running the graph, the CLI |
 | [`agent/evaluate.py`](agent/evaluate.py) | evaluation against the scoping targets |
 | [`agent/service.py`](agent/service.py) | FastAPI service |
+| [`agent/users.py`](agent/users.py), [`agent/accounts.py`](agent/accounts.py) | accounts, session cookie, admin CLI; the sign-in routes |
 | [`tests/`](tests) | pytest suite (Claude stubbed) |
 | [`eval/`](eval) | gold sets, per-trial results, summaries and the evaluated reports |
 | [`reports/examples/`](reports/examples) | example reports (Markdown and HTML) |

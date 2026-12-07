@@ -1,27 +1,9 @@
 "use strict";
 
-// Shared bits for pages without the analyzer (the About page): the light/dark
-// switch, the bar's border once scrolled, the Replay switch in the footer, and
-// the live numbers from /api/meta.
+// The About page: the Replay switch in the footer and the live numbers from
+// /api/meta (the top bar is nav.js).
 const $ = (s) => document.querySelector(s);
 const pct = (x) => `${Math.round(x * 100)}%`;
-
-const darkNow = () => document.documentElement.dataset.theme === "dark" ||
-  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-const themeLabel = () => $("#theme").setAttribute("aria-label", darkNow() ? "Switch to light mode" : "Switch to dark mode");
-$("#theme").addEventListener("click", () => {
-  const next = darkNow() ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("ts-theme", next); } catch { /* ignore */ }
-  themeLabel();
-});
-themeLabel();
-
-const nav = $("#nav");
-const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
-window.addEventListener("scroll", onScroll, { passive: true });
-window.addEventListener("load", () => setTimeout(onScroll, 50));
-onScroll();
 
 document.querySelectorAll(".replay-input").forEach((inp) => {
   try { const v = localStorage.getItem("ts-replay"); inp.checked = v === null ? true : v === "1"; } catch { inp.checked = true; }
