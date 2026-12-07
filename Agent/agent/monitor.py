@@ -447,6 +447,7 @@ def run(args):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"retrain={str(report['decision']['retrain']).lower()}\n")
             f.write(f"reasons={'; '.join(report['decision']['reasons'])}\n")
+            f.write(f"triggered={'true' if report['decision'].get('triggered') else 'false'}\n")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write(summary_markdown(report))

@@ -83,8 +83,11 @@ jobs:
         working-directory: Model-Pipeline
         run: |
           pip install pyyaml==6.0.3 >/dev/null
-          if [ "${{ steps.monitor.outputs.retrain }}" = "true" ]; then
+          if [ "${{ steps.monitor.outputs.retrain }}" = "true" ] && [ "${{ steps.monitor.outputs.triggered }}" = "true" ]; then
             subject="Model monitoring started retraining"
+            body="Reasons: ${{ steps.monitor.outputs.reasons }}"
+          elif [ "${{ steps.monitor.outputs.retrain }}" = "true" ]; then
+            subject="Model monitoring: retraining needed (automatic trigger off, nothing started)"
             body="Reasons: ${{ steps.monitor.outputs.reasons }}"
           else
             subject="Model monitoring job failed"
