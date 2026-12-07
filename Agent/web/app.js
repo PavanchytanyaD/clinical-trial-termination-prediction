@@ -1,20 +1,32 @@
 "use strict";
 
 const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (x) => (x == null || isNaN(x) ? "n/a" : `${Math.round(x * 100)}%`);
 const ctgov = (id) => `https://clinicaltrials.gov/study/${id}`;
 const cap = (s) => String(s || "").replace(/^\w/, (c) => c.toUpperCase());
 const words = (s) => cap(String(s || "").replace(/_/g, " ").toLowerCase());
-const phase = (p) => (!p || p === "NA" ? "No phase" : String(p).replace("EARLY_PHASE1", "Early phase 1").replace(/PHASE(\d)/g, "Phase $1").replace("/", "/"));
+const phase = (p) => (!p || p === "NA" ? "No phase" : String(p).replace("EARLY_PHASE1", "Early phase 1").replace(/PHASE(\d)/g, "Phase $1"));
 const NCT = /^NCT\d{8}$/;
+
+// ClinicalTrials.gov search for studies that are recruiting or about to
+// ("status:rec not" = recruiting + not yet recruiting).
+const ctgovSearch = (cond, loc) => {
+  const q = new URLSearchParams();
+  if (cond) q.set("cond", cond);
+  if (loc) q.set("locStr", loc);
+  q.set("aggFilters", "status:rec not");
+  return `https://clinicaltrials.gov/search?${q.toString().replace(/\+/g, "%20")}`;
+};
+const OPEN_LABEL = { RECRUITING: "recruiting", NOT_YET_RECRUITING: "not yet recruiting", ENROLLING_BY_INVITATION: "enrolling by invitation", AVAILABLE: "available" };
 
 // Held-out trials worth looking at: correct high-risk calls with different
 // stop reasons, a mid-range recruitment failure, and trials that completed.
 const EXAMPLES = [
+  ["NCT04209790", "Neoadjuvant chemoradiation for resectable glioblastoma", "Phase 2"],
   ["NCT04199754", "Contrast-enhanced cone beam CT in radiotherapy", "Early phase 1"],
   ["NCT04169360", "ANS-6637 for drug craving in opioid use disorder", "Phase 2"],
-  ["NCT04209790", "Neoadjuvant chemoradiation for resectable glioblastoma", "Phase 2"],
   ["NCT04197219", "Pembrolizumab with axitinib in recurrent endometrial cancer", "Phase 2"],
   ["NCT04186377", "S26E for diabetic foot ulcer healing", "Phase 2"],
   ["NCT04195321", "Norepinephrine versus phenylephrine for spinal anesthesia hypotension", "Phase 4"],
@@ -35,9 +47,9 @@ const STEPS = [
 let meta = null, running = null;
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-// Replay mode (the small switch in the footer): watching the agent replays
-// a saved run step by step instead of calling Claude. On by default, so a
-// demo costs no Claude credits; switch it off to run the agent live.
+// Replay mode (the switch above the analyzer and in the footer): watching the
+// agent replays a saved run step by step instead of calling Claude. On by
+// default, so a demo costs no Claude credits; switch it off to run live.
 let replayOn = (() => { try { const v = localStorage.getItem("ts-replay"); return v === null ? true : v === "1"; } catch { return true; } })();
 const store = {
   get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -49,31 +61,38 @@ async function getJSON(url) {
   return r.json();
 }
 
+// Bring the analyzer into view (after picking an example from far away),
+// with its heading just below the sticky bar.
+function toAnalyzer() {
+  const head = $("#analyze .sec-head");
+  const top = head.getBoundingClientRect().top - $("#nav").offsetHeight - 12;
+  if (top > 80 || top < -400)
+    window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
+}
+
 // ---------- page frame ----------
 function renderExamples() {
   $("#exampleList").innerHTML = EXAMPLES.map(([id, t, p]) =>
-    `<li><a href="#${id}"><span class="id">${id} · ${esc(p)}</span><span class="t">${esc(t)}</span></a></li>`).join("");
+    `<li><a href="#${id}" data-id="${id}"><span class="ex-id"><b>${id}</b>, ${esc(p)}</span><span class="ex-t">${esc(t)}</span></a></li>`).join("");
+}
+function markExample(id) {
+  $$("#exampleList a").forEach((a) => a.classList.toggle("on", a.dataset.id === id));
 }
 
-// Right-hand side before a trial is chosen: what TrialSight does.
+// The analyzer before a trial is chosen: what a report holds.
 function intro() {
-  const tm = meta?.model?.test_metrics || {}, ev = meta?.evaluation || {};
-  const stats = [
-    tm.roc_auc != null && [tm.roc_auc.toFixed(2), "ROC-AUC on unseen trials"],
-    meta?.index_trials && [meta.index_trials.toLocaleString(), "past trials the agent searches"],
-    ev.citation_validity != null && [pct(ev.citation_validity), "of citations valid in testing"],
-  ].filter(Boolean);
+  markExample(null);
   $("#out").innerHTML = `
-    <div class="panel intro">
-      <h2>See why a clinical trial might stop, before it starts</h2>
-      <p class="lede" style="margin:0">Pick an example or enter an NCT number. The agent works through these steps and shows its evidence.</p>
-      <ol class="how">
-        <li><b>Score the design</b>The model estimates the chance the trial stops early.</li>
-        <li><b>Find past trials</b>It searches for the most similar finished trials.</li>
-        <li><b>Read why they stopped</b>Their recorded reasons are grouped into themes.</li>
-        <li><b>Explain, with citations</b>Claude writes the report; every citation is checked.</li>
-      </ol>
-      ${stats.length ? `<div class="stats">${stats.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
+    <div class="card empty">
+      <h3>Choose a trial to see its risk and the reasons behind it</h3>
+      <p>Each report is checked against the registry before it is shown. The real outcome stays hidden until you ask for it, so you can judge the prediction first.</p>
+      <ul class="gets">
+        <li><b>A calibrated risk</b>The chance the trial is terminated, withdrawn or suspended.</li>
+        <li><b>Likely reasons</b>Each one cites past trials and the reasons they recorded.</li>
+        <li><b>Design differences</b>Where this design departs from trials that finished.</li>
+        <li><b>The real outcome</b>Revealed on request, after you have read the prediction.</li>
+      </ul>
+      <a class="btn btn-primary" href="#NCT04209790">Open the glioblastoma example</a>
     </div>`;
 }
 
@@ -81,19 +100,21 @@ async function loadMeta() {
   try { meta = await getJSON("/api/meta"); } catch { meta = null; }
   if (!meta) return;
   const tm = meta.model?.test_metrics || {}, ev = meta.evaluation || {};
-  $("#foot").textContent = `Data version ${meta.data_version} · model ${meta.model?.name || ""} · ${(meta.index_trials || 0).toLocaleString()} past trials indexed`;
-  const bits = [];
-  if (tm.roc_auc) bits.push(`On trials it never saw, the model reaches a ROC-AUC of ${tm.roc_auc.toFixed(2)} and a PR-AUC of ${tm.pr_auc.toFixed(2)}, where guessing would give 0.18.`);
-  if (ev.citation_validity != null) bits.push(`On 50 test trials, ${pct(ev.citation_validity)} of the agent's citations were valid and its top reasons matched the recorded reason ${pct(ev.reason_match)} of the time.`);
-  $("#aboutNumbers").textContent = bits.join(" ");
+  const vals = {
+    index_trials: meta.index_trials && meta.index_trials.toLocaleString(),
+    pr_auc: tm.pr_auc != null && tm.pr_auc.toFixed(3),
+    roc_auc: tm.roc_auc != null && tm.roc_auc.toFixed(3),
+    model_version: meta.model_version,
+    data_version: meta.data_version,
+    citation_validity: ev.citation_validity != null && pct(ev.citation_validity),
+    grounding: ev.grounding != null && pct(ev.grounding),
+    reason_match: ev.reason_match != null && pct(ev.reason_match),
+    declined: ev.n_declined != null && ev.n_trials && `${ev.n_declined} of ${ev.n_trials}`,
+  };
+  $$("[data-meta]").forEach((el) => { const v = vals[el.dataset.meta]; if (v) el.textContent = v; });
+  const model = [meta.model?.name, meta.model_version && `registry version ${meta.model_version}`].filter(Boolean).join(", ");
+  $("#foot").textContent = `Serving data version ${meta.data_version}${model ? `, model ${model}` : ""}, with ${(meta.index_trials || 0).toLocaleString()} past trials indexed.`;
 }
-
-$("#aboutLink").addEventListener("click", (e) => {
-  e.preventDefault();
-  const a = $("#about");
-  a.hidden = !a.hidden;
-  if (!a.hidden) a.scrollIntoView({ behavior: "smooth", block: "start" });
-});
 
 function hint(text, err = false) {
   const h = $("#hint");
@@ -105,48 +126,54 @@ const DEFAULT_HINT = $("#hint").textContent;
 $("#form").addEventListener("submit", (e) => {
   e.preventDefault();
   const id = $("#nct").value.trim().toUpperCase();
-  if (!NCT.test(id)) { hint("An NCT number looks like NCT04199754.", true); return; }
-  location.hash = id;
+  if (!NCT.test(id)) { hint("An NCT number looks like NCT04209790: NCT and eight digits.", true); return; }
+  if (location.hash.slice(1).toUpperCase() === id) show(id);
+  else location.hash = id;
 });
 $("#nct").addEventListener("input", () => hint(DEFAULT_HINT));
 
+// The hash holds the trial being shown. Section links (#how, #about...)
+// only scroll, and leave the analyzer as it is.
 window.addEventListener("hashchange", route);
 function route() {
   const id = location.hash.slice(1).toUpperCase();
   if (NCT.test(id)) show(id);
-  else if (!id) { if (running) running.abort(); intro(); $("#nct").value = ""; hint(DEFAULT_HINT); }
+  else if (!id) { if (running) { running.abort(); running = null; } intro(); $("#nct").value = ""; hint(DEFAULT_HINT); }
+  else if (!$("#out").innerHTML.trim()) intro();
 }
 
 // ---------- one trial ----------
 async function show(id) {
-  if (running) running.abort();
+  if (running) { running.abort(); running = null; }
   $("#nct").value = id;
   hint(DEFAULT_HINT);
+  markExample(id);
   try {
     render(await getJSON(`/api/report/${id}`));
   } catch (e) {
     if (e.status === 404) offer(id);
-    else { $("#out").innerHTML = ""; hint("The service did not answer. Try again in a moment.", true); }
+    else { intro(); hint("The service did not answer. Try again in a moment.", true); }
   }
 }
 
 function offer(id, message) {
   if (replayOn && !message) {
     $("#out").innerHTML = `
-      <div class="panel gate"><h2>${esc(id)}</h2>
-        <p>There is no saved run for this trial, and replay mode only replays saved runs. Pick one of the examples, or switch off <b>Replay saved runs</b> at the bottom of the page to run the agent live.</p></div>`;
+      <div class="card gate"><h3 class="nct">${esc(id)}</h3>
+        <p>There is no saved run for this trial, and replay mode only replays saved runs. Pick one of the examples, or switch off <b>Replay saved runs</b> above the analyzer to run the agent live.</p></div>`;
+    toAnalyzer();
     return;
   }
   const needCode = meta?.passcode_required;
   $("#out").innerHTML = `
-    <div class="panel gate">
-      <h2>${esc(id)}</h2>
+    <div class="card gate">
+      <h3 class="nct">${esc(id)}</h3>
       <p>${message ? esc(message) : "There is no report for this trial yet. The agent takes about a minute to write one."}</p>
       ${needCode ? `<form id="gate"><label class="sr-only" for="code">Access code</label>
-        <input id="code" type="password" placeholder="Access code" value="${esc(store.get("code") || "")}" style="text-transform:none;font-family:var(--sans)">
-        <button type="submit">Write report</button></form>
+        <input id="code" type="password" placeholder="Access code" autocomplete="off" value="${esc(store.get("code") || "")}">
+        <button type="submit" class="btn btn-primary">Write report</button></form>
         <p class="hint">New reports use the team's Claude account, so they need the demo access code.</p>`
-      : `<form id="gate"><button type="submit">Write report</button></form>`}
+      : `<form id="gate"><button type="submit" class="btn btn-primary">Write report</button></form>`}
     </div>`;
   $("#gate").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -154,13 +181,14 @@ function offer(id, message) {
     store.set("code", code);
     write(id, code);
   });
+  toAnalyzer();
 }
 
 // The agent's steps as it works through them (live or replayed).
 function progress(id, steps, done, early, mode) {
   const next = steps.find(([k]) => !done.has(k));
   $("#out").innerHTML = `
-    <div class="panel"><div class="ph"><h2>What the agent is doing · ${esc(id)}</h2><span class="mode ${mode}">${mode === "replay" ? "replay of a saved run" : "live"}</span></div>
+    <div class="card"><div class="ph"><h3>The agent is working on <span class="nct">${esc(id)}</span></h3><span class="mode ${mode}">${mode === "replay" ? "Replay of a saved run" : "Live run"}</span></div>
     <ul class="steps">${steps.map(([k, t]) => `<li class="${done.has(k) ? "done" : next && next[0] === k ? "now" : ""}">${esc(t)}</li>`).join("")}</ul>
     ${early ? `<p class="early">Model estimate so far: <b>${pct(early.probability)}</b> chance of stopping early. The explanation follows.</p>` : ""}</div>`;
 }
@@ -174,6 +202,8 @@ async function replay(r) {
   const steps = r.declined ? STEPS.slice(0, 5) : STEPS;
   const done = new Set();
   let early = null;
+  progress(r.nct_id, steps, done, early, "replay");
+  toAnalyzer();
   for (const [k] of steps) {
     progress(r.nct_id, steps, done, early, "replay");
     await sleep(PACE[k] || 800);
@@ -202,6 +232,7 @@ async function write(id, code) {
   let early = null, declined = false;
   const draw = () => progress(id, declined ? STEPS.slice(0, 5) : STEPS, done, early, "live");
   draw();
+  toAnalyzer();
   try {
     const r = await fetch("/api/explain/stream", {
       method: "POST", signal: ctrl.signal,
@@ -209,7 +240,7 @@ async function write(id, code) {
       body: JSON.stringify({ nct_id: id }),
     });
     if (r.status === 401) return offer(id, "That access code is not right.");
-    if (r.status === 404) return offer(id, `${id} is not one of the trials this service covers (2019 registrations in the held-out set).`);
+    if (r.status === 404) return offer(id, `${id} is not one of the trials this service covers (2019 registrations in the data version).`);
     if (!r.ok) return offer(id, `The service answered ${r.status}. Try again in a moment.`);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "";
@@ -238,11 +269,59 @@ async function write(id, code) {
   }
 }
 
+// ---------- joining a trial ----------
+const ICON_PEOPLE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.3.1 4 1.6 4.6 4.3"/></svg>`;
+const ICON_SEARCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
+const condList = (s) => String(s || "").split(/\s*;\s*/).map((c) => c.trim()).filter(Boolean).slice(0, 3);
+
+// The join box on a report. Open trials link to their contacts; closed ones
+// to recruiting trials on the same conditions. Only the open status is ever
+// shown, so the real outcome of a finished trial stays hidden.
+async function enrollBox(r) {
+  const slot = $("#enroll");
+  if (!slot) return;
+  let info = null;
+  try { info = await getJSON(`/api/enrollment/${r.nct_id}`); } catch { info = null; }
+  if (!slot.isConnected) return;
+  const conds = condList(info?.conditions || r.conditions);
+  const similar = conds.length ? ctgovSearch(conds.join(" OR ")) : ctgovSearch("");
+  const per = conds.length > 1 ? `<span class="more">Or one condition: ${conds.map((c) => `<a href="${ctgovSearch(c)}" target="_blank" rel="noopener">${esc(c)}</a>`).join(", ")}</span>` : "";
+  if (info?.recruiting) {
+    slot.className = "card enroll open";
+    slot.innerHTML = `<span class="enroll-ico">${ICON_PEOPLE}</span><div>
+      <h3>This trial is ${esc(OPEN_LABEL[info.status] || "open")}</h3>
+      <p>Talk to your doctor first, then check the eligibility criteria and the study team's contacts on its ClinicalTrials.gov page. TrialSight cannot enroll you.</p>
+      <div class="enroll-act"><a class="btn btn-amber btn-sm" href="${ctgov(r.nct_id)}#contacts-and-locations" target="_blank" rel="noopener">How to join this trial</a>
+      <a class="btn btn-quiet btn-sm" href="${similar}" target="_blank" rel="noopener">Find similar recruiting trials</a></div></div>`;
+  } else {
+    slot.className = "card enroll";
+    slot.innerHTML = `<span class="enroll-ico">${ICON_SEARCH}</span><div>
+      <h3>Looking for a trial like this one?</h3>
+      <p>This trial is not taking new participants. Studies on ${conds.length ? esc(conds.join(", ")) : "the same conditions"} that are recruiting now are listed on ClinicalTrials.gov; check eligibility there and talk to your doctor.</p>
+      <div class="enroll-act"><a class="btn btn-primary btn-sm" href="${similar}" target="_blank" rel="noopener">Find similar recruiting trials</a>${per}</div></div>`;
+  }
+}
+
+$("#joinForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const cond = $("#cond").value.trim(), loc = $("#loc").value.trim();
+  const h = $("#joinHint");
+  if (!cond) { h.textContent = "Enter a condition or disease, for example breast cancer."; h.classList.add("err"); $("#cond").focus(); return; }
+  h.textContent = "The search opens on ClinicalTrials.gov in a new tab. Nothing you type is sent to or stored by TrialSight.";
+  h.classList.remove("err");
+  window.open(ctgovSearch(cond, loc), "_blank", "noopener");
+});
+$$(".shortcuts a[data-cond]").forEach((a) => {
+  a.href = ctgovSearch(a.dataset.cond);
+  a.target = "_blank";
+  a.rel = "noopener";
+});
+
 // ---------- the report ----------
 function render(r, opts = {}) {
   const s = r.score || {}, sim = r.similar || {}, cc = r.citation_check || {};
   const share = Object.fromEntries((r.themes || []).map((t) => [t.theme, t]));
-  const facts = [phase(r.phase), r.lead_sponsor || words(r.sponsor_class), r.conditions, r.registered && `registered ${r.registered}`].filter(Boolean);
+  const facts = [phase(r.phase), r.lead_sponsor || words(r.sponsor_class), r.conditions, r.registered && `Registered ${r.registered}`].filter(Boolean);
   const p = Math.max(0, Math.min(1, s.probability || 0)), avg = sim.index_stop_rate;
   const band = ["low", "moderate", "high"].includes(s.band) ? s.band : "moderate";
   const up = (s.drivers?.up || []).map((d) => d.element).slice(0, 4);
@@ -263,77 +342,123 @@ function render(r, opts = {}) {
     const sh = share[x.theme];
     return `<li><div class="head"><b>${esc(x.label || words(x.theme))}</b>${sh ? `<span class="sh">${pct(sh.share_similar)} of similar stopped trials</span>` : ""}</div>
       <p>${esc(x.explanation)}</p>
-      ${(x.citations || []).length ? `<div class="chips">${x.citations.map((c) => `<span class="chip"><a href="${ctgov(c.nct_id)}" target="_blank" rel="noopener">${esc(c.nct_id)}</a><q title="${esc(c.quote)}">${esc(c.quote)}</q></span>`).join("")}</div>` : ""}</li>`;
+      ${(x.citations || []).length ? `<div class="chips">${x.citations.map((c) => `<span class="chip"><a href="${ctgov(c.nct_id)}" target="_blank" rel="noopener" title="Open ${esc(c.nct_id)} on ClinicalTrials.gov">${esc(c.nct_id)}</a><q title="${esc(c.quote)}">${esc(c.quote)}</q></span>`).join("")}</div>` : ""}</li>`;
   }).join("");
   const factors = (r.risk_factors || []).map((f) => `<li><b>${esc(f.factor)}</b>${esc(f.explanation)}</li>`).join("");
   const sugg = (r.design_suggestions || []).map((x) => `<li>${esc(x)}</li>`).join("");
-  const ev = (r.evidence || []).slice(0, 8).map((e) => `<tr>
-      <td><a class="mono" href="${ctgov(e.nct_id)}" target="_blank" rel="noopener">${esc(e.nct_id)}</a></td>
+  const ev = (r.evidence || []).slice(0, 8).map((e) => {
+    const sv = e.similarity != null ? Number(e.similarity) : null;
+    return `<tr>
+      <td><a href="${ctgov(e.nct_id)}" target="_blank" rel="noopener">${esc(e.nct_id)}</a></td>
       <td>${esc(e.why_stopped)}<span class="sub">${esc(e.brief_title)}</span></td>
-      <td>${e.similarity != null ? Number(e.similarity).toFixed(2) : ""}</td></tr>`).join("");
+      <td>${sv != null ? `<span class="sim" aria-hidden="true"><i style="width:${Math.max(0, Math.min(1, sv)) * 100}%"></i></span>${sv.toFixed(2)}` : ""}</td></tr>`;
+  }).join("");
 
   $("#out").innerHTML = `
-    <div class="panel">
-      <p class="r-id">${esc(r.nct_id)}<a href="${ctgov(r.nct_id)}" target="_blank" rel="noopener">Registry record</a></p>
-      <h2 class="title">${esc(r.title)}</h2>
-      <p class="r-facts">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
+    <div class="card t-head">
+      <p class="t-id"><span class="nct">${esc(r.nct_id)}</span><a href="${ctgov(r.nct_id)}" target="_blank" rel="noopener">Registry record</a></p>
+      <h3 class="t-title">${esc(r.title)}</h3>
+      <ul class="t-facts">${facts.map((f) => `<li title="${esc(f)}">${esc(f)}</li>`).join("")}</ul>
     </div>
 
-    <div class="panel">
-      <div class="ph"><h2>What the agent did</h2><button type="button" class="ghost" id="watch">▶ Watch the agent work</button></div>
+    <div class="card risk">
+      <div class="risk-num">${Math.round(p * 100)}<small>%</small></div>
+      <div class="risk-side">
+        <p class="risk-what">chance this trial stops early</p>
+        <span class="band ${band}">${cap(band)} risk</span>
+      </div>
+      <div class="meter" role="img" aria-label="${pct(p)} on a scale from 0 to 100%"><i style="width:${(p * 100).toFixed(1)}%"></i>${avg != null ? `<s style="left:${(avg * 100).toFixed(1)}%" title="Average 2019 trial: ${pct(avg)}"></s>` : ""}</div>
+      <div class="meter-key"><span>0%</span>${avg != null ? `<span class="avg">Average 2019 trial: ${pct(avg)}</span>` : ""}<span>100%</span></div>
+    </div>
+
+    <div class="card">
+      <div class="ph"><h3>What the agent did</h3><button type="button" class="btn btn-quiet btn-sm" id="watch">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z" fill="currentColor"/></svg>Watch the agent work</button></div>
       <ul class="steps">${did.map((d) => `<li class="done">${d}</li>`).join("")}</ul>
-      ${opts.replayed ? `<p class="hint" style="margin-top:8px">Replayed from the saved run${r.generated_at ? ` of ${esc(String(r.generated_at).slice(0, 10))}` : ""}; no Claude call was made.</p>` : ""}
+      ${opts.replayed ? `<p class="replayed">Replayed from the saved run${r.generated_at ? ` of ${esc(String(r.generated_at).slice(0, 10))}` : ""}. No Claude call was made.</p>` : ""}
     </div>
 
-    <div class="panel">
-      <div class="risk-top"><span class="big">${pct(p)}</span><span class="what">chance of stopping early</span><span class="band ${band}">${cap(band)} risk</span></div>
-      <div class="meter" role="img" aria-label="${pct(p)} on a scale from 0 to 100%"><i style="width:${(p * 100).toFixed(1)}%"></i>${avg != null ? `<s style="left:${(avg * 100).toFixed(1)}%" title="Average 2019 trial"></s>` : ""}</div>
-      <div class="meter-key"><span>0%</span>${avg != null ? `<span>amber line: average 2019 trial, ${pct(avg)}</span>` : ""}<span>100%</span></div>
-    </div>
-
-    <div class="panel">
-      <h2>Why the model says ${pct(p)}</h2>
+    <div class="card why">
+      <h3>Why the model says ${pct(p)}</h3>
       ${r.declined
         ? `<p class="note">${esc(r.decline_reason || "Too few close past trials stopped to explain this estimate with confidence, so the agent does not guess at reasons.")}</p>`
         : `<p class="summary">${esc(r.summary)}</p>`}
       <div class="drivers">
         <div><b>Similar past trials</b>${pct(sim.pool_stop_rate)} of the ${esc(sim.pool_size ?? 100)} most similar stopped early.</div>
-        ${up.length ? `<div><b>Raises the estimate</b>${esc(up.join(", "))}</div>` : ""}
-        ${down.length ? `<div><b>Lowers it</b>${esc(down.join(", "))}</div>` : ""}
+        ${up.length ? `<div class="up"><b>Raises the estimate</b>${esc(up.join(", "))}</div>` : ""}
+        ${down.length ? `<div class="down"><b>Lowers it</b>${esc(down.join(", "))}</div>` : ""}
       </div>
     </div>
 
-    ${reasons ? `<div class="panel"><h2>Likely reasons, with evidence</h2><ol class="reasons">${reasons}</ol></div>` : ""}
-    ${factors ? `<div class="panel"><h2>Design differences that matter</h2><ul class="plain">${factors}</ul></div>` : ""}
-    ${sugg ? `<div class="panel"><h2>Worth checking before launch</h2><ul class="plain">${sugg}</ul></div>` : ""}
-    ${ev ? `<div class="panel"><h2>Closest past trials that stopped</h2><div class="wrap"><table class="ev"><tbody>${ev}</tbody></table></div></div>` : ""}
+    ${reasons ? `<div class="card sec"><h3>Likely reasons, with evidence</h3><ol class="reasons">${reasons}</ol></div>` : ""}
+    ${factors ? `<div class="card sec"><h3>Design differences that matter</h3><ul class="plain">${factors}</ul></div>` : ""}
+    ${sugg ? `<div class="card sec"><h3>Worth checking before launch</h3><ul class="plain checks">${sugg}</ul></div>` : ""}
+    ${ev ? `<div class="card sec"><h3>Closest past trials that stopped</h3><div class="tbl-wrap"><table class="ev">
+      <thead><tr><th scope="col">Trial</th><th scope="col">Recorded reason</th><th scope="col">Similarity</th></tr></thead><tbody>${ev}</tbody></table></div></div>` : ""}
 
-    <div class="panel">
+    <div class="card enroll" id="enroll" aria-live="polite"></div>
+
+    <div class="card outcome">
+      <div id="outcome" class="reveal"><p>Made up your mind? See what really happened to this trial.</p><button type="button" class="btn btn-primary btn-sm" id="reveal">Reveal the outcome</button></div>
       <p class="meta">Written by ${esc(r.writer || "code only")}${r.generated_at ? ` on ${esc(String(r.generated_at).slice(0, 10))}` : ""}. Data version ${esc(r.data_version || "")}.</p>
-      <div id="outcome" style="margin-top:8px"><button class="linkbtn" id="reveal">What actually happened to this trial?</button></div>
     </div>`;
 
   $("#watch").addEventListener("click", () => watch(r));
   $("#watch").title = replayOn ? "Replays the saved run step by step (no Claude call)" : "Runs the agent live with Claude and writes a new report";
   $("#reveal").addEventListener("click", async () => {
+    const box = $("#outcome");
     try {
       const o = await getJSON(`/api/outcome/${r.nct_id}`);
       const stopped = ["TERMINATED", "WITHDRAWN", "SUSPENDED"].includes(o.overall_status);
-      $("#outcome").innerHTML = `<p style="margin:0">${esc(words(o.overall_status || "Unknown"))}${stopped ? (o.why_stopped ? `. Recorded reason: <q>${esc(o.why_stopped)}</q>` : ".") : ", it ran to completion."}</p>`;
-    } catch { $("#outcome").innerHTML = "<p style=\"margin:0\">Could not load the outcome.</p>"; }
+      box.className = "revealed";
+      box.innerHTML = `<b>${esc(words(o.overall_status || "Unknown"))}</b>${stopped ? (o.why_stopped ? `. Recorded reason: <q>${esc(o.why_stopped)}</q>` : ".") : o.overall_status === "COMPLETED" ? ". It ran to completion." : "."}`;
+    } catch { box.className = "revealed"; box.textContent = "Could not load the outcome. Try again in a moment."; }
   });
-  if (window.innerWidth < 900) window.scrollTo({ top: $("#out").offsetTop - 16, behavior: "smooth" });
-  else window.scrollTo({ top: 0, behavior: "smooth" });
+  enrollBox(r);
+  toAnalyzer();
 }
 
-const rp = $("#replay");
-rp.checked = replayOn;
-rp.addEventListener("change", () => {
-  replayOn = rp.checked;
-  try { localStorage.setItem("ts-replay", replayOn ? "1" : "0"); } catch { /* ignore */ }
-  route();
+// ---------- replay switches (analyzer header and footer stay in step) ----------
+const replayInputs = $$(".replay-input");
+replayInputs.forEach((inp) => {
+  inp.checked = replayOn;
+  inp.addEventListener("change", () => {
+    replayOn = inp.checked;
+    replayInputs.forEach((o) => { o.checked = replayOn; });
+    try { localStorage.setItem("ts-replay", replayOn ? "1" : "0"); } catch { /* ignore */ }
+    if (NCT.test(location.hash.slice(1).toUpperCase())) route();
+  });
 });
 
-renderExamples();
-loadMeta().then(route);
+// ---------- theme ----------
+const darkNow = () => document.documentElement.dataset.theme === "dark" ||
+  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+function themeLabel() { $("#theme").setAttribute("aria-label", darkNow() ? "Switch to light mode" : "Switch to dark mode"); }
+$("#theme").addEventListener("click", () => {
+  const next = darkNow() ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("ts-theme", next); } catch { /* ignore */ }
+  themeLabel();
+});
+themeLabel();
 
+// ---------- nav: border once scrolled, current section highlighted ----------
+const nav = $("#nav");
+const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+const sections = [...$$(".nav-links a")].map((a) => [a, document.getElementById(a.getAttribute("href").slice(1))]).filter(([, el]) => el);
+function markSection() {
+  const line = nav.offsetHeight + window.innerHeight * .35;
+  let cur = null;
+  sections.forEach(([a, el]) => { if (el.getBoundingClientRect().top <= line) cur = a; });
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = sections[sections.length - 1][0];
+  sections.forEach(([a]) => a.classList.toggle("on", a === cur));
+}
+window.addEventListener("scroll", markSection, { passive: true });
+window.addEventListener("resize", markSection);
+markSection();
+
+renderExamples();
+intro();
+loadMeta().then(route);

@@ -53,6 +53,9 @@ from agent import config, llm
 
 logger = logging.getLogger("service")
 NCT_RE = re.compile(r"^NCT\d{8}$")
+# Statuses under which ClinicalTrials.gov lists a study as taking people.
+OPEN_STATUSES = {"RECRUITING", "NOT_YET_RECRUITING",
+                 "ENROLLING_BY_INVITATION", "AVAILABLE"}
 WEB_DIR = config.AGENT_ROOT / "web"
 LIBRARY_DIR = Path(os.environ.get("AGENT_LIBRARY_DIR",
                                   config.AGENT_ROOT / "library"))
@@ -325,6 +328,26 @@ def create_app(explainer_factory=None):
             raise HTTPException(404, "unknown trial")
         return with_outcome({"nct_id": nct}, index)["actual_outcome"]
 
+    @app.get("/api/enrollment/{nct_id}")
+    def enrollment(nct_id: str):
+        """Whether the trial is open to new participants, for the page's
+        "How to join this trial" link. The status is given only for open
+        trials, so the real outcome of a finished trial stays hidden until
+        the visitor asks for it (/api/outcome).
+        """
+        nct = _clean_id(nct_id)
+        index = app.state.explainer.resources.index
+        if not index.has(nct):
+            raise HTTPException(404, "unknown trial")
+        rec = index.record(nct)
+        status = rec.get("overall_status")
+        is_open = isinstance(status, str) and status in OPEN_STATUSES
+        conditions = rec.get("conditions")
+        return {"nct_id": nct, "recruiting": is_open,
+                "status": status if is_open else None,
+                "conditions": conditions if isinstance(conditions, str)
+                else ""}
+
     @app.post("/api/explain/stream")
     async def explain_stream(req: StreamRequest,
                              x_access_code: str | None = Header(None)):
@@ -413,6 +436,11 @@ def create_app(explainer_factory=None):
         def page():
             """The web page."""
             return FileResponse(WEB_DIR / "index.html")
+
+        @app.get("/about", include_in_schema=False)
+        def about_page():
+            """The About page."""
+            return FileResponse(WEB_DIR / "about.html")
 
     return app
 

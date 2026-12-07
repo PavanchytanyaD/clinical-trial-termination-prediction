@@ -3,65 +3,253 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrialSight</title>
-<meta name="description" content="TrialSight estimates how likely a registered clinical trial is to stop early and explains why, citing similar past trials.">
-<link rel="stylesheet" href="/static/styles.css?v=4">
+<title>TrialSight: how likely is a clinical trial to stop early?</title>
+<meta name="description" content="TrialSight estimates how likely a registered clinical trial is to stop early and explains why, citing similar past trials. It also points you to recruiting trials on ClinicalTrials.gov.">
+<meta name="theme-color" content="#0F6E56">
+<script>
+  // Apply the saved light/dark choice before the page paints.
+  try { const t = localStorage.getItem("ts-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="/static/styles.css?v=6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/" aria-label="TrialSight home">
-    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="10" fill="#0F6E56"/>
-      <path d="M7 15H31" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="7.5" cy="15" r="2.3" fill="#fff"/>
-      <circle cx="13.5" cy="15" r="2.3" fill="#fff"/>
-      <circle cx="20" cy="15" r="4.2" fill="#0F6E56" stroke="#fff" stroke-width="2"/>
-      <circle cx="20" cy="15" r="1.4" fill="#fff"/>
-      <circle cx="26.5" cy="15" r="2.3" fill="#fff"/>
-      <circle cx="32.5" cy="15" r="2.8" fill="#EF9F27"/>
-      <path d="M20 19.5V32" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
-    </svg>
-    <span>TrialSight</span>
-  </a>
-  <nav><a href="/" class="on">Assess</a><a href="#about" id="aboutLink">About</a></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- The T monogram: a trial's timeline of visits, the T stem at the
+       point where TrialSight looks, and the amber dot where a trial can stop. -->
+  <symbol id="mark" viewBox="0 0 104 66">
+    <path d="M7 13H95" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="7" cy="13" r="6" fill="currentColor"/>
+    <circle cx="25" cy="13" r="6" fill="currentColor"/>
+    <circle cx="47" cy="13" r="9.6" fill="var(--mark-hole)" stroke="currentColor" stroke-width="4.6"/>
+    <circle cx="47" cy="13" r="3.4" fill="currentColor"/>
+    <circle cx="69" cy="13" r="6" fill="currentColor"/>
+    <circle cx="95" cy="13" r="7.4" fill="#EF9F27"/>
+    <path d="M47 25V61" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#analyze">Skip to the analyzer</a>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="TrialSight, back to top">
+      <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+      <span>TrialSight</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#analyze">Analyze</a>
+      <a href="#join">Join a trial</a>
+      <a href="/about">About</a>
+    </nav>
+    <div class="nav-tools">
+      <button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode" title="Light or dark">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-moon"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/PavanchytanyaD/clinical-trial-termination-prediction" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-gh"><path d="M12 2C6.5 2 2 6.6 2 12.2c0 4.5 2.9 8.3 6.8 9.7.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 2.9.9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5 4-1.4 6.8-5.2 6.8-9.7C22 6.6 17.5 2 12 2Z"/></svg>
+      </a>
+    </div>
+  </div>
 </header>
 
-<main class="layout">
-  <section class="side">
-    <div class="panel">
-      <h1>Assess a clinical trial</h1>
-      <p class="lede">Enter a registered trial. TrialSight estimates how likely it is to stop early and its agent explains why, citing similar past trials.</p>
-      <form id="form" class="field" autocomplete="off" novalidate>
-        <label for="nct" class="lab">NCT number</label>
-        <div class="row">
-          <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04199754" maxlength="11">
-          <button type="submit">Assess</button>
-        </div>
-      </form>
-      <p class="hint" id="hint">Trials registered from October to December 2019. The model never saw them in training.</p>
+<main id="top">
+  <!-- Hero -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-in">
+      <div class="lockup">
+        <svg class="lockup-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span class="wordmark">TrialSight</span>
+      </div>
+      <h1 id="heroTitle" class="value">Know which clinical trials are likely to stop early, and why.</h1>
+      <p class="hero-lede">TrialSight reads a trial's registration, estimates its chance of being terminated, withdrawn or suspended, and has an AI agent explain the risk by citing similar past trials and the reasons they stopped.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#analyze">Analyze a trial</a>
+        <a class="btn btn-quiet" href="#join">Find a trial to join</a>
+      </div>
     </div>
-
-    <div class="panel" id="examples">
-      <h2>Examples from the test set</h2>
-      <ul id="exampleList" class="examples"></ul>
+    <div class="wrap">
+      <ol class="track" aria-label="What TrialSight does with a trial">
+        <li><span class="dot"></span><b>Registered</b><span>The design as filed on ClinicalTrials.gov</span></li>
+        <li class="node"><span class="dot"></span><b>Scored</b><span>Calibrated chance of stopping early</span></li>
+        <li><span class="dot"></span><b>Compared</b><span>Against <i data-meta="index_trials">13,446</i> past trials</span></li>
+        <li class="stop"><span class="dot"></span><b>Explained</b><span>Every citation checked against the registry</span></li>
+      </ol>
     </div>
   </section>
 
-  <section class="main" id="out" aria-live="polite"></section>
+  <!-- How it works -->
+  <section class="how" id="how" aria-labelledby="howTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="howTitle">How it works</h2>
+        <p>Four stages, each an automated pipeline on Google Cloud. The numbers are from the deployed versions.</p>
+      </div>
+      <ol class="stages">
+        <li class="stage">
+          <span class="stage-n" aria-hidden="true">1</span>
+          <h3>Data</h3>
+          <p>Every interventional trial registered on ClinicalTrials.gov in 2019, taken from the AACT database and checked by an Airflow pipeline.</p>
+          <dl class="facts">
+            <div><dt>Trials</dt><dd>24,235</dd></div>
+            <div><dt>Design features</dt><dd>155</dd></div>
+            <div><dt>Validation checks passed</dt><dd>475 of 475</dd></div>
+          </dl>
+        </li>
+        <li class="stage">
+          <span class="stage-n" aria-hidden="true">2</span>
+          <h3>Model</h3>
+          <p>Seven model families tuned and compared on Vertex AI. The champion blends XGBoost, with a BioBERT text score, and a neural network.</p>
+          <dl class="facts">
+            <div><dt>Test PR-AUC</dt><dd data-meta="pr_auc">0.513</dd></div>
+            <div><dt>Test ROC-AUC</dt><dd data-meta="roc_auc">0.796</dd></div>
+            <div><dt>Registry version</dt><dd data-meta="model_version">8</dd></div>
+          </dl>
+        </li>
+        <li class="stage">
+          <span class="stage-n" aria-hidden="true">3</span>
+          <h3>Agent</h3>
+          <p>A LangGraph agent finds the 100 most similar finished trials, groups the reasons the stopped ones recorded, and compares their designs with this one.</p>
+          <dl class="facts">
+            <div><dt>Past trials indexed</dt><dd data-meta="index_trials">13,446</dd></div>
+            <div><dt>Similar trials read</dt><dd>100</dd></div>
+            <div><dt>Real reason in top 3 themes</dt><dd>73%</dd></div>
+          </dl>
+        </li>
+        <li class="stage">
+          <span class="stage-n" aria-hidden="true">4</span>
+          <h3>Explanation</h3>
+          <p>Claude writes the report. Code checks every cited trial and quoted reason against the registry, and the agent declines when the evidence is thin.</p>
+          <dl class="facts">
+            <div><dt>Citations valid</dt><dd data-meta="citation_validity">100%</dd></div>
+            <div><dt>Claims grounded</dt><dd data-meta="grounding">100%</dd></div>
+            <div><dt>Top reason matched</dt><dd data-meta="reason_match">70%</dd></div>
+          </dl>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Analyzer -->
+  <section class="analyze" id="analyze" aria-labelledby="anTitle">
+    <div class="wrap">
+      <div class="sec-head sec-head-row">
+        <div>
+          <h2 id="anTitle">Analyze a trial</h2>
+          <p>Trials registered from October to December 2019, held out from training. Pick an example or enter an NCT number.</p>
+        </div>
+        <label class="switch" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude.">
+          <input type="checkbox" class="replay-input" role="switch">
+          <span class="switch-ui" aria-hidden="true"></span>
+          <span>Replay saved runs</span>
+        </label>
+      </div>
+
+      <div class="an-grid">
+        <aside class="an-side">
+          <div class="card card-input">
+            <form id="form" autocomplete="off" novalidate>
+              <label for="nct" class="lab">NCT number</label>
+              <div class="input-row">
+                <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04209790" maxlength="11" aria-describedby="hint">
+                <button type="submit" class="btn btn-primary">Analyze</button>
+              </div>
+            </form>
+            <p class="hint" id="hint">The model never saw these trials in training.</p>
+          </div>
+
+          <div class="card card-examples" id="examples">
+            <h3 class="card-title">Examples from the test set</h3>
+            <ul id="exampleList" class="examples"></ul>
+          </div>
+        </aside>
+
+        <div class="an-out" id="out" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Join a trial -->
+  <section class="join" id="join" aria-labelledby="joinTitle">
+    <div class="wrap join-in">
+      <div class="join-main">
+        <h2 id="joinTitle">Find a trial to join</h2>
+        <p class="join-lede">TrialSight does not enroll anyone. Search ClinicalTrials.gov, the official registry run by the U.S. National Library of Medicine, for studies that are recruiting now.</p>
+        <form id="joinForm" class="join-form" novalidate>
+          <div class="jf-field">
+            <label for="cond" class="lab">Condition or disease</label>
+            <input id="cond" name="cond" placeholder="e.g. breast cancer" autocomplete="off">
+          </div>
+          <div class="jf-field">
+            <label for="loc" class="lab">Location <span class="opt">(optional)</span></label>
+            <input id="loc" name="loc" placeholder="City or country" autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-primary">Search recruiting trials</button>
+        </form>
+        <p class="hint" id="joinHint">The search opens on ClinicalTrials.gov in a new tab. Nothing you type is sent to or stored by TrialSight.</p>
+        <div class="shortcuts" aria-label="Common conditions">
+          <span class="sc-label">Common searches:</span>
+          <a data-cond="Breast cancer">Breast cancer</a>
+          <a data-cond="Type 2 diabetes">Type 2 diabetes</a>
+          <a data-cond="Alzheimer disease">Alzheimer's disease</a>
+          <a data-cond="Depression">Depression</a>
+          <a data-cond="Heart failure">Heart failure</a>
+          <a data-cond="Asthma">Asthma</a>
+        </div>
+      </div>
+      <aside class="join-steps" aria-labelledby="stepsTitle">
+        <h3 id="stepsTitle">Before you sign up</h3>
+        <ol>
+          <li><b>Search</b> by condition and, if you like, near where you live.</li>
+          <li><b>Read the eligibility criteria</b> on the study page: age, diagnosis, past treatment.</li>
+          <li><b>Talk with your doctor</b> about whether the study fits your care.</li>
+          <li><b>Contact the study team</b> listed under "Contacts and locations".</li>
+        </ol>
+      </aside>
+    </div>
+  </section>
+
 </main>
 
-<section id="about" class="about" hidden>
-  <div class="panel">
-    <h2>About TrialSight</h2>
-    <p>The risk estimate comes from a gradient-boosted model trained on clinical trials registered on ClinicalTrials.gov in 2019 (AACT database). It uses only what is known when a trial is registered: 155 design fields and BioBERT vectors of six text fields.</p>
-    <p>The explanation is written by an agent. It finds the most similar past trials, reads the reasons the stopped ones recorded, compares their designs with this one, and has Claude write the report. Every cited trial and quoted reason is checked against the registry before the report is shown, and the agent says so when the evidence is too thin.</p>
-    <p id="aboutNumbers"></p>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand brand-foot" href="#top" aria-label="TrialSight, back to top">
+        <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span>TrialSight</span>
+      </a>
+      <p class="disclaimer">TrialSight is a research and teaching tool. It is not medical advice and does not recommend joining or avoiding any trial. Talk to your doctor before taking part in a clinical study.</p>
+    </div>
+    <div class="foot-col">
+      <h3>Project</h3>
+      <a href="https://github.com/PavanchytanyaD/clinical-trial-termination-prediction" target="_blank" rel="noopener">Source code on GitHub</a>
+      <a href="#how">How it works</a>
+      <a href="/about">About and team</a>
+    </div>
+    <div class="foot-col">
+      <h3>Data</h3>
+      <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>
+      <a href="https://aact.ctti-clinicaltrials.org/" target="_blank" rel="noopener">AACT by CTTI</a>
+      <span>Trial-level public data, no patient records</span>
+    </div>
+    <div class="foot-col">
+      <h3>Demo</h3>
+      <label class="switch switch-foot" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude.">
+        <input type="checkbox" class="replay-input" id="replay" role="switch">
+        <span class="switch-ui" aria-hidden="true"></span>
+        <span>Replay saved runs</span>
+      </label>
+      <span class="foot-note">On: no Claude call is made.</span>
+    </div>
   </div>
-</section>
+  <div class="wrap foot-meta"><span id="foot"></span></div>
+</footer>
 
-<footer class="foot"><span id="foot"></span><label class="replay" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude."><input type="checkbox" id="replay"> Replay saved runs</label></footer>
-
-<script src="/static/app.js?v=4" defer></script>
+<script src="/static/app.js?v=6" defer></script>
 </body>
 </html>

@@ -85,3 +85,29 @@ def test_score_and_predict_log_predictions(tiny_index, tmp_path,
     rec = json.loads(files[0].read_text())
     assert rec["nct_id"] == QUERY and rec["model_version"] == "7"
     assert '"message": "prediction"' in capsys.readouterr().out
+
+
+def test_enrollment_hides_finished_status(tiny_index):
+    with client(tiny_index) as c:
+        body = c.get(f"/api/enrollment/{QUERY.lower()}").json()
+        assert body == {"nct_id": QUERY, "recruiting": False,
+                        "status": None, "conditions": "Cancer"}
+        assert c.get("/api/enrollment/NCT00000000").status_code == 404
+
+
+def test_enrollment_open_trial(tiny_index):
+    nct = "NCT92000000"
+    tiny_index.table.loc[tiny_index.table["nct_id"] == nct,
+                         "overall_status"] = "RECRUITING"
+    with client(tiny_index) as c:
+        body = c.get(f"/api/enrollment/{nct}").json()
+        assert body["recruiting"] is True and body["status"] == "RECRUITING"
+
+
+def test_pages(tiny_index):
+    with client(tiny_index) as c:
+        home = c.get("/")
+        about = c.get("/about")
+        assert home.status_code == 200 and about.status_code == 200
+        assert 'href="/about"' in home.text
+        assert "About TrialSight" in about.text
