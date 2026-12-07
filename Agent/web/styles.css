@@ -86,10 +86,13 @@ button { font-family: inherit; }
 /* ---------- nav ---------- */
 .nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
 .nav.scrolled { border-bottom-color: var(--line); }
-.nav-in { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: var(--nav-h); display: flex; align-items: center; gap: 28px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--teal); text-decoration: none; font: 600 21px/1 var(--display); letter-spacing: -.03em; }
+.nav-in { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 92px; display: flex; align-items: center; gap: 28px; transition: height .25s ease; }
+.nav.scrolled .nav-in { height: var(--nav-h); }
+.brand { display: inline-flex; align-items: center; gap: 14px; color: var(--teal); text-decoration: none; font: 600 34px/1 var(--display); letter-spacing: -.04em; transition: font-size .25s ease, gap .25s ease; }
+.nav.scrolled .brand { font-size: 24px; gap: 11px; }
 .brand:hover { color: var(--teal); }
-.brand-mark { width: 40px; height: 26px; flex: none; }
+.brand-mark { width: 68px; height: 43px; flex: none; transition: width .25s ease, height .25s ease; }
+.nav.scrolled .brand-mark { width: 46px; height: 29px; }
 .nav-links { display: flex; gap: 4px; margin-left: auto; }
 .nav-links a { color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 500; padding: 8px 12px; border-radius: 999px; transition: background-color .15s, color .15s; }
 .nav-links a:hover { color: var(--ink); background: var(--sunk); }
@@ -427,6 +430,11 @@ input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px co
 }
 @media (max-width: 640px) {
   .wrap, .nav-in { padding-left: 20px; padding-right: 20px; }
+  .nav-in { height: 76px; }
+  .brand { font-size: 27px; gap: 11px; }
+  .brand-mark { width: 54px; height: 34px; }
+  .nav.scrolled .brand { font-size: 22px; }
+  .nav.scrolled .brand-mark { width: 42px; height: 27px; }
   .hero { padding-top: 44px; }
   .lockup { gap: 3.5vw; }
   .lockup-mark { width: 23vw; height: 14.6vw; }
