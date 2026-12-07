@@ -446,6 +446,7 @@ themeLabel();
 const nav = $("#nav");
 const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
 window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("load", () => setTimeout(onScroll, 50));
 onScroll();
 const sections = [...$$(".nav-links a")].map((a) => [a, document.getElementById(a.getAttribute("href").slice(1))]).filter(([, el]) => el);
 function markSection() {

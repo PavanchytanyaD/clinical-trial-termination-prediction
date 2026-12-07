@@ -20,6 +20,7 @@ themeLabel();
 const nav = $("#nav");
 const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
 window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("load", () => setTimeout(onScroll, 50));
 onScroll();
 
 document.querySelectorAll(".replay-input").forEach((inp) => {
@@ -32,6 +33,9 @@ fetch("/api/meta").then((r) => (r.ok ? r.json() : null)).then((meta) => {
   const ev = meta.evaluation || {};
   const vals = {
     data_version: meta.data_version,
+    model_version: meta.model_version,
+    pr_auc: meta.model?.test_metrics?.pr_auc != null && meta.model.test_metrics.pr_auc.toFixed(3),
+    roc_auc: meta.model?.test_metrics?.roc_auc != null && meta.model.test_metrics.roc_auc.toFixed(3),
     citation_validity: ev.citation_validity != null && pct(ev.citation_validity),
     grounding: ev.grounding != null && pct(ev.grounding),
     reason_match: ev.reason_match != null && pct(ev.reason_match),
@@ -41,3 +45,18 @@ fetch("/api/meta").then((r) => (r.ok ? r.json() : null)).then((meta) => {
   const model = [meta.model?.name, meta.model_version && `registry version ${meta.model_version}`].filter(Boolean).join(", ");
   $("#foot").textContent = `Serving data version ${meta.data_version}${model ? `, model ${model}` : ""}, with ${(meta.index_trials || 0).toLocaleString()} past trials indexed.`;
 }).catch(() => {});
+
+// The problem as dots: 100 finished trials, the stopped share in amber.
+const waffle = $("#waffle");
+if (waffle) {
+  const stopped = Math.round(18.4);
+  waffle.innerHTML = Array.from({ length: 100 }, (_, i) =>
+    `<i class="${i >= 100 - stopped ? "s" : ""}" style="--d:${(i % 10) * 18 + Math.floor(i / 10) * 30}ms"></i>`).join("");
+}
+
+// Bars fill when they come into view.
+const bars = document.querySelectorAll(".bars, .waffle");
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.3 });
+  bars.forEach((b) => io.observe(b));
+} else bars.forEach((b) => b.classList.add("in"));
