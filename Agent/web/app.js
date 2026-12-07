@@ -44,7 +44,9 @@ const STEPS = [
   ["check_citations", "Checking every citation"],
 ];
 
-let meta = null, running = null;
+let meta = null, running = null, user = { signed_in: false };
+const signedIn = () => !!user.signed_in;
+const SPLIT = { test: "Held out", val: "Validation", train: "Training", unfinished: "Still running" };
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // Replay mode (the switch above the analyzer and in the footer): watching the
@@ -65,8 +67,10 @@ async function getJSON(url) {
 // with its heading just below the sticky bar.
 function toAnalyzer() {
   const head = $("#analyze .sec-head");
-  const top = head.getBoundingClientRect().top - $("#nav").offsetHeight - 12;
-  if (top > 80 || top < -400)
+  const bar = $("#nav").offsetHeight;
+  const top = head.getBoundingClientRect().top - bar - 12;
+  const outTop = $("#out").getBoundingClientRect().top - bar - 8;
+  if (top > 80 || top < -400 || outTop < 0)
     window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
 }
 
@@ -76,7 +80,7 @@ function renderExamples() {
     `<li><a href="#${id}" data-id="${id}"><span class="ex-id"><b>${id}</b>, ${esc(p)}</span><span class="ex-t">${esc(t)}</span></a></li>`).join("");
 }
 function markExample(id) {
-  $$("#exampleList a").forEach((a) => a.classList.toggle("on", a.dataset.id === id));
+  $$("#exampleList a, #blist a").forEach((a) => a.classList.toggle("on", a.dataset.id === id));
 }
 
 // The analyzer before a trial is chosen: what a report holds.
@@ -121,7 +125,7 @@ function hint(text, err = false) {
   h.textContent = text;
   h.classList.toggle("err", err);
 }
-const DEFAULT_HINT = $("#hint").textContent;
+let DEFAULT_HINT = $("#hint").textContent;
 
 $("#form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -151,29 +155,33 @@ async function show(id) {
   try {
     render(await getJSON(`/api/report/${id}`));
   } catch (e) {
-    if (e.status === 404) offer(id);
+    if (e.status === 404) { if (signedIn()) liveView(id); else offer(id); }
     else { intro(); hint("The service did not answer. Try again in a moment.", true); }
   }
 }
 
-function offer(id, message) {
+function offer(id, message, slot) {
+  const box = slot || $("#out");
+  const head = slot ? `<h3>Full analysis by the agent</h3>` : `<h3 class="nct">${esc(id)}</h3>`;
+  const signNote = !slot && !signedIn() && !message
+    ? `<p class="hint"><a href="/signin?next=${encodeURIComponent(`/#${id}`)}">Sign in</a> to see this trial's score right away.</p>` : "";
   if (replayOn && !message) {
-    $("#out").innerHTML = `
-      <div class="card gate"><h3 class="nct">${esc(id)}</h3>
-        <p>There is no saved run for this trial, and replay mode only replays saved runs. Pick one of the examples, or switch off <b>Replay saved runs</b> above the analyzer to run the agent live.</p></div>`;
-    toAnalyzer();
+    box.innerHTML = `
+      <div class="card gate">${head}
+        <p>There is no saved run for this trial, and replay mode only replays saved runs. ${slot ? "Switch" : "Pick one of the examples, or switch"} off <b>Replay saved runs</b> above the analyzer to run the agent live${slot ? " with the access code (about a minute)" : ""}.</p>${signNote}</div>`;
+    if (!slot) toAnalyzer();
     return;
   }
   const needCode = meta?.passcode_required;
-  $("#out").innerHTML = `
+  box.innerHTML = `
     <div class="card gate">
-      <h3 class="nct">${esc(id)}</h3>
+      ${head}
       <p>${message ? esc(message) : "There is no report for this trial yet. The agent takes about a minute to write one."}</p>
       ${needCode ? `<form id="gate"><label class="sr-only" for="code">Access code</label>
         <input id="code" type="password" placeholder="Access code" autocomplete="off" value="${esc(store.get("code") || "")}">
         <button type="submit" class="btn btn-primary">Write report</button></form>
         <p class="hint">New reports use the team's Claude account, so they need the demo access code.</p>`
-      : `<form id="gate"><button type="submit" class="btn btn-primary">Write report</button></form>`}
+      : `<form id="gate"><button type="submit" class="btn btn-primary">Write report</button></form>`}${signNote}
     </div>`;
   $("#gate").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -181,7 +189,7 @@ function offer(id, message) {
     store.set("code", code);
     write(id, code);
   });
-  toAnalyzer();
+  if (!slot) toAnalyzer();
 }
 
 // The agent's steps as it works through them (live or replayed).
@@ -225,6 +233,9 @@ function watch(r) {
   write(r.nct_id, "");
 }
 
+// A failed live run goes back to where it started, with the message.
+const back = (id, msg) => (signedIn() ? liveView(id, msg) : offer(id, msg));
+
 async function write(id, code) {
   const ctrl = new AbortController();
   running = ctrl;
@@ -239,9 +250,9 @@ async function write(id, code) {
       headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}) },
       body: JSON.stringify({ nct_id: id }),
     });
-    if (r.status === 401) return offer(id, "That access code is not right.");
-    if (r.status === 404) return offer(id, `${id} is not one of the trials this service covers (2019 registrations in the data version).`);
-    if (!r.ok) return offer(id, `The service answered ${r.status}. Try again in a moment.`);
+    if (r.status === 401) return back(id, "That access code is not right.");
+    if (r.status === 404) return back(id, `${id} is not one of the trials this service covers (2019 registrations in the data version).`);
+    if (!r.ok) return back(id, `The service answered ${r.status}. Try again in a moment.`);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "";
     for (;;) {
@@ -259,11 +270,11 @@ async function write(id, code) {
           if (data.score) early = data.score;
           draw();
         } else if (ev === "report") { render(data); return; }
-        else if (ev === "error") { offer(id, data.detail); return; }
+        else if (ev === "error") { back(id, data.detail); return; }
       }
     }
   } catch (e) {
-    if (e.name !== "AbortError") offer(id, "The connection dropped before the report was finished.");
+    if (e.name !== "AbortError") back(id, "The connection dropped before the report was finished.");
   } finally {
     if (running === ctrl) running = null;
   }
@@ -405,17 +416,187 @@ function render(r, opts = {}) {
 
   $("#watch").addEventListener("click", () => watch(r));
   $("#watch").title = replayOn ? "Replays the saved run step by step (no Claude call)" : "Runs the agent live with Claude and writes a new report";
+  wireReveal(r.nct_id);
+  enrollBox(r);
+  if (signedIn()) liveLine(r);
+  toAnalyzer();
+}
+
+function wireReveal(id) {
   $("#reveal").addEventListener("click", async () => {
     const box = $("#outcome");
     try {
-      const o = await getJSON(`/api/outcome/${r.nct_id}`);
+      const o = await getJSON(`/api/outcome/${id}`);
       const stopped = ["TERMINATED", "WITHDRAWN", "SUSPENDED"].includes(o.overall_status);
       box.className = "revealed";
-      box.innerHTML = `<b>${esc(words(o.overall_status || "Unknown"))}</b>${stopped ? (o.why_stopped ? `. Recorded reason: <q>${esc(o.why_stopped)}</q>` : ".") : o.overall_status === "COMPLETED" ? ". It ran to completion." : "."}`;
+      box.innerHTML = `<b>${esc(words(o.overall_status || "Unknown"))}</b>${stopped ? (o.why_stopped ? `. Recorded reason: <q>${esc(o.why_stopped)}</q>` : ".") : o.overall_status === "COMPLETED" ? ". It ran to completion." : o.overall_status === "UNKNOWN" ? ": the registry stopped getting updates." : ", as of the data snapshot."}`;
     } catch { box.className = "revealed"; box.textContent = "Could not load the outcome. Try again in a moment."; }
   });
-  enrollBox(r);
+}
+
+// ---------- live scores (signed-in users) ----------
+const modelName = (v) => `model v${v || meta?.model_version || "?"}${meta?.model?.name ? ` (${meta.model.name})` : ""}`;
+const splitNote = (split) => split === "test" ? "Held out from training: the model never saw this trial."
+  : split === "unfinished" ? "Still running in the snapshot, so the model never saw an outcome for it."
+  : "This trial was used to build the model, so its score is optimistic: the model saw its outcome in training.";
+
+// A saved report shows the score saved with it; add the score the serving
+// model gives the trial now.
+async function liveLine(r) {
+  let l = null;
+  try { l = await getJSON(`/api/live/${r.nct_id}`); } catch { return; }
+  const card = $("#out .risk");
+  if (!card || !card.isConnected || $("#out .t-id .nct")?.textContent !== r.nct_id) return;
+  const p = l.score?.probability;
+  const then = r.score?.probability;
+  card.insertAdjacentHTML("beforeend", `<p class="live-now"><span class="live-dot" aria-hidden="true"></span>Live score now from ${esc(modelName(l.model_version))}: <b>${pct(p)}</b>. The report was written with the score saved at the time${then != null ? ` (${pct(then)})` : ""}.</p>`);
+}
+
+// No saved report: the live score and the trial's details, then the agent.
+async function liveView(id, message) {
+  $("#out").innerHTML = `<div class="card"><p class="loading">Scoring ${esc(id)}…</p></div>`;
   toAnalyzer();
+  let l;
+  try { l = await getJSON(`/api/live/${id}`); }
+  catch (e) {
+    if (e.status === 401) { user = { signed_in: false }; return offer(id); }
+    $("#out").innerHTML = `<div class="card gate"><h3 class="nct">${esc(id)}</h3><p>${e.status === 404
+      ? `${esc(id)} is not in this service's data: it covers trials registered on ClinicalTrials.gov in 2019 (data version ${esc(meta?.data_version || "")}).`
+      : "The service did not answer. Try again in a moment."}</p></div>`;
+    return;
+  }
+  if (location.hash.slice(1).toUpperCase() !== id) return;
+  const s = l.score || {}, d = l.design || {};
+  const p = Math.max(0, Math.min(1, s.probability || 0)), avg = l.index_stop_rate;
+  const band = ["low", "moderate", "high"].includes(s.band) ? s.band : "moderate";
+  const facts = [phase(l.phase), l.lead_sponsor || words(l.sponsor_class), l.conditions, l.registered && `Registered ${l.registered}`].filter(Boolean);
+  const yn = (v) => (v == null ? null : v ? "Yes" : "No");
+  const num = (v) => (v == null ? null : Number(v).toLocaleString());
+  const age = (lo, hi) => (lo && hi ? `${num(lo)} to ${num(hi)}` : lo ? `${num(lo)} and older` : hi ? `Up to ${num(hi)}` : null);
+  const design = [
+    ["Arms", num(d.n_arms)], ["Randomized", yn(d.allocation_randomized)],
+    ["Blinding", d.masking_none == null ? null : d.masking_none ? "None (open label)" : `${num(d.n_masked_roles) || "Some"} roles masked`],
+    ["Treatment purpose", yn(d.primary_purpose_treatment)], ["Monitoring committee", yn(d.has_dmc)],
+    ["Ages (years)", age(d.min_age_years, d.max_age_years)], ["Healthy volunteers", yn(d.healthy_volunteers)],
+    ["Inclusion / exclusion criteria", d.n_inclusion != null ? `${num(d.n_inclusion)} / ${num(d.n_exclusion)}` : null],
+    ["Primary / secondary outcomes", d.n_primary_outcomes != null ? `${num(d.n_primary_outcomes)} / ${num(d.n_secondary_outcomes)}` : null],
+    ["Interventions", num(d.n_interventions)],
+  ].filter(([, v]) => v != null);
+  const when = l.scored_at ? new Date(l.scored_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+
+  $("#out").innerHTML = `
+    <div class="card t-head">
+      <p class="t-id"><span class="nct">${esc(l.nct_id)}</span><span class="split-tag ${esc(l.split)}">${esc(SPLIT[l.split] || l.split)}</span><a href="${ctgov(l.nct_id)}" target="_blank" rel="noopener">Registry record</a></p>
+      <h3 class="t-title">${esc(l.title)}</h3>
+      <ul class="t-facts">${facts.map((f) => `<li title="${esc(f)}">${esc(f)}</li>`).join("")}</ul>
+    </div>
+
+    <div class="card risk">
+      <p class="live-label"><span class="live-dot" aria-hidden="true"></span>Live score${when ? `, ${esc(when)}` : ""}</p>
+      <div class="risk-num">${Math.round(p * 100)}<small>%</small></div>
+      <div class="risk-side">
+        <p class="risk-what">chance this trial stops early</p>
+        <span class="band ${band}">${cap(band)} risk</span>
+      </div>
+      <div class="meter" role="img" aria-label="${pct(p)} on a scale from 0 to 100%"><i style="width:${(p * 100).toFixed(1)}%"></i>${avg != null ? `<s style="left:${(avg * 100).toFixed(1)}%" title="Average 2019 trial: ${pct(avg)}"></s>` : ""}</div>
+      <div class="meter-key"><span>0%</span>${avg != null ? `<span class="avg">Average 2019 trial: ${pct(avg)}</span>` : ""}<span>100%</span></div>
+      <p class="live-src">Scored just now by the serving ${esc(modelName(l.model_version))} from this trial's registry record in data version ${esc(l.data_version)} (the ClinicalTrials.gov snapshot the model was built from). ${esc(splitNote(l.split))}</p>
+    </div>
+
+    <div class="card sec">
+      <h3>The trial</h3>
+      ${l.summary ? `<p class="t-sum clamp" id="tsum">${esc(l.summary)}</p><button type="button" class="link-btn" id="tsumMore" hidden>Show the full summary</button>` : ""}
+      ${design.length ? `<dl class="design">${design.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+    </div>
+
+    <div id="gateSlot"></div>
+
+    <div class="card enroll" id="enroll" aria-live="polite"></div>
+
+    <div class="card outcome">
+      <div id="outcome" class="reveal"><p>Made up your mind? See what really happened to this trial.</p><button type="button" class="btn btn-primary btn-sm" id="reveal">Reveal the outcome</button></div>
+    </div>`;
+  const sum = $("#tsum"), more = $("#tsumMore");
+  if (sum && sum.scrollHeight > sum.clientHeight + 2) {
+    more.hidden = false;
+    more.addEventListener("click", () => {
+      const open = sum.classList.toggle("clamp");
+      more.textContent = open ? "Show the full summary" : "Show less";
+    });
+  }
+  offer(id, message || null, $("#gateSlot"));
+  if (message) $("#gateSlot").scrollIntoView({ block: "center" });
+  wireReveal(id);
+  enrollBox({ nct_id: id, conditions: l.conditions });
+}
+
+// ---------- browse every trial (signed-in users) ----------
+const browse = { q: "", split: "", offset: 0, timer: null, seq: 0 };
+function browseCard() {
+  const box = $("#browse");
+  box.hidden = false;
+  if (!signedIn()) {
+    box.className = "card card-browse locked";
+    box.innerHTML = `<h3 class="card-title">Score any trial</h3>
+      <p class="lock-p">Sign in to search all 24,235 trials registered in 2019, by NCT number, keyword or number range, and score any of them in real time.</p>
+      <div class="lock-act"><a class="btn btn-primary btn-sm" href="/signin?next=${encodeURIComponent("/#analyze")}">Sign in</a><a class="btn btn-quiet btn-sm" href="/signup?next=${encodeURIComponent("/#analyze")}">Create account</a></div>`;
+    return;
+  }
+  box.className = "card card-browse";
+  box.innerHTML = `<h3 class="card-title">All trials, scored live</h3>
+    <form id="bform" role="search" autocomplete="off">
+      <label class="sr-only" for="bq">Search trials</label>
+      <input id="bq" type="search" placeholder="Keyword, NCT number or range" maxlength="200" spellcheck="false">
+      <div class="b-row">
+        <label class="sr-only" for="bsplit">Which trials</label>
+        <select id="bsplit">
+          <option value="">All 2019 trials</option>
+          <option value="test">Held out (test)</option>
+          <option value="training">Used in training</option>
+          <option value="unfinished">Still running</option>
+        </select>
+        <span class="b-total" id="btotal" aria-live="polite"></span>
+      </div>
+    </form>
+    <p class="hint b-hint">Try <a href="#" data-q="glioblastoma">glioblastoma</a>, <a href="#" data-q="NCT0420">NCT0420</a> or <a href="#" data-q="NCT04100000-NCT04100500">NCT04100000-NCT04100500</a>.</p>
+    <ul class="examples b-list" id="blist"></ul>
+    <button type="button" class="btn btn-quiet btn-sm b-more" id="bmore" hidden>Show more</button>`;
+  const run = () => { browse.q = $("#bq").value.trim(); browse.split = $("#bsplit").value; browse.offset = 0; loadBrowse(false); };
+  $("#bform").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(browse.timer); run(); });
+  $("#bq").addEventListener("input", () => { clearTimeout(browse.timer); browse.timer = setTimeout(run, 300); });
+  $("#bsplit").addEventListener("change", run);
+  $("#bmore").addEventListener("click", () => { browse.offset += 20; loadBrowse(true); });
+  box.querySelectorAll("[data-q]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); $("#bq").value = a.dataset.q; run(); }));
+  loadBrowse(false);
+}
+
+async function loadBrowse(append) {
+  const seq = ++browse.seq;
+  const q = new URLSearchParams({ q: browse.q, split: browse.split, limit: "20", offset: String(browse.offset) });
+  if (!append) $("#btotal").textContent = "Searching…";
+  let res;
+  try { res = await getJSON(`/api/browse?${q}`); }
+  catch (e) {
+    if (seq !== browse.seq) return;
+    if (e.status === 401) { user = { signed_in: false }; browseCard(); return; }
+    $("#btotal").textContent = "Search failed. Try again.";
+    return;
+  }
+  if (seq !== browse.seq) return;
+  const cur = location.hash.slice(1).toUpperCase();
+  const rows = res.trials.map((t) => {
+    const sc = t.score;
+    const b = sc && ["low", "moderate", "high"].includes(sc.band) ? sc.band : "";
+    return `<li><a href="#${t.nct_id}" data-id="${t.nct_id}" class="${t.nct_id === cur ? "on" : ""}">
+      <span class="b-top"><span class="ex-id"><b>${t.nct_id}</b>, ${esc(phase(t.phase))} · ${esc(SPLIT[t.split] || t.split)}${t.saved ? ` · <span class="b-saved">report</span>` : ""}</span>
+      ${sc ? `<span class="b-score ${b}" title="${esc(cap(b))} risk, scored just now">${pct(sc.probability)}</span>` : ""}</span>
+      <span class="ex-t">${esc(t.title)}</span></a></li>`;
+  }).join("");
+  const list = $("#blist");
+  if (append) list.insertAdjacentHTML("beforeend", rows); else list.innerHTML = rows;
+  const shown = browse.offset + res.trials.length;
+  $("#btotal").textContent = res.total ? `${res.total.toLocaleString()} trial${res.total === 1 ? "" : "s"}` : "No trials match";
+  $("#bmore").hidden = shown >= res.total;
 }
 
 // ---------- replay switches (analyzer header and footer stay in step) ----------
@@ -430,24 +611,8 @@ replayInputs.forEach((inp) => {
   });
 });
 
-// ---------- theme ----------
-const darkNow = () => document.documentElement.dataset.theme === "dark" ||
-  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-function themeLabel() { $("#theme").setAttribute("aria-label", darkNow() ? "Switch to light mode" : "Switch to dark mode"); }
-$("#theme").addEventListener("click", () => {
-  const next = darkNow() ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("ts-theme", next); } catch { /* ignore */ }
-  themeLabel();
-});
-themeLabel();
-
-// ---------- nav: border once scrolled, current section highlighted ----------
+// ---------- nav: current section highlighted (nav.js does the rest) ----------
 const nav = $("#nav");
-const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
-window.addEventListener("scroll", onScroll, { passive: true });
-window.addEventListener("load", () => setTimeout(onScroll, 50));
-onScroll();
 const sections = [...$$(".nav-links a")].map((a) => [a, document.getElementById(a.getAttribute("href").slice(1))]).filter(([, el]) => el);
 function markSection() {
   const line = nav.offsetHeight + window.innerHeight * .35;
@@ -462,4 +627,12 @@ markSection();
 
 renderExamples();
 intro();
-loadMeta().then(route);
+Promise.all([loadMeta(), window.tsUser.then((u) => { user = u || { signed_in: false }; })]).then(() => {
+  if (signedIn()) {
+    $("#anLede").textContent = "Signed in: search all 24,235 trials registered in 2019 and score any of them now, or open a held-out example with its saved analysis.";
+    DEFAULT_HINT = "Any NCT number from 2019 works. Without a saved report you get the live score and the trial's details.";
+    hint(DEFAULT_HINT);
+  }
+  browseCard();
+  route();
+});

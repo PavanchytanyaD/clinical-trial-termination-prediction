@@ -6,6 +6,12 @@
     GET  /api/trials?q=&limit=   test-split trials to explain (no outcomes)
     GET  /api/report/{nct_id}    a saved report, if there is one
     GET  /api/score/{nct_id}     the model's stop-risk score only (no Claude)
+    GET  /api/browse?q=&split=   every trial of the data version, searched by
+                                 NCT number, keyword or NCT range, each
+                                 scored now (signed in)
+    GET  /api/live/{nct_id}      score one trial now, with its details
+                                 (signed in)
+    POST /api/auth/...           sign-up, sign-in, sign-out (agent/accounts)
     POST /predict                {"instances": ["NCT04137159", ...]} -> scores
     POST /api/explain/stream     run the agent, streamed as server-sent events
     POST /explain                {"nct_id": "NCT04137159", "format": "json"}
@@ -16,7 +22,8 @@ Reports are saved once written (Agent/library/ holds the ones shipped with
 the image, AGENT_REPORTS_DIR the ones written since), so opening a trial a
 second time costs no Claude call. If AGENT_PASSCODE is set, writing a new
 report needs that code in the X-Access-Code header; saved reports stay open
-to everyone.
+to everyone. Signing in (an email and password account, agent/users.py)
+unlocks scoring any trial of the data version; it does not unlock Claude.
 
 Every score the service returns is logged for model monitoring
 (agent/monitor.py): one JSON line on stdout (Cloud Logging) and, if
@@ -43,16 +50,32 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import (FileResponse, HTMLResponse, PlainTextResponse,
                                StreamingResponse)
 from fastapi.staticfiles import StaticFiles
+import pandas as pd
 from pydantic import BaseModel, Field
 
-from agent import config, llm
+from agent import accounts, config, llm, users
 
 logger = logging.getLogger("service")
 NCT_RE = re.compile(r"^NCT\d{8}$")
+# An NCT range for /api/browse: "NCT04100000-NCT04110000" or "04100000 to
+# 04110000".
+RANGE_RE = re.compile(r"^(?:NCT)?(\d{1,8})\s*(?:-|–|to|\.\.)\s*(?:NCT)?(\d{1,8})$",
+                      re.I)
+# What a trial's split means for its score.
+SPLITS = {"test": "held out from training",
+          "val": "used to tune the model",
+          "train": "used to train the model",
+          "unfinished": "still running in the snapshot, no outcome yet"}
+# Design fields shown with a live score.
+DETAIL_FIELDS = ("n_arms", "allocation_randomized", "masking_none",
+                 "n_masked_roles", "primary_purpose_treatment", "has_dmc",
+                 "min_age_years", "max_age_years", "healthy_volunteers",
+                 "n_inclusion", "n_exclusion", "n_primary_outcomes",
+                 "n_secondary_outcomes", "n_conditions", "n_interventions")
 # Statuses under which ClinicalTrials.gov lists a study as taking people.
 OPEN_STATUSES = {"RECRUITING", "NOT_YET_RECRUITING",
                  "ENROLLING_BY_INVITATION", "AVAILABLE"}
@@ -168,6 +191,47 @@ def with_outcome(report, index):
     return report
 
 
+def _plain(value):
+    """A JSON-safe value: NaN and missing become None, numpy numbers
+    Python numbers."""
+    if value is None:
+        return None
+    if hasattr(value, "item"):
+        value = value.item()
+    if isinstance(value, float) and value != value:
+        return None
+    return value
+
+
+def browse_mask(table, hay, q, split):
+    """Rows of the trial table that match a browse query: an NCT range, an
+    NCT number or its start, or words that must all appear in the title,
+    conditions or sponsor."""
+    mask = pd.Series(True, index=table.index)
+    if split == "test":
+        mask &= table["split"] == "test"
+    elif split == "training":
+        mask &= table["split"].isin(["train", "val"])
+    elif split == "unfinished":
+        mask &= table["split"] == "unfinished"
+    q = (q or "").strip()
+    if not q:
+        return mask
+    m = RANGE_RE.match(q)
+    if m:
+        lo, hi = sorted((int(m.group(1)), int(m.group(2))))
+        num = pd.to_numeric(table["nct_id"].str[3:], errors="coerce")
+        return mask & num.between(lo, hi)
+    up = q.upper().replace(" ", "")
+    if re.fullmatch(r"NCT\d{0,8}", up):
+        return mask & table["nct_id"].str.startswith(up)
+    if re.fullmatch(r"\d{3,8}", up):
+        return mask & table["nct_id"].str.contains(up, regex=False)
+    for word in q.lower().split()[:8]:
+        mask &= hay.str.contains(word, regex=False)
+    return mask
+
+
 def create_app(explainer_factory=None):
     """The FastAPI app; tests pass a factory that returns a stub."""
 
@@ -184,10 +248,13 @@ def create_app(explainer_factory=None):
             app.state.explainer = Explainer()
         app.state.busy = asyncio.Semaphore(
             int(os.environ.get("AGENT_MAX_RUNS", "2")))
+        app.state.users = users.Store()
+        app.state.hay = None
         yield
 
     app = FastAPI(title="Clinical trial stop-risk explainer",
-                  version="1.1", lifespan=lifespan)
+                  version="1.2", lifespan=lifespan)
+    app.include_router(accounts.router)
 
     def info():
         """What the service runs: data version, model run, registry version,
@@ -317,6 +384,95 @@ def create_app(explainer_factory=None):
                 out.append({"nct_id": nct, "error": "unknown trial"})
         return {"predictions": out}
 
+    def saved_ids():
+        """NCT numbers that have a saved report."""
+        return {p.stem for d in (LIBRARY_DIR, Path(config.REPORTS_DIR))
+                if Path(d).exists() for p in Path(d).glob("NCT*.json")}
+
+    @app.get("/api/browse")
+    def browse(q: str = "", split: str = "", limit: int = 20,
+               offset: int = 0, user=Depends(accounts.require_user)):
+        """Every trial of the data version (all splits), filtered by a query
+        (NCT number, NCT range or keywords) and scored now by the serving
+        model. These list scores are not logged as predictions; opening a
+        trial (/api/live) is.
+        """
+        if len(q) > 200 or split not in ("", "test", "training",
+                                         "unfinished"):
+            raise HTTPException(422, "bad query")
+        ex = app.state.explainer
+        t = ex.resources.index.table
+        if app.state.hay is None:
+            app.state.hay = (t["nct_id"].str.lower() + " "
+                             + t["brief_title"].fillna("").str.lower() + " "
+                             + t["conditions"].fillna("").str.lower() + " "
+                             + t["lead_sponsor"].fillna("").str.lower())
+        rows = t[browse_mask(t, app.state.hay, q, split)]
+        rows = rows.sort_values(["registered", "nct_id"],
+                                ascending=[False, False])
+        limit = max(1, min(int(limit), 50))
+        offset = max(0, int(offset))
+        saved = saved_ids()
+        out = []
+        for _, r in rows.iloc[offset:offset + limit].iterrows():
+            try:
+                s = ex.resources.scorer.score(r["nct_id"])
+                score = {k: s.get(k) for k in ("probability", "band",
+                                               "flagged")}
+            except KeyError:
+                score = None
+            out.append({"nct_id": r["nct_id"],
+                        "title": _plain(r.get("brief_title")) or "",
+                        "phase": _plain(r.get("phase")) or "NA",
+                        "sponsor": _plain(r.get("lead_sponsor")) or "",
+                        "conditions": _plain(r.get("conditions")) or "",
+                        "registered": str(r.get("registered") or ""),
+                        "split": r["split"],
+                        "saved": r["nct_id"] in saved, "score": score})
+        return {"total": int(len(rows)), "offset": offset,
+                "trials": out, "data_version": config.DATA_VERSION,
+                "model_version": os.environ.get("AGENT_MODEL_VERSION")}
+
+    @app.get("/api/live/{nct_id}")
+    def live(nct_id: str, user=Depends(accounts.require_user)):
+        """Score one trial now with the serving model, and the trial's
+        details from the data version (the outcome stays hidden until the
+        page asks /api/outcome).
+        """
+        nct = _clean_id(nct_id)
+        ex = app.state.explainer
+        index = ex.resources.index
+        if not index.has(nct):
+            raise HTTPException(404, f"{nct} is not in data version "
+                                     f"{config.DATA_VERSION}")
+        score = score_one(nct, "live")
+        rec = index.record(nct)
+        summary = _plain(rec.get("brief_summary")) or ""
+        return {
+            "nct_id": nct,
+            "title": _plain(rec.get("brief_title")) or "",
+            "official_title": _plain(rec.get("official_title")) or "",
+            "phase": _plain(rec.get("phase")) or "NA",
+            "lead_sponsor": _plain(rec.get("lead_sponsor")) or "",
+            "sponsor_class": _plain(rec.get("sponsor_class")) or "",
+            "conditions": _plain(rec.get("conditions")) or "",
+            "therapeutic_area": _plain(rec.get("therapeutic_area")) or "",
+            "region": _plain(rec.get("region")) or "",
+            "registered": str(rec.get("registered") or ""),
+            "start_date": str(_plain(rec.get("start_date")) or ""),
+            "summary": summary[:1200] + ("…" if len(summary) > 1200 else ""),
+            "design": {k: _plain(rec.get(k)) for k in DETAIL_FIELDS},
+            "split": rec.get("split"),
+            "split_note": SPLITS.get(rec.get("split"), ""),
+            "saved": nct in saved_ids(),
+            "score": score,
+            "index_stop_rate": index.meta.get("index_stop_rate"),
+            "scored_at": datetime.now(timezone.utc)
+            .isoformat(timespec="seconds"),
+            "data_version": config.DATA_VERSION,
+            "model_version": os.environ.get("AGENT_MODEL_VERSION"),
+        }
+
     @app.get("/api/outcome/{nct_id}")
     def outcome(nct_id: str):
         """What really happened to the trial (status and recorded reason),
@@ -441,6 +597,15 @@ def create_app(explainer_factory=None):
         def about_page():
             """The About page."""
             return FileResponse(WEB_DIR / "about.html")
+
+        @app.get("/signin", include_in_schema=False)
+        @app.get("/signup", include_in_schema=False)
+        @app.get("/forgot", include_in_schema=False)
+        @app.get("/account", include_in_schema=False)
+        def account_page():
+            """Sign-in, sign-up, forgotten password and account (one page,
+            the path picks the form)."""
+            return FileResponse(WEB_DIR / "account.html")
 
     return app
 

@@ -29,7 +29,7 @@ Cloud deployment on **Google Cloud Platform**, served by **Cloud Run**.
 | Image builds | Cloud Build | `Agent/cloudbuild.yaml` |
 | Images | Artifact Registry | `us-central1-docker.pkg.dev/ctt-mlops-project/ctt-images/agent` |
 | Serving (model + agent + web page) | Cloud Run | `ctt-agent` (us-central1) |
-| Claude token, report access code | Secret Manager | `claude-oauth-token`, `agent-passcode` |
+| Claude token, report access code, sign-in cookie key | Secret Manager | `claude-oauth-token`, `agent-passcode`, `agent-session-key` |
 | Logs, metrics, uptime check, alerts, dashboard | Cloud Logging and Cloud Monitoring | `Agent/monitoring/` |
 | CI/CD | GitHub Actions with Workload Identity Federation | `.github/workflows/` |
 
@@ -98,7 +98,9 @@ Workload Identity Federation (no keys); the pool and provider are set up
 as described in `Model-Pipeline/docs/SETUP.md`.
 
 **One-time service setup** (service account `agent-sa`, the access code for
-writing new reports, bucket and secret access):
+writing new reports, the key that signs sign-in cookies, bucket and secret
+access). The deploy reads `agent-session-key`, so run this before the
+first deploy that has accounts:
 
 ```bash
 Agent/deploy.sh secrets
@@ -174,7 +176,11 @@ the data version's trials (the test split, registered October to December
 2019, is what the page lists). Open `$URL` in a browser for the web page:
 pick an example trial to read its report, or type an NCT number; writing a
 new report needs the access code (`gcloud secrets versions access latest
---secret agent-passcode`). `$URL/docs` has the API reference.
+--secret agent-passcode`). Accounts made on the page live in
+`gs://ctt-mlops-project-data/agent/users/`; signing in unlocks scoring any
+trial of the data version, and `python -m agent.users reset <email>` (with
+`AGENT_USERS_DIR` set to that folder) resets a password. `$URL/docs` has
+the API reference.
 
 ## 5. CI/CD: automatic redeployment
 

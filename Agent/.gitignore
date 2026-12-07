@@ -5,3 +5,5 @@ __pycache__/
 # reports written by the CLI; the examples are kept
 reports/*
 !reports/examples/
+# local accounts (AGENT_USERS_DIR default); never committed
+.users/
