@@ -58,7 +58,7 @@ load_data → train → validate → bias → select → calibrate → test → 
 | Stage | What it does | Outputs |
 |---|---|---|
 | `load_data` | Reads a data version's `dvc.lock` and downloads its features, slices, trial weights, BioBERT embeddings and studies table from the DVC remote. Splits by registration date (60% train, 20% validation, 20% test). Reduces each text field's 768-number embedding to 16 PCA components fitted on train. | `data/` |
-| `train` | Hyperparameter search for logistic regression, XGBoost, XGBoost + text, XGBoost + text score, LightGBM + text and a neural network + text, then a blend of the best XGBoost + text score and NN; every trial logged to MLflow. Keeps the best of each, plus a version trained with the data pipeline's trial weights. | `models/`, `reports/tuning_results.csv` |
+| `train` | Optuna hyperparameter search for logistic regression, XGBoost, XGBoost + text, XGBoost + text score, LightGBM + text and a neural network + text, then a blend of the best XGBoost + text score and NN; every trial logged to MLflow. Keeps the best of each, plus a version trained with the data pipeline's trial weights. | `models/`, `reports/tuning_results.csv` |
 | `validate` | Every candidate on the validation set: PR-AUC, ROC-AUC, Brier, precision, recall, F1, precision in the top 10%. | `reports/val_metrics.json`, charts |
 | `bias` | Fairlearn metrics per group on 7 slices; gap = overall minus worst group, with a bootstrap interval. Adds per-group threshold candidates. | `reports/bias/` |
 | `select` | Keeps candidates that pass the performance and bias gates; ranks them by PR-AUC − 0.5 × largest gating-slice gap. Stops the run if none passes. | `reports/selection.md` |
@@ -378,22 +378,32 @@ closed. Full before/after tables:
 
 ## Hyperparameter tuning
 
-Grid search for logistic regression, random search for the rest; each
-trial scored by validation PR-AUC and logged to MLflow. Spaces in
-`params.yaml` → `models`:
+Tuned with **Optuna** ([`model_pipeline/tuning.py`](model_pipeline/tuning.py)):
+`search: grid` entries try every combination (Optuna's `GridSampler`);
+`search: tpe` entries try `n_iter` distinct combinations chosen by Optuna's
+TPE sampler (seeded, so runs are reproducible), each guided by the results
+of the trials before it. Every trial is trained on the training set, scored
+by validation PR-AUC and logged to MLflow. Spaces in `params.yaml` →
+`models`:
 
 | Model | Search | Trials | Space |
 |---|---|---|---|
 | Logistic regression | grid | 4 | `C` 0.01, 0.1, 1, 10 |
-| XGBoost | random | 12 | `n_estimators` 200/400/800, `max_depth` 3/4/6/8, `learning_rate` 0.03/0.05/0.1, `subsample` 0.7/0.85/1, `colsample_bytree` 0.5/0.7/1, `min_child_weight` 1/5/10 |
-| XGBoost + text | random | 12 | same as XGBoost |
-| XGBoost + text score | random | 24 | `n_estimators` 150/200/300, `max_depth` 4/5/6, `learning_rate` 0.03/0.05, `subsample` 0.85/0.95, `colsample_bytree` 0.6/0.75, `min_child_weight` 5/10/15, `gamma` 0/2 |
-| LightGBM + text | random | 16 | `n_estimators` 1000/1500, `num_leaves` 32/48/64, `learning_rate` 0.006/0.008, `subsample` 0.8/0.9, `colsample_bytree` 0.6/0.7, `min_child_samples` 15/20, `reg_lambda` 0.5/1 |
-| Neural network + text | random | 16 | `hidden_layer_sizes` (32), (64), (128), (256), (128, 64); `alpha` 0.3/1/3/10; `learning_rate_init` 0.0001/0.0003/0.001; `batch_size` 128/256 |
+| XGBoost | TPE | 12 | `n_estimators` 200/400/800, `max_depth` 3/4/6/8, `learning_rate` 0.03/0.05/0.1, `subsample` 0.7/0.85/1, `colsample_bytree` 0.5/0.7/1, `min_child_weight` 1/5/10 |
+| XGBoost + text | TPE | 12 | same as XGBoost |
+| XGBoost + text score | TPE | 24 | `n_estimators` 150/200/300, `max_depth` 4/5/6, `learning_rate` 0.03/0.05, `subsample` 0.85/0.95, `colsample_bytree` 0.6/0.75, `min_child_weight` 5/10/15, `gamma` 0/2 |
+| LightGBM + text | TPE | 16 | `n_estimators` 1000/1500, `num_leaves` 32/48/64, `learning_rate` 0.006/0.008, `subsample` 0.8/0.9, `colsample_bytree` 0.6/0.7, `min_child_samples` 15/20, `reg_lambda` 0.5/1 |
+| Neural network + text | TPE | 16 | `hidden_layer_sizes` (32), (64), (128), (256), (128, 64); `alpha` 0.3/1/3/10; `learning_rate_init` 0.0001/0.0003/0.001; `batch_size` 128/256 |
 | Blend | grid | 3 | `weights` (XGBoost + text score, NN) 0.5/0.5, 0.6/0.4, 0.7/0.3 |
 
-The XGBoost + text score and LightGBM spaces are centred on 60-trial Optuna
-searches run on the validation set (MODEL_DEVELOPMENT.md, section 4).
+Optuna against the earlier random search, same spaces and trial budgets
+(local run on data version `20261115`, 2026-12-06): the same model is
+selected (blend), test PR-AUC 0.514 vs 0.513, ROC-AUC 0.798 vs 0.796,
+largest region gap 0.187 vs 0.196, selection score 0.404 vs 0.401.
+
+The XGBoost + text score and LightGBM spaces were narrowed with wider
+60-trial Optuna searches during model development (MODEL_DEVELOPMENT.md,
+section 4).
 
 All trials: `reports/tuning_results.csv`. Model choices:
 [`MODEL_DEVELOPMENT.md`](MODEL_DEVELOPMENT.md).

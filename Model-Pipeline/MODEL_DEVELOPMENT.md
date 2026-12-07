@@ -110,8 +110,11 @@ existing training, bias, SHAP and registry code without changes.
 
 ## 4. Hyperparameter tuning
 
-Random search per entry (`params.yaml` → `models`), every trial a nested
-MLflow run, best trial chosen by validation PR-AUC.
+Optuna search per entry (`params.yaml` → `models`, `model_pipeline/tuning.py`):
+grid sampler for `search: grid`, seeded TPE sampler for `search: tpe`; every
+trial a nested MLflow run, best trial chosen by validation PR-AUC. (The
+table below is from the earlier random-search runs; the spaces are the
+same.)
 
 | Entry | Trials | Best val PR-AUC | Mean val PR-AUC | Space |
 |---|---|---|---|---|
