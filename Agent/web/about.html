@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/static/styles.css?v=6">
+<link rel="stylesheet" href="/static/styles.css?v=8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -59,70 +59,129 @@
 </header>
 
 <main id="top">
-  <section class="about about-page" id="about" aria-labelledby="aboutTitle">
-    <div class="wrap">
-      <div class="sec-head">
+  <!-- Intro: the problem, as dots -->
+  <section class="ab-hero" id="about" aria-labelledby="aboutTitle">
+    <div class="wrap ab-hero-in">
+      <div class="ab-hero-text">
         <h1 id="aboutTitle">About TrialSight</h1>
-        <p class="about-lede">Many clinical trials stop before they finish. Of the 2019 trials that have finished, 18.4% were terminated, withdrawn or suspended. TrialSight flags that risk at registration, while the design can still change, and says why.</p>
+        <p class="ab-lede">Many clinical trials stop before they finish. TrialSight flags that risk at registration, while the design can still change, and shows why with evidence from past trials.</p>
       </div>
+      <figure class="waffle-fig">
+        <div class="waffle" id="waffle" role="img" aria-label="Of every 100 finished trials registered in 2019, about 18 stopped early."></div>
+        <figcaption><b>18.4%</b> of the 16,808 finished trials registered in 2019 were terminated, withdrawn or suspended.</figcaption>
+      </figure>
+    </div>
+  </section>
 
-      <div class="about-grid">
-        <article class="topic">
-          <h3>The data</h3>
-          <p>Public trial records from <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>, through the <a href="https://aact.ctti-clinicaltrials.org/" target="_blank" rel="noopener">AACT database</a> of the Clinical Trials Transformation Initiative. Data version <span data-meta="data_version">20261115</span> holds 24,235 trials registered in 2019, 16,808 of them finished. Only what is known at registration is used; a trial's recorded stop reason is never a model input.</p>
-        </article>
-        <article class="topic">
+  <!-- Key numbers -->
+  <section class="ab-band" aria-label="Key numbers">
+    <div class="wrap">
+      <dl class="figures">
+        <div><dt>Trials in the data</dt><dd>24,235</dd></div>
+        <div><dt>Design features</dt><dd>155</dd></div>
+        <div><dt>Model families compared</dt><dd>7</dd></div>
+        <div><dt>Test ROC-AUC</dt><dd data-meta="roc_auc">0.796</dd></div>
+        <div><dt>Median warning before a stop</dt><dd>34.5<small> mo</small></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Pipeline -->
+  <section class="ab-sec" aria-labelledby="pipeTitle">
+    <div class="wrap">
+      <div class="ab-head">
+        <h2 id="pipeTitle">From registry to report</h2>
+        <p>Every step is an automated pipeline on Google Cloud. A new champion model reaches the site without anyone touching it.</p>
+      </div>
+      <ol class="pipe">
+        <li><span class="pipe-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><b>ClinicalTrials.gov</b><span>AACT database, refreshed daily</span></li>
+        <li><span class="pipe-ico"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2.2"/><circle cx="14" cy="17" r="2.2"/></svg></span><b>Data pipeline</b><span>10 Airflow tasks, 475 checks, DVC versions</span></li>
+        <li><span class="pipe-ico"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b>Model pipeline</b><span>Vertex AI: tune, bias check, calibrate, test</span></li>
+        <li><span class="pipe-ico"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></span><b>Registry champion</b><span>Version <i data-meta="model_version">8</i>, moves only if not worse</span></li>
+        <li class="pipe-end"><span class="pipe-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><b>TrialSight</b><span>Cloud Run, deployed by GitHub Actions</span></li>
+      </ol>
+      <p class="pipe-loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>Every week a monitor checks for model decay and data drift, and can start retraining.</p>
+    </div>
+  </section>
+
+  <!-- Model and agent, with bars -->
+  <section class="ab-sec ab-alt" aria-labelledby="perfTitle">
+    <div class="wrap">
+      <div class="ab-head">
+        <h2 id="perfTitle">How well it works</h2>
+        <p>Measured on trials the model and agent never saw while being built.</p>
+      </div>
+      <div class="perf">
+        <article class="perf-card">
           <h3>The model</h3>
-          <p>A blend of XGBoost and a neural network, chosen from seven tuned model families and calibrated so its output reads as a probability. On held-out trials it reaches a PR-AUC of 0.513 (random: 0.185) and a ROC-AUC of 0.796, and it flags trials that stopped a median 34.5 months ahead. Registry version 8 is the champion this site serves.</p>
+          <p>A blend of XGBoost, with a BioBERT text score, and a neural network, calibrated so its output reads as a probability.</p>
+          <div class="bars">
+            <div class="bar-row"><span class="bar-l">PR-AUC</span><span class="bar"><i style="--v:51.3%"></i><s style="--v:18.5%" title="Random: 0.185"></s></span><b data-meta="pr_auc">0.513</b></div>
+            <div class="bar-row"><span class="bar-l">ROC-AUC</span><span class="bar"><i style="--v:79.6%"></i><s style="--v:50%" title="Random: 0.5"></s></span><b data-meta="roc_auc">0.796</b></div>
+          </div>
+          <p class="bar-key"><span class="k-base"></span><span>What random guessing would score</span></p>
         </article>
-        <article class="topic">
-          <h3>The agent and its evaluation</h3>
-          <p>For each trial the agent retrieves similar past trials, groups their stop reasons into themes, compares designs, and has Claude write the report. Tested on 50 held-out trials:</p>
-          <table class="evals">
-            <thead><tr><th scope="col">Measure</th><th scope="col">Result</th><th scope="col">Target</th></tr></thead>
-            <tbody>
-              <tr><td>Citations valid</td><td data-meta="citation_validity">100%</td><td>98%</td></tr>
-              <tr><td>Claims grounded in the evidence</td><td data-meta="grounding">100%</td><td>90%</td></tr>
-              <tr><td>Recorded stop reason among likely reasons</td><td data-meta="reason_match">70%</td><td>70%</td></tr>
-              <tr><td>Declined for thin evidence</td><td data-meta="declined">4 of 50</td><td></td></tr>
-            </tbody>
-          </table>
-        </article>
-        <article class="topic">
-          <h3>The MLOps stack</h3>
-          <ul class="stack">
-            <li><b>Data pipeline</b> Airflow on Cloud Composer, versioned with DVC in Cloud Storage, BioBERT embeddings on a Vertex AI GPU.</li>
-            <li><b>Model pipeline</b> Vertex AI Pipelines with MLflow tracking and Fairlearn bias checks; the registry's champion moves only if the new model is not worse.</li>
-            <li><b>Deployment</b> GitHub Actions deploys the champion and this agent to Cloud Run and verifies it.</li>
-            <li><b>Monitoring</b> Cloud Monitoring alerts, and a weekly decay and drift check that can start retraining.</li>
-          </ul>
+        <article class="perf-card">
+          <h3>The agent</h3>
+          <p>Tested on 50 held-out trials. Citations are checked by code, the other two by a Claude judge.</p>
+          <div class="bars">
+            <div class="bar-row"><span class="bar-l">Citations valid</span><span class="bar"><i style="--v:100%"></i><s class="t" style="--v:98%" title="Target 98%"></s></span><b data-meta="citation_validity">100%</b></div>
+            <div class="bar-row"><span class="bar-l">Claims grounded</span><span class="bar"><i style="--v:100%"></i><s class="t" style="--v:90%" title="Target 90%"></s></span><b data-meta="grounding">100%</b></div>
+            <div class="bar-row"><span class="bar-l">Real reason found</span><span class="bar"><i style="--v:70%"></i><s class="t" style="--v:70%" title="Target 70%"></s></span><b data-meta="reason_match">70%</b></div>
+          </div>
+          <p class="bar-key"><span class="k-target"></span><span>Target set before testing. It declined <span data-meta="declined">4 of 50</span> trials for thin evidence.</span></p>
         </article>
       </div>
+    </div>
+  </section>
 
-
-      <div class="limits">
-        <h2>What it cannot do</h2>
-        <ul>
-          <li><b>Recorded reasons are short and often vague</b>, such as "sponsor decision". Many 2019 trials stopped because of COVID-19, which no design change prevents. The agent points to what similar trials recorded; it does not diagnose the trial.</li>
-          <li><b>Similarity is text similarity</b> of the title, summary and inclusion criteria (BioBERT, not fine-tuned), so some neighbours share wording more than design.</li>
-          <li><b>Design comparison groups are small</b>, tens of trials, so risk factors are signals to discuss, not proven causes.</li>
-          <li><b>The judges are Claude too</b>, the same model family as the writer. The citation check is code and does not share this weakness.</li>
-          <li><b>The evaluation sample is 50 trials</b> (40 stopped, 10 completed). Reason match is at its target, not clearly above it.</li>
-        </ul>
+  <!-- Stack -->
+  <section class="ab-sec" aria-labelledby="stackTitle">
+    <div class="wrap">
+      <div class="ab-head">
+        <h2 id="stackTitle">The MLOps stack</h2>
       </div>
+      <ul class="tiles">
+        <li><span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2.2"/><circle cx="14" cy="17" r="2.2"/></svg></span><b>Data</b><span>Airflow on Cloud Composer, DVC in Cloud Storage, BioBERT on a Vertex AI GPU</span></li>
+        <li><span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b>Training</b><span>Vertex AI Pipelines, MLflow tracking, Fairlearn bias checks, Model Registry</span></li>
+        <li><span class="tile-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><b>Agent</b><span>LangGraph orchestration, Claude as the writer, citations checked in code</span></li>
+        <li><span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 4.4-3.4 8.2-8 9-4.6-.8-8-4.6-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span><b>Serving</b><span>Cloud Run, GitHub Actions CI/CD, Cloud Monitoring alerts, weekly drift check</span></li>
+      </ul>
+    </div>
+  </section>
 
-      <div class="team">
-        <h3>The team</h3>
-        <p class="team-sub">Northeastern University, MLOps capstone, fall 2026.</p>
-        <ul class="team-list">
-          <li><a href="https://github.com/atharvamahadik" target="_blank" rel="noopener">Atharva Nilesh Mahadik</a></li>
-          <li><a href="https://github.com/danushgopinath" target="_blank" rel="noopener">Danush Gopinath</a></li>
-          <li><a href="https://github.com/NithishBhat" target="_blank" rel="noopener">Nithish Bhat</a></li>
-          <li><a href="https://github.com/PavanchytanyaD" target="_blank" rel="noopener">Pavanchytanya Dharmapuri</a></li>
-          <li><a href="https://github.com/sathyaa23" target="_blank" rel="noopener">Sathyasai Rajan</a></li>
-          <li><a href="https://github.com/Sivapriya2123" target="_blank" rel="noopener">Sivapriya Sugumaran</a></li>
-        </ul>
+  <!-- Limits, expandable -->
+  <section class="ab-sec ab-alt" aria-labelledby="limitsTitle">
+    <div class="wrap ab-two">
+      <div class="ab-head">
+        <h2 id="limitsTitle">What it cannot do</h2>
+        <p>Read a report as a list of things to discuss, not a verdict.</p>
       </div>
+      <div class="limits-list">
+        <details><summary>Recorded reasons are short and often vague</summary><p>Reasons like "sponsor decision" say little, and many 2019 trials stopped because of COVID-19, which no design change prevents. The agent points to what similar trials recorded; it does not diagnose the trial.</p></details>
+        <details><summary>Similarity is text similarity</summary><p>Past trials are matched on the title, summary and inclusion criteria (BioBERT, not fine-tuned), so some neighbours share wording more than design.</p></details>
+        <details><summary>Design comparison groups are small</summary><p>Tens of trials per comparison, so risk factors are signals to discuss, not proven causes.</p></details>
+        <details><summary>The judges are Claude too</summary><p>Two of the agent's measures are graded by the same model family as the writer. The citation check is code and does not share this weakness.</p></details>
+        <details><summary>The evaluation sample is 50 trials</summary><p>40 stopped and 10 completed. Reason match is at its target, not clearly above it.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Team -->
+  <section class="ab-sec" aria-labelledby="teamTitle">
+    <div class="wrap">
+      <div class="ab-head">
+        <h2 id="teamTitle">The team</h2>
+        <p>Northeastern University, MLOps capstone, fall 2026.</p>
+      </div>
+      <ul class="people">
+        <li><a href="https://github.com/atharvamahadik" target="_blank" rel="noopener"><span class="av">AM</span><b>Atharva Nilesh Mahadik</b><span>@atharvamahadik</span></a></li>
+        <li><a href="https://github.com/danushgopinath" target="_blank" rel="noopener"><span class="av">DG</span><b>Danush Gopinath</b><span>@danushgopinath</span></a></li>
+        <li><a href="https://github.com/NithishBhat" target="_blank" rel="noopener"><span class="av">NB</span><b>Nithish Bhat</b><span>@NithishBhat</span></a></li>
+        <li><a href="https://github.com/PavanchytanyaD" target="_blank" rel="noopener"><span class="av">PD</span><b>Pavanchytanya Dharmapuri</b><span>@PavanchytanyaD</span></a></li>
+        <li><a href="https://github.com/sathyaa23" target="_blank" rel="noopener"><span class="av">SR</span><b>Sathyasai Rajan</b><span>@sathyaa23</span></a></li>
+        <li><a href="https://github.com/Sivapriya2123" target="_blank" rel="noopener"><span class="av">SS</span><b>Sivapriya Sugumaran</b><span>@Sivapriya2123</span></a></li>
+      </ul>
     </div>
   </section>
 
@@ -171,6 +230,6 @@
   <div class="wrap foot-meta"><span id="foot"></span></div>
 </footer>
 
-<script src="/static/site.js?v=6" defer></script>
+<script src="/static/site.js?v=8" defer></script>
 </body>
 </html>
