@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About TrialSight</title>
+<meta name="description" content="About TrialSight: the problem, the ClinicalTrials.gov data, the model, the explainer agent and its evaluation, the MLOps stack and the team.">
+<meta name="theme-color" content="#0F6E56">
+<script>
+  // Apply the saved light/dark choice before the page paints.
+  try { const t = localStorage.getItem("ts-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="/static/styles.css?v=6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- The T monogram: a trial's timeline of visits, the T stem at the
+       point where TrialSight looks, and the amber dot where a trial can stop. -->
+  <symbol id="mark" viewBox="0 0 104 66">
+    <path d="M7 13H95" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="7" cy="13" r="6" fill="currentColor"/>
+    <circle cx="25" cy="13" r="6" fill="currentColor"/>
+    <circle cx="47" cy="13" r="9.6" fill="var(--mark-hole)" stroke="currentColor" stroke-width="4.6"/>
+    <circle cx="47" cy="13" r="3.4" fill="currentColor"/>
+    <circle cx="69" cy="13" r="6" fill="currentColor"/>
+    <circle cx="95" cy="13" r="7.4" fill="#EF9F27"/>
+    <path d="M47 25V61" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#about">Skip to the content</a>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="TrialSight home">
+      <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+      <span>TrialSight</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="/#how">How it works</a>
+      <a href="/#analyze">Analyze</a>
+      <a href="/#join">Join a trial</a>
+      <a href="/about" class="on" aria-current="page">About</a>
+    </nav>
+    <div class="nav-tools">
+      <button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode" title="Light or dark">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-moon"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/PavanchytanyaD/clinical-trial-termination-prediction" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-gh"><path d="M12 2C6.5 2 2 6.6 2 12.2c0 4.5 2.9 8.3 6.8 9.7.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 2.9.9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5 4-1.4 6.8-5.2 6.8-9.7C22 6.6 17.5 2 12 2Z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="about about-page" id="about" aria-labelledby="aboutTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <h1 id="aboutTitle">About TrialSight</h1>
+        <p class="about-lede">Many clinical trials stop before they finish. Of the 2019 trials that have finished, 18.4% were terminated, withdrawn or suspended. TrialSight flags that risk at registration, while the design can still change, and says why.</p>
+      </div>
+
+      <div class="about-grid">
+        <article class="topic">
+          <h3>The data</h3>
+          <p>Public trial records from <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>, through the <a href="https://aact.ctti-clinicaltrials.org/" target="_blank" rel="noopener">AACT database</a> of the Clinical Trials Transformation Initiative. Data version <span data-meta="data_version">20261115</span> holds 24,235 trials registered in 2019, 16,808 of them finished. Only what is known at registration is used; a trial's recorded stop reason is never a model input.</p>
+        </article>
+        <article class="topic">
+          <h3>The model</h3>
+          <p>A blend of XGBoost and a neural network, chosen from seven tuned model families and calibrated so its output reads as a probability. On held-out trials it reaches a PR-AUC of 0.513 (random: 0.185) and a ROC-AUC of 0.796, and it flags trials that stopped a median 34.5 months ahead. Registry version 8 is the champion this site serves.</p>
+        </article>
+        <article class="topic">
+          <h3>The agent and its evaluation</h3>
+          <p>For each trial the agent retrieves similar past trials, groups their stop reasons into themes, compares designs, and has Claude write the report. Tested on 50 held-out trials:</p>
+          <table class="evals">
+            <thead><tr><th scope="col">Measure</th><th scope="col">Result</th><th scope="col">Target</th></tr></thead>
+            <tbody>
+              <tr><td>Citations valid</td><td data-meta="citation_validity">100%</td><td>98%</td></tr>
+              <tr><td>Claims grounded in the evidence</td><td data-meta="grounding">100%</td><td>90%</td></tr>
+              <tr><td>Recorded stop reason among likely reasons</td><td data-meta="reason_match">70%</td><td>70%</td></tr>
+              <tr><td>Declined for thin evidence</td><td data-meta="declined">4 of 50</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="topic">
+          <h3>The MLOps stack</h3>
+          <ul class="stack">
+            <li><b>Data pipeline</b> Airflow on Cloud Composer, versioned with DVC in Cloud Storage, BioBERT embeddings on a Vertex AI GPU.</li>
+            <li><b>Model pipeline</b> Vertex AI Pipelines with MLflow tracking and Fairlearn bias checks; the registry's champion moves only if the new model is not worse.</li>
+            <li><b>Deployment</b> GitHub Actions deploys the champion and this agent to Cloud Run and verifies it.</li>
+            <li><b>Monitoring</b> Cloud Monitoring alerts, and a weekly decay and drift check that can start retraining.</li>
+          </ul>
+        </article>
+      </div>
+
+
+      <div class="limits">
+        <h2>What it cannot do</h2>
+        <ul>
+          <li><b>Recorded reasons are short and often vague</b>, such as "sponsor decision". Many 2019 trials stopped because of COVID-19, which no design change prevents. The agent points to what similar trials recorded; it does not diagnose the trial.</li>
+          <li><b>Similarity is text similarity</b> of the title, summary and inclusion criteria (BioBERT, not fine-tuned), so some neighbours share wording more than design.</li>
+          <li><b>Design comparison groups are small</b>, tens of trials, so risk factors are signals to discuss, not proven causes.</li>
+          <li><b>The judges are Claude too</b>, the same model family as the writer. The citation check is code and does not share this weakness.</li>
+          <li><b>The evaluation sample is 50 trials</b> (40 stopped, 10 completed). Reason match is at its target, not clearly above it.</li>
+        </ul>
+      </div>
+
+      <div class="team">
+        <h3>The team</h3>
+        <p class="team-sub">Northeastern University, MLOps capstone, fall 2026.</p>
+        <ul class="team-list">
+          <li><a href="https://github.com/atharvamahadik" target="_blank" rel="noopener">Atharva Nilesh Mahadik</a></li>
+          <li><a href="https://github.com/danushgopinath" target="_blank" rel="noopener">Danush Gopinath</a></li>
+          <li><a href="https://github.com/NithishBhat" target="_blank" rel="noopener">Nithish Bhat</a></li>
+          <li><a href="https://github.com/PavanchytanyaD" target="_blank" rel="noopener">Pavanchytanya Dharmapuri</a></li>
+          <li><a href="https://github.com/sathyaa23" target="_blank" rel="noopener">Sathyasai Rajan</a></li>
+          <li><a href="https://github.com/Sivapriya2123" target="_blank" rel="noopener">Sivapriya Sugumaran</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="about-cta">
+    <div class="wrap about-cta-in">
+      <p>See it work on a real trial, or find a study that is recruiting now.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/#analyze">Analyze a trial</a>
+        <a class="btn btn-quiet" href="/#join">Find a trial to join</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand brand-foot" href="/" aria-label="TrialSight home">
+        <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span>TrialSight</span>
+      </a>
+      <p class="disclaimer">TrialSight is a research and teaching tool. It is not medical advice and does not recommend joining or avoiding any trial. Talk to your doctor before taking part in a clinical study.</p>
+    </div>
+    <div class="foot-col">
+      <h3>Project</h3>
+      <a href="https://github.com/PavanchytanyaD/clinical-trial-termination-prediction" target="_blank" rel="noopener">Source code on GitHub</a>
+      <a href="/#how">How it works</a>
+      <a href="/#analyze">Analyze a trial</a>
+    </div>
+    <div class="foot-col">
+      <h3>Data</h3>
+      <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>
+      <a href="https://aact.ctti-clinicaltrials.org/" target="_blank" rel="noopener">AACT by CTTI</a>
+      <span>Trial-level public data, no patient records</span>
+    </div>
+    <div class="foot-col">
+      <h3>Demo</h3>
+      <label class="switch switch-foot" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude.">
+        <input type="checkbox" class="replay-input" id="replay" role="switch">
+        <span class="switch-ui" aria-hidden="true"></span>
+        <span>Replay saved runs</span>
+      </label>
+      <span class="foot-note">On: no Claude call is made.</span>
+    </div>
+  </div>
+  <div class="wrap foot-meta"><span id="foot"></span></div>
+</footer>
+
+<script src="/static/site.js?v=6" defer></script>
+</body>
+</html>

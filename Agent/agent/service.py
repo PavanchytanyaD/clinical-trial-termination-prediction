@@ -437,6 +437,11 @@ def create_app(explainer_factory=None):
             """The web page."""
             return FileResponse(WEB_DIR / "index.html")
 
+        @app.get("/about", include_in_schema=False)
+        def about_page():
+            """The About page."""
+            return FileResponse(WEB_DIR / "about.html")
+
     return app
 
 

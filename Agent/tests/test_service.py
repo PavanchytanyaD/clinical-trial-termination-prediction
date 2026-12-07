@@ -102,3 +102,12 @@ def test_enrollment_open_trial(tiny_index):
     with client(tiny_index) as c:
         body = c.get(f"/api/enrollment/{nct}").json()
         assert body["recruiting"] is True and body["status"] == "RECRUITING"
+
+
+def test_pages(tiny_index):
+    with client(tiny_index) as c:
+        home = c.get("/")
+        about = c.get("/about")
+        assert home.status_code == 200 and about.status_code == 200
+        assert 'href="/about"' in home.text
+        assert "About TrialSight" in about.text

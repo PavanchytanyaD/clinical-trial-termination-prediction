@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/static/styles.css?v=5">
+<link rel="stylesheet" href="/static/styles.css?v=6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -44,7 +44,7 @@
       <a href="#how">How it works</a>
       <a href="#analyze">Analyze</a>
       <a href="#join">Join a trial</a>
-      <a href="#about">About</a>
+      <a href="/about">About</a>
     </nav>
     <div class="nav-tools">
       <button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode" title="Light or dark">
@@ -214,61 +214,6 @@
     </div>
   </section>
 
-  <!-- About -->
-  <section class="about" id="about" aria-labelledby="aboutTitle">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2 id="aboutTitle">About TrialSight</h2>
-        <p class="about-lede">Many clinical trials stop before they finish. Of the 2019 trials that have finished, 18.4% were terminated, withdrawn or suspended. TrialSight flags that risk at registration, while the design can still change, and says why.</p>
-      </div>
-
-      <div class="about-grid">
-        <article class="topic">
-          <h3>The data</h3>
-          <p>Public trial records from <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>, through the <a href="https://aact.ctti-clinicaltrials.org/" target="_blank" rel="noopener">AACT database</a> of the Clinical Trials Transformation Initiative. Data version <span data-meta="data_version">20261115</span> holds 24,235 trials registered in 2019, 16,808 of them finished. Only what is known at registration is used; a trial's recorded stop reason is never a model input.</p>
-        </article>
-        <article class="topic">
-          <h3>The model</h3>
-          <p>A blend of XGBoost and a neural network, chosen from seven tuned model families and calibrated so its output reads as a probability. On held-out trials it reaches a PR-AUC of 0.513 (random: 0.185) and a ROC-AUC of 0.796, and it flags trials that stopped a median 34.5 months ahead. Registry version 8 is the champion this site serves.</p>
-        </article>
-        <article class="topic">
-          <h3>The agent and its evaluation</h3>
-          <p>For each trial the agent retrieves similar past trials, groups their stop reasons into themes, compares designs, and has Claude write the report. Tested on 50 held-out trials:</p>
-          <table class="evals">
-            <thead><tr><th scope="col">Measure</th><th scope="col">Result</th><th scope="col">Target</th></tr></thead>
-            <tbody>
-              <tr><td>Citations valid</td><td data-meta="citation_validity">100%</td><td>98%</td></tr>
-              <tr><td>Claims grounded in the evidence</td><td data-meta="grounding">100%</td><td>90%</td></tr>
-              <tr><td>Recorded stop reason among likely reasons</td><td data-meta="reason_match">70%</td><td>70%</td></tr>
-              <tr><td>Declined for thin evidence</td><td data-meta="declined">4 of 50</td><td></td></tr>
-            </tbody>
-          </table>
-        </article>
-        <article class="topic">
-          <h3>The MLOps stack</h3>
-          <ul class="stack">
-            <li><b>Data pipeline</b> Airflow on Cloud Composer, versioned with DVC in Cloud Storage, BioBERT embeddings on a Vertex AI GPU.</li>
-            <li><b>Model pipeline</b> Vertex AI Pipelines with MLflow tracking and Fairlearn bias checks; the registry's champion moves only if the new model is not worse.</li>
-            <li><b>Deployment</b> GitHub Actions deploys the champion and this agent to Cloud Run and verifies it.</li>
-            <li><b>Monitoring</b> Cloud Monitoring alerts, and a weekly decay and drift check that can start retraining.</li>
-          </ul>
-        </article>
-      </div>
-
-      <div class="team">
-        <h3>The team</h3>
-        <p class="team-sub">Northeastern University, MLOps capstone, fall 2026.</p>
-        <ul class="team-list">
-          <li><a href="https://github.com/atharvamahadik" target="_blank" rel="noopener">Atharva Nilesh Mahadik</a></li>
-          <li><a href="https://github.com/danushgopinath" target="_blank" rel="noopener">Danush Gopinath</a></li>
-          <li><a href="https://github.com/NithishBhat" target="_blank" rel="noopener">Nithish Bhat</a></li>
-          <li><a href="https://github.com/PavanchytanyaD" target="_blank" rel="noopener">Pavanchytanya Dharmapuri</a></li>
-          <li><a href="https://github.com/sathyaa23" target="_blank" rel="noopener">Sathyasai Rajan</a></li>
-          <li><a href="https://github.com/Sivapriya2123" target="_blank" rel="noopener">Sivapriya Sugumaran</a></li>
-        </ul>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="foot">
@@ -284,7 +229,7 @@
       <h3>Project</h3>
       <a href="https://github.com/PavanchytanyaD/clinical-trial-termination-prediction" target="_blank" rel="noopener">Source code on GitHub</a>
       <a href="#how">How it works</a>
-      <a href="#about">About and team</a>
+      <a href="/about">About and team</a>
     </div>
     <div class="foot-col">
       <h3>Data</h3>
@@ -305,6 +250,6 @@
   <div class="wrap foot-meta"><span id="foot"></span></div>
 </footer>
 
-<script src="/static/app.js?v=5" defer></script>
+<script src="/static/app.js?v=6" defer></script>
 </body>
 </html>
