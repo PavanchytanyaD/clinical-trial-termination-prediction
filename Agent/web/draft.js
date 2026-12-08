@@ -1,8 +1,8 @@
 "use strict";
 
 // "Enter trial details": a form with every input the model uses, rendered
-// from /api/draft/form. It can be filled from an example, an NCT number or a
-// protocol PDF; the result opens in the same pop-up as a registered trial.
+// from /api/draft/form. It can be filled from an example or an NCT number;
+// the result opens in the same pop-up as a registered trial.
 // Uses the helpers of app.js (loaded first).
 
 (() => {
@@ -44,9 +44,9 @@
     } else if (f.kind === "multi") {
       input = `<div class="dchecks" role="group" aria-labelledby="${id(f.key)}-l"${desc}>${f.options.map(([v, l]) =>
         `<label class="dcheck"><input type="checkbox" name="${f.key}" value="${esc(v)}"><span>${esc(l)}</span></label>`).join("")}</div>`;
-      return `<div class="df wide" data-key="${f.key}"><span class="lab" id="${id(f.key)}-l">${esc(f.label)}<span class="pdf-tag">From PDF</span></span>${input}${help}</div>`;
+      return `<div class="df wide" data-key="${f.key}"><span class="lab" id="${id(f.key)}-l">${esc(f.label)}</span>${input}${help}</div>`;
     } else if (f.kind === "check") {
-      return `<div class="df" data-key="${f.key}"><label class="dcheck dcheck-one"><input type="checkbox" id="${id(f.key)}" name="${f.key}"${desc}><span>${esc(f.label)}</span><span class="pdf-tag">From PDF</span></label>${help}</div>`;
+      return `<div class="df" data-key="${f.key}"><label class="dcheck dcheck-one"><input type="checkbox" id="${id(f.key)}" name="${f.key}"${desc}><span>${esc(f.label)}</span></label>${help}</div>`;
     } else if (f.kind === "textarea" || f.kind === "lines") {
       const count = ["inclusion", "exclusion"].includes(f.key) ? `<span class="dcount" id="${id(f.key)}-n"></span>` : "";
       input = `<textarea id="${id(f.key)}" name="${f.key}" rows="${ROWS[f.key] || 3}"${desc}></textarea>${count}`;
@@ -58,7 +58,7 @@
       input = `<input id="${id(f.key)}" name="${f.key}" maxlength="1000"${desc}>`;
     }
     const wide = WIDE.has(f.kind) || ["official_title", "brief_title", "lead_sponsor"].includes(f.key) ? " wide" : "";
-    return `<div class="df${wide}" data-key="${f.key}"><label class="lab" for="${id(f.key)}">${esc(f.label)}<span class="pdf-tag">From PDF</span></label>${input}${help}</div>`;
+    return `<div class="df${wide}" data-key="${f.key}"><label class="lab" for="${id(f.key)}">${esc(f.label)}</label>${input}${help}</div>`;
   }
 
   function render() {
@@ -74,8 +74,6 @@
       </div>`;
     $("#dReset").addEventListener("click", () => { fill(spec.defaults, "manual"); hintTop(""); });
     formEl.addEventListener("input", (e) => {
-      const box = e.target.closest(".df");
-      if (box) box.classList.remove("from-pdf");
       if (["df-inclusion", "df-exclusion"].includes(e.target.id)) counts();
     });
   }
@@ -102,10 +100,9 @@
       $(`#${id(k)}`).value = v ?? "";
     }
   }
-  function fill(values, src, highlight = []) {
+  function fill(values, src) {
     for (const k of Object.keys(fields)) setField(k, values[k] ?? spec.defaults[k]);
     formEl.dataset.split = values.criteria_split === false ? "0" : "1";
-    $$(".df", formEl).forEach((b) => b.classList.toggle("from-pdf", highlight.includes(b.dataset.key)));
     source = src;
     if (src !== "example") $("#dExample").value = "";
     counts();
@@ -131,11 +128,6 @@
     render();
     fill(spec.defaults, "manual");
     $("#dExample").insertAdjacentHTML("beforeend", spec.examples.map((x) => `<option value="${x.nct_id}">${esc(x.title)} (${x.nct_id})</option>`).join(""));
-    const p = spec.pdf;
-    $("#dPdfHint").textContent = p.enabled
-      ? `AI reads the PDF and fills only what it states; check the highlighted fields. Up to ${p.per_day} a day, ${p.max_mb} MB and ${p.max_pages} pages. The file is not kept.`
-      : "Reading PDFs needs Claude, which is off on this server.";
-    $("#dPdf").disabled = !p.enabled;
   }
 
   function hintTop(text, err = false) {
@@ -162,30 +154,6 @@
     if (!NCT.test(nct)) { hintTop("An NCT number looks like NCT04209790: NCT and eight digits.", true); return; }
     $("#dExample").value = "";
     prefill(nct, "example");
-  });
-
-  $("#dPdf").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    const p = spec.pdf;
-    if (file.type && file.type !== "application/pdf") { hintTop("Choose a PDF file.", true); return; }
-    if (file.size > p.max_mb * 1048576) { hintTop(`The PDF is larger than ${p.max_mb} MB.`, true); return; }
-    hintTop(`Reading ${file.name}… this takes up to a minute.`);
-    $("#dPdf").disabled = true;
-    try {
-      const r = await fetch("/api/draft/pdf", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/pdf" }, body: file });
-      if (r.status === 401) return toSignIn();
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) { hintTop(body.detail || `The PDF could not be read (${r.status}).`, true); return; }
-      fill({ ...spec.defaults, ...body.values }, "pdf", body.filled);
-      const n = body.filled.length;
-      hintTop(n ? `Filled ${n} field${n === 1 ? "" : "s"} from the PDF (highlighted). Check them and fill in the rest before scoring. ${body.uses_left_today} PDF${body.uses_left_today === 1 ? "" : "s"} left today.`
-        : "The PDF did not state any of the form's fields clearly, so nothing was filled.", !n);
-      const first = $(".df.from-pdf", formEl);
-      if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
-    } catch { hintTop("The upload failed. Try again in a moment.", true); }
-    finally { $("#dPdf").disabled = !spec.pdf.enabled; }
   });
 
   // ---------- score ----------
@@ -220,7 +188,6 @@
 // The result of a typed-in trial, in the pop-up: the score as for a
 // registered trial, labelled with its source, then the agent.
 function renderDraft(l, message) {
-  const label = l.source === "pdf" ? "From PDF" : "Entered by you";
   openModal(l.draft_id, "Your trial");
   const s = l.score || {}, d = l.design || {};
   const p = Math.max(0, Math.min(1, s.probability || 0));
@@ -237,11 +204,11 @@ function renderDraft(l, message) {
   ].filter(([, v]) => v != null);
   out.innerHTML = `
     <div class="card t-head">
-      <p class="t-src"><span class="src-tag${l.source === "pdf" ? " pdf" : ""}">${label}</span></p>
+      <p class="t-src"><span class="src-tag">Entered by you</span></p>
       <h3 class="t-title">${esc(l.title)}</h3>
       ${facts.length ? `<ul class="t-facts">${facts.map((f) => `<li title="${esc(f)}">${esc(f)}</li>`).join("")}</ul>` : ""}
     </div>
-    ${riskCard(p, bandOf(s.band), l.index_stop_rate, `<p class="live-label"><span class="live-dot" aria-hidden="true"></span>${l.source === "pdf" ? "Score from your PDF" : "Score from your details"}</p>`)}
+    ${riskCard(p, bandOf(s.band), l.index_stop_rate, `<p class="live-label"><span class="live-dot" aria-hidden="true"></span>Score from your details</p>`)}
     <div class="card sec">
       <h3>The trial</h3>
       ${l.summary ? `<p class="t-sum clamp" id="tsum">${esc(l.summary)}</p><button type="button" class="link-btn" id="tsumMore" hidden>Show the full summary</button>` : ""}

@@ -265,10 +265,8 @@ Results ([`eval/results/summary.md`](eval/results/summary.md), per trial in
 - A trial that is not registered: `GET /api/draft/form` (the form: every
   model input, with the real category values), `GET
   /api/draft/prefill/{nct_id}` (a registered trial's values, from the same
-  API record the NCT lookup uses), `POST /api/draft/score` (score the form)
-  and `POST /api/draft/pdf` (a protocol PDF as the request body; Claude
-  fills only what the document states, every value checked against a
-  verbatim quote; 10 a day per account, 5 MB, 40 pages, not stored). The
+  API record the NCT lookup uses) and `POST /api/draft/score` (score the
+  form). The
   form is reshaped into the same AACT-style tables as an API record
   ([`agent/draft.py`](agent/draft.py)) and goes through the same feature
   code, so a registered trial typed in scores exactly as its NCT lookup
@@ -409,7 +407,7 @@ model, so changing the provider means changing that one file.
 | [`agent/evaluate.py`](agent/evaluate.py) | evaluation against the scoping targets |
 | [`agent/service.py`](agent/service.py) | FastAPI service |
 | [`agent/users.py`](agent/users.py), [`agent/accounts.py`](agent/accounts.py) | accounts, session cookie, admin CLI; the sign-in routes and the login gate |
-| [`agent/draft.py`](agent/draft.py), [`agent/pdfread.py`](agent/pdfread.py) | trials typed in on the page; prefill from a protocol PDF |
+| [`agent/draft.py`](agent/draft.py) | trials typed in on the page: the form, prefill, the same tables as a registry record |
 | [`agent/ctgov.py`](agent/ctgov.py), [`agent/textvec.py`](agent/textvec.py) | any trial from the ClinicalTrials.gov API: features with the pipeline's code, BioBERT on the CPU; the "Find a trial" search |
 | [`tests/`](tests) | pytest suite (Claude stubbed) |
 | [`eval/`](eval) | gold sets, per-trial results, summaries and the evaluated reports |

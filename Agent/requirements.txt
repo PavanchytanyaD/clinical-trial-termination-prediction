@@ -16,5 +16,3 @@ fastapi==0.165.2
 uvicorn==0.55.0
 pydantic==2.14.4
 markdown==3.11.4
-# text of uploaded protocol PDFs (agent/pdfread.py)
-pypdf==7.3.1

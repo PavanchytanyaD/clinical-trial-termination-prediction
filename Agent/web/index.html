@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/static/styles.css?v=11">
+<link rel="stylesheet" href="/static/styles.css?v=12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -181,7 +181,7 @@
 
       <div id="paneForm" role="tabpanel" aria-labelledby="tabForm" hidden>
         <div class="card draft-tools">
-          <p class="dt-lede">For a trial that is not registered yet. Every input the model uses is below; start from an example, a registered trial or a PDF, then edit anything.</p>
+          <p class="dt-lede">For a trial that is not registered yet. Every input the model uses is below; start from an example or a registered trial, then edit anything.</p>
           <div class="dt-row">
             <div class="dt-item">
               <label for="dExample" class="lab">Start from an example</label>
@@ -194,11 +194,6 @@
                 <button type="submit" class="btn btn-quiet">Fill</button>
               </div>
             </form>
-            <div class="dt-item">
-              <label for="dPdf" class="lab">Fill from a protocol PDF</label>
-              <input type="file" id="dPdf" accept="application/pdf,.pdf">
-              <p class="hint" id="dPdfHint">AI reads the PDF and fills only what it states.</p>
-            </div>
           </div>
           <p class="hint" id="dHint" aria-live="polite"></p>
         </div>
@@ -307,8 +302,8 @@
   <div class="modal-body"><div class="an-out" id="out" aria-live="polite"></div></div>
 </dialog>
 
-<script src="/static/nav.js?v=11" defer></script>
-<script src="/static/app.js?v=11" defer></script>
-<script src="/static/draft.js?v=11" defer></script>
+<script src="/static/nav.js?v=12" defer></script>
+<script src="/static/app.js?v=12" defer></script>
+<script src="/static/draft.js?v=12" defer></script>
 </body>
 </html>

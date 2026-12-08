@@ -417,11 +417,9 @@ body.modal-open { overflow: hidden; }
 /* the trial form */
 .draft-tools { display: grid; gap: 14px; }
 .dt-lede { color: var(--ink-2); font-size: 15px; max-width: 75ch; }
-.dt-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
+.dt-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
 .dt-item { min-width: 0; }
-.dt-item select, .dt-item input[type="file"] { width: 100%; }
-.dt-item input[type="file"] { font: 500 14px var(--sans); color: var(--ink-2); padding: 10px 0; }
-.dt-item input[type="file"]::file-selector-button { font: 600 14px var(--sans); color: var(--teal); background: transparent; border: 1.5px solid var(--line-2); border-radius: 999px; padding: 9px 16px; margin-right: 10px; cursor: pointer; }
+.dt-item select { width: 100%; }
 #dHint:empty { display: none; }
 .draft-form { display: grid; gap: 16px; margin-top: 16px; }
 .dgroup { margin: 0; padding: 20px 24px 22px; }
@@ -442,15 +440,11 @@ body.modal-open { overflow: hidden; }
 .dcheck input { width: 16px; height: 16px; accent-color: var(--teal); margin: 0; }
 .dcheck:has(input:checked) { border-color: var(--teal); background: var(--teal-soft); }
 .dcheck-one { align-self: flex-start; margin-top: 22px; }
-.pdf-tag { display: none; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber-ink); }
-.df.from-pdf { box-shadow: 0 0 0 2px var(--amber); background: color-mix(in srgb, var(--amber-soft) 55%, transparent); padding: 8px; margin: -8px; }
-.df.from-pdf .pdf-tag { display: inline-block; }
 .draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 4px 0 8px; }
 .draft-actions .hint { margin: 0; color: var(--high); flex: 1 1 100%; }
 .draft-actions .hint:empty { display: none; }
 .t-src { margin-bottom: 8px; }
 .src-tag { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 3px 11px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); }
-.src-tag.pdf { background: var(--amber-soft); color: var(--amber-ink); }
 
 /* landing page (signed out) */
 .land { padding: 96px 0 120px; }

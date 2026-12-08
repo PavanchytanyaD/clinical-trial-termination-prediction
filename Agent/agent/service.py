@@ -75,8 +75,8 @@ from fastapi.staticfiles import StaticFiles
 import pandas as pd
 from pydantic import BaseModel, Field
 
-from agent import (accounts, config, ctgov, draft as drafts, llm, pdfread,
-                   textvec, users)
+from agent import (accounts, config, ctgov, draft as drafts, llm, textvec,
+                   users)
 
 logger = logging.getLogger("service")
 NCT_RE = re.compile(r"^NCT\d{8}$")
@@ -140,9 +140,9 @@ class StreamRequest(BaseModel):
 
 class DraftRequest(BaseModel):
     """Body of POST /api/draft/score: the form's values and where they
-    came from (typed in, an example or NCT number, or a PDF)."""
+    came from (typed in, or prefilled from an example or NCT number)."""
     draft: dict
-    source: Literal["manual", "example", "pdf"] = "manual"
+    source: Literal["manual", "example"] = "manual"
 
 
 # Trials the "Enter trial details" picker can fill the form with: the
@@ -156,7 +156,6 @@ DRAFT_EXAMPLES = [
     ("NCT05522959", "Cardio-oncology rehabilitation exercise (2022)"),
     ("NCT06008197", "Finerenone in hospitalized heart failure (2023)"),
 ]
-PDF_PER_DAY = int(os.environ.get("AGENT_PDF_PER_DAY", "10"))
 
 
 class PredictRequest(BaseModel):
@@ -608,14 +607,11 @@ def create_app(explainer_factory=None):
 
     @app.get("/api/draft/form")
     def draft_form(user=Depends(accounts.require_user)):
-        """The form's fields (labels, options, defaults, help), the example
-        trials it can be filled with, and the PDF limits."""
+        """The form's fields (labels, options, defaults, help) and the
+        example trials it can be filled with."""
         return {"groups": drafts.form(), "defaults": drafts.defaults(),
                 "examples": [{"nct_id": n, "title": t}
-                             for n, t in DRAFT_EXAMPLES],
-                "pdf": {"enabled": llm.enabled(), "per_day": PDF_PER_DAY,
-                        "max_mb": pdfread.MAX_BYTES // 2**20,
-                        "max_pages": pdfread.MAX_PAGES}}
+                             for n, t in DRAFT_EXAMPLES]}
 
     @app.get("/api/draft/prefill/{nct_id}")
     def draft_prefill(nct_id: str, user=Depends(accounts.require_user)):
@@ -667,49 +663,6 @@ def create_app(explainer_factory=None):
             "model_version": os.environ.get("AGENT_MODEL_VERSION"),
             "draft": d,
         }
-
-    @app.post("/api/draft/pdf")
-    async def draft_pdf(request: Request,
-                        user=Depends(accounts.require_user)):
-        """Read a protocol or synopsis PDF (sent as the request body,
-        Content-Type application/pdf) and return the form values it states,
-        each checked against the document (agent/pdfread.py). Uses Claude,
-        so it is limited per account per day. The file is not kept."""
-        if not llm.enabled():
-            raise HTTPException(503, "Reading PDFs needs Claude, which is "
-                                     "off on this server.")
-        if request.headers.get("content-type", "").split(";")[0] \
-                != "application/pdf":
-            raise HTTPException(415, "Upload a PDF file.")
-        size = int(request.headers.get("content-length") or 0)
-        if size > pdfread.MAX_BYTES:
-            raise HTTPException(413, "The PDF is larger than "
-                                     f"{pdfread.MAX_BYTES // 2**20} MB.")
-        data = bytearray()
-        async for chunk in request.stream():
-            data += chunk
-            if len(data) > pdfread.MAX_BYTES:
-                raise HTTPException(413, "The PDF is larger than "
-                                         f"{pdfread.MAX_BYTES // 2**20} MB.")
-        try:
-            text = await asyncio.to_thread(pdfread.pdf_text, bytes(data))
-        except pdfread.PdfError as exc:
-            raise HTTPException(422, str(exc))
-        finally:
-            data.clear()
-        try:
-            left = users.use_quota(app.state.users, user["email"], "pdf",
-                                   PDF_PER_DAY)
-        except users.AuthError as exc:
-            raise HTTPException(429, str(exc))
-        try:
-            values = await pdfread.extract(text)
-        except llm.LLMError as exc:
-            logger.error("PDF extraction failed: %s", exc)
-            raise HTTPException(503, "Claude is not available right now. "
-                                     "Try again later.")
-        return {"values": values, "filled": sorted(values),
-                "uses_left_today": left}
 
     @app.get("/api/join")
     def join(cond: str, loc: str = "", status: str = "open",

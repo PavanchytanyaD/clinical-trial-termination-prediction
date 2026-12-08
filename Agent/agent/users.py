@@ -237,26 +237,6 @@ def reset_password(store, email, password=None):
     return password
 
 
-def use_quota(store, email, name, limit, today=None):
-    """Count one use of a limited feature (`name`, e.g. "pdf") for today on
-    the account record; returns the uses left, or AuthError when the day's
-    limit is reached. Kept on the account so it holds across restarts and
-    instances."""
-    today = today or datetime.now(timezone.utc).date().isoformat()
-    record = store.get(email)
-    if record is None:
-        raise AuthError("No such account.")
-    quota = record.setdefault("quota", {})
-    day, used = quota.get(name, [today, 0])
-    used = used if day == today else 0
-    if used >= limit:
-        raise AuthError(f"The daily limit of {limit} is reached. Try again "
-                        "tomorrow.")
-    quota[name] = [today, used + 1]
-    store.put(record)
-    return limit - used - 1
-
-
 # ---------------------------------------------------------------------------
 # Session cookie
 # ---------------------------------------------------------------------------

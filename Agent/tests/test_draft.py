@@ -1,22 +1,19 @@
-"""Trials typed in on the page (agent/draft.py) and the PDF prefill
-(agent/pdfread.py): the form gives exactly the inputs of the NCT fetch, the
-endpoints validate and gate, and Claude's PDF answers are checked against
-the document. Registry and Claude are mocked."""
+"""Trials typed in on the page (agent/draft.py): the form gives exactly the
+inputs of the NCT fetch, and the endpoints validate and gate. The registry
+is mocked."""
 
 import copy
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import accounts, ctgov, draft, llm, pdfread
+from agent import accounts, ctgov, draft
 from agent.graph import Resources
 from agent.service import create_app
 
 from test_registry import NEW, STUDY, registry
 
 CODE = "test-code"
-PDF = (Path(__file__).parent / "fixtures" / "synopsis.pdf").read_bytes()
 
 
 class FeatureScorer:
@@ -131,7 +128,7 @@ def test_form_definition(tiny_index):
         phase = next(f for g in body["groups"] for f in g["fields"]
                      if f["key"] == "phase")
         assert ["PHASE1/PHASE2", "Phase 1 / phase 2"] in phase["options"]
-        assert body["examples"] and body["pdf"]["per_day"] >= 1
+        assert body["examples"] and "pdf" not in body
 
 
 def test_draft_validation(tiny_index):
@@ -175,77 +172,3 @@ def test_agent_run_for_a_draft_needs_code_and_matching_id(tiny_index):
         wrong = {"nct_id": did, "draft": d | {"n_arms": 7}}
         assert c.post("/api/explain/stream", json=wrong,
                       headers=h).status_code == 422
-
-
-# ---------- the PDF prefill ----------
-
-def test_pdf_text_and_limits():
-    text = pdfread.pdf_text(PDF)
-    assert "Drug Q" in text and "FEV1" in text
-    with pytest.raises(pdfread.PdfError):
-        pdfread.pdf_text(b"not a pdf at all")
-    with pytest.raises(pdfread.PdfError):
-        pdfread.pdf_text(b"%PDF-" + b"0" * (pdfread.MAX_BYTES + 1))
-    with pytest.raises(pdfread.PdfError):
-        pdfread.pdf_text(b"%PDF-1.4 broken")
-
-
-def test_claude_answers_are_checked_against_the_document():
-    text = pdfread.pdf_text(PDF)
-    entries = [
-        {"key": "phase", "value": "PHASE2", "quote": "Phase: Phase 2."},
-        {"key": "n_arms", "value": "2", "quote": "Number of arms: 2"},
-        {"key": "allocation", "value": "RANDOMIZED", "quote": "randomized"},
-        {"key": "n_sites", "value": "12",
-         "quote": "Planned number of sites: 12"},
-        {"key": "brief_title", "value": "A Phase 2 Study of Drug Q in Adults "
-         "With Asthma", "quote": "A Phase 2 Study of Drug Q"},
-        # invented: the quote is not in the document
-        {"key": "dmc", "value": "yes", "quote": "an independent DMC"},
-        # not an allowed value
-        {"key": "masking", "value": "BLIND", "quote": "double-blind"},
-        # text that is not in the document
-        {"key": "brief_summary", "value": "Drug Q cures asthma.",
-         "quote": "Drug Q"},
-        {"key": "min_age", "value": "eighteen", "quote": "aged 18"},
-    ]
-    got = pdfread.check(entries, text)
-    assert got == {"phase": "PHASE2", "n_arms": 2,
-                   "allocation": "RANDOMIZED", "n_sites": 12,
-                   "brief_title": "A Phase 2 Study of Drug Q in Adults With "
-                                  "Asthma"}
-
-
-def test_pdf_endpoint(tiny_index, monkeypatch):
-    calls = []
-
-    async def fake_claude(system, prompt, schema, model=None, **kw):
-        calls.append(prompt)
-        assert "Drug Q" in prompt and schema["required"] == ["fields"]
-        return {"fields": [
-            {"key": "phase", "value": "PHASE2", "quote": "Phase: Phase 2."},
-            {"key": "n_arms", "value": "2", "quote": "Number of arms: 2"},
-            {"key": "dmc", "value": "yes", "quote": "invented"}]}
-    monkeypatch.setattr(llm, "complete_json", fake_claude)
-    import agent.service as service
-    monkeypatch.setattr(service, "PDF_PER_DAY", 2)
-    h = {"Content-Type": "application/pdf"}
-    with client(tiny_index) as c:
-        assert c.post("/api/draft/pdf", content=PDF,
-                      headers=h).status_code == 401
-        sign_in(c)
-        r = c.post("/api/draft/pdf", content=PDF, headers=h)
-        assert r.status_code == 200
-        assert r.json()["values"] == {"phase": "PHASE2", "n_arms": 2}
-        assert r.json()["filled"] == ["n_arms", "phase"]
-        assert r.json()["uses_left_today"] == 1
-        assert c.post("/api/draft/pdf", content=b"hello",
-                      headers={"Content-Type": "text/plain"}
-                      ).status_code == 415
-        assert c.post("/api/draft/pdf", content=b"not a pdf",
-                      headers=h).status_code == 422
-        assert c.post("/api/draft/pdf", content=PDF,
-                      headers=h).status_code == 200
-        r = c.post("/api/draft/pdf", content=PDF, headers=h)
-        assert r.status_code == 429                    # daily limit
-    assert len(calls) == 2                              # no call when refused
