@@ -13,6 +13,9 @@ const cap = (s) => String(s || "").replace(/^\w/, (c) => c.toUpperCase());
 const words = (s) => cap(String(s || "").replace(/_/g, " ").toLowerCase());
 const phase = (p) => (!p || p === "NA" || p === "UNKNOWN" ? "No phase" : String(p).replace("EARLY_PHASE1", "Early phase 1").replace(/PHASE(\d)/g, "Phase $1").replace("/", " / "));
 const NCT = /^NCT\d{8}$/;
+// a trial typed in on the page (draft.js); currentDraft = {id, draft, result}
+const isDraftId = (id) => /^DRAFT[0-9A-F]{8}$/.test(String(id || ""));
+let currentDraft = null;
 const OPEN_LABEL = { RECRUITING: "Recruiting", NOT_YET_RECRUITING: "Not yet recruiting", ENROLLING_BY_INVITATION: "Enrolling by invitation", AVAILABLE: "Available" };
 
 // Trials with a saved analysis worth opening first.
@@ -62,9 +65,11 @@ const dialog = $("#trial");
 const out = $("#out");
 let opener = null;
 
-function openModal(id) {
-  $("#trialTitle").textContent = id;
+function openModal(id, label) {
+  dialog.dataset.id = id;
+  $("#trialTitle").textContent = label || id;
   $("#trialLink").href = ctgov(id);
+  $("#trialLink").hidden = isDraftId(id);
   if (!dialog.open) {
     opener = document.activeElement;
     dialog.showModal();
@@ -172,6 +177,12 @@ async function show(id) {
 function offer(id, message, slot) {
   const box = slot || out;
   const head = `<h3>Full analysis by the agent</h3>`;
+  if (replayOn && !message && isDraftId(id)) {
+    box.innerHTML = `
+      <div class="card gate">${head}
+        <p>Saved runs exist only for registered trials with a saved analysis. Switch off <b>Replay saved runs</b> to have the agent analyze your trial live (about a minute, needs the team's access code).</p></div>`;
+    return;
+  }
   if (replayOn && !message) {
     box.innerHTML = `
       <div class="card gate">${head}
@@ -248,7 +259,7 @@ function watch(r) {
 }
 
 // A failed live run goes back to the trial, with the message.
-const back = (id, msg) => liveView(id, msg);
+const back = (id, msg) => (isDraftId(id) && currentDraft ? renderDraft(currentDraft.result, msg) : liveView(id, msg));
 
 async function write(id, code) {
   const ctrl = new AbortController();
@@ -262,7 +273,7 @@ async function write(id, code) {
     const r = await fetch("/api/explain/stream", {
       method: "POST", signal: ctrl.signal, credentials: "same-origin",
       headers: { "Content-Type": "application/json", ...(code ? { "X-Access-Code": code } : {}) },
-      body: JSON.stringify({ nct_id: id }),
+      body: JSON.stringify(isDraftId(id) ? { nct_id: id, draft: currentDraft?.draft } : { nct_id: id }),
     });
     if (r.status === 401) { accessCode = ""; return back(id, "That access code is not right."); }
     if (r.status === 404) return back(id, `ClinicalTrials.gov has no study ${id}.`);
@@ -297,7 +308,7 @@ async function write(id, code) {
 // ---------- the report ----------
 function riskCard(p, band, avg, extra = "") {
   return `<div class="card risk">${extra}
-      <div class="risk-num">${Math.round(p * 100)}<small>%</small></div>
+      <div class="risk-num">${Math.round(p * 100) < 1 ? "&lt;1" : Math.round(p * 100)}<small>%</small></div>
       <div class="risk-side">
         <p class="risk-what">chance this trial stops early</p>
         <span class="band ${band}">${cap(band)} risk</span>
@@ -377,13 +388,12 @@ function render(r, opts = {}) {
       <thead><tr><th scope="col">Trial</th><th scope="col">Recorded reason</th><th scope="col">Similarity</th></tr></thead><tbody>${ev}</tbody></table></div></div>` : ""}
 
     <div class="card enroll" id="enroll" aria-live="polite"></div>
-    ${outcomeCard(r)}`;
+    ${isDraftId(r.nct_id) ? "" : outcomeCard(r)}`;
 
   $("#watch").addEventListener("click", () => watch(r));
   $("#watch").title = replayOn ? "Replays the saved run step by step (no Claude call)" : "Runs the agent live with Claude and writes a new analysis";
-  wireReveal(r.nct_id);
+  if (!isDraftId(r.nct_id)) { wireReveal(r.nct_id); liveLine(r); }
   enrollBox(r.nct_id, r.conditions);
-  liveLine(r);
   toTop();
 }
 
@@ -411,7 +421,7 @@ async function liveLine(r) {
   let l = null;
   try { l = await getJSON(`/api/live/${r.nct_id}`); } catch { return; }
   const card = $(".risk", out);
-  if (!card || !card.isConnected || $("#trialTitle").textContent !== r.nct_id) return;
+  if (!card || !card.isConnected || dialog.dataset.id !== r.nct_id) return;
   const then = r.score?.probability;
   card.insertAdjacentHTML("beforeend", `<p class="live-now"><span class="live-dot" aria-hidden="true"></span>Live score now: <b>${pct(l.score?.probability)}</b>. The analysis was written with the score at the time${then != null ? ` (${pct(then)})` : ""}.</p>`);
 }
@@ -429,7 +439,7 @@ async function liveView(id, message) {
       : esc(e.detail || "The service did not answer. Try again in a moment.")}</p></div>`;
     return;
   }
-  if ($("#trialTitle").textContent !== id || !dialog.open) return;
+  if (dialog.dataset.id !== id || !dialog.open) return;
   const s = l.score || {}, d = l.design || {};
   const p = Math.max(0, Math.min(1, s.probability || 0));
   const facts = [phase(l.phase), l.lead_sponsor || words(l.sponsor_class), l.conditions, l.registered && `Registered ${l.registered}`].filter(Boolean);
@@ -491,7 +501,7 @@ async function enrollBox(id, conditionsText) {
   const slot = $("#enroll");
   if (!slot) return;
   let info = null;
-  try { info = await getJSON(`/api/enrollment/${id}`); } catch { info = null; }
+  if (!isDraftId(id)) { try { info = await getJSON(`/api/enrollment/${id}`); } catch { info = null; } }
   if (!slot.isConnected) return;
   const conds = condList(info?.conditions || conditionsText);
   const similar = conds.length ? `<button type="button" class="btn ${info?.recruiting ? "btn-quiet" : "btn-primary"} btn-sm" id="similar">Find similar recruiting trials</button>` : "";
@@ -505,7 +515,7 @@ async function enrollBox(id, conditionsText) {
     slot.className = "card enroll";
     slot.innerHTML = `<span class="enroll-ico">${ICON_SEARCH}</span><div>
       <h3>Looking for a trial like this one?</h3>
-      <p>This trial is not taking new participants. Find studies on ${conds.length ? esc(conds.join(", ")) : "the same conditions"} that are recruiting now, then check eligibility and talk to your doctor.</p>
+      <p>${isDraftId(id) ? "" : "This trial is not taking new participants. "}Find studies on ${conds.length ? esc(conds.join(", ")) : "the same conditions"} that are recruiting now, then check eligibility and talk to your doctor.</p>
       <div class="enroll-act">${similar}</div></div>`;
   }
   $("#similar")?.addEventListener("click", () => {

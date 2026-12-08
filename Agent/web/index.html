@@ -145,7 +145,7 @@
       <div class="sec-head sec-head-row">
         <div>
           <h2 id="anTitle">Analyze a trial</h2>
-          <p>Enter any NCT number from ClinicalTrials.gov, or open an example with a saved analysis.</p>
+          <p>Enter any NCT number from ClinicalTrials.gov, open an example with a saved analysis, or type in the details of a trial that is not registered.</p>
         </div>
         <label class="switch" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude.">
           <input type="checkbox" class="replay-input" role="switch">
@@ -154,24 +154,57 @@
         </label>
       </div>
 
-      <div class="an-top">
-        <div class="card card-input">
-          <form id="form" autocomplete="off" novalidate>
-            <label for="nct" class="lab">NCT number</label>
-            <div class="input-row">
-              <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04209790" maxlength="11" aria-describedby="hint">
-              <button type="submit" class="btn btn-primary">Analyze</button>
-            </div>
-          </form>
-          <p class="hint" id="hint">Any registered trial. The score is computed from its ClinicalTrials.gov record.</p>
-        </div>
+      <div class="seg" role="tablist" aria-label="How to give the trial">
+        <button type="button" role="tab" id="tabNct" aria-controls="paneNct" aria-selected="true">Look up by NCT number</button>
+        <button type="button" role="tab" id="tabForm" aria-controls="paneForm" aria-selected="false" tabindex="-1">Enter trial details</button>
+      </div>
 
-        <div class="card card-examples" id="examples">
-          <h3 class="card-title">Examples with a saved analysis</h3>
-          <ul id="exampleList" class="examples ex-grid"></ul>
+      <div id="paneNct" role="tabpanel" aria-labelledby="tabNct">
+        <div class="an-top">
+          <div class="card card-input">
+            <form id="form" autocomplete="off" novalidate>
+              <label for="nct" class="lab">NCT number</label>
+              <div class="input-row">
+                <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04209790" maxlength="11" aria-describedby="hint">
+                <button type="submit" class="btn btn-primary">Analyze</button>
+              </div>
+            </form>
+            <p class="hint" id="hint">Any registered trial. The score is computed from its ClinicalTrials.gov record.</p>
+          </div>
+
+          <div class="card card-examples" id="examples">
+            <h3 class="card-title">Examples with a saved analysis</h3>
+            <ul id="exampleList" class="examples ex-grid"></ul>
+          </div>
         </div>
       </div>
 
+      <div id="paneForm" role="tabpanel" aria-labelledby="tabForm" hidden>
+        <div class="card draft-tools">
+          <p class="dt-lede">For a trial that is not registered yet. Every input the model uses is below; start from an example, a registered trial or a PDF, then edit anything.</p>
+          <div class="dt-row">
+            <div class="dt-item">
+              <label for="dExample" class="lab">Start from an example</label>
+              <select id="dExample"><option value="">Choose a trial…</option></select>
+            </div>
+            <form class="dt-item" id="dNctForm" autocomplete="off" novalidate>
+              <label for="dNct" class="lab">Fill from an NCT number</label>
+              <div class="input-row">
+                <input id="dNct" inputmode="text" spellcheck="false" placeholder="NCT04209790" maxlength="11">
+                <button type="submit" class="btn btn-quiet">Fill</button>
+              </div>
+            </form>
+            <div class="dt-item">
+              <label for="dPdf" class="lab">Fill from a protocol PDF</label>
+              <input type="file" id="dPdf" accept="application/pdf,.pdf">
+              <p class="hint" id="dPdfHint">AI reads the PDF and fills only what it states.</p>
+            </div>
+          </div>
+          <p class="hint" id="dHint" aria-live="polite"></p>
+        </div>
+
+        <form id="draftForm" class="draft-form" novalidate></form>
+      </div>
     </div>
   </section>
 
@@ -276,5 +309,6 @@
 
 <script src="/static/nav.js?v=11" defer></script>
 <script src="/static/app.js?v=11" defer></script>
+<script src="/static/draft.js?v=11" defer></script>
 </body>
 </html>

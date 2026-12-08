@@ -340,7 +340,15 @@ class Built:
 
 def build(study):
     """Features, text, an index-style record and the outcome of a study."""
-    t = aact_tables(study)
+    locs = (study.get("protocolSection", {}).get("contactsLocationsModule")
+            or {}).get("locations") or []
+    return build_tables(aact_tables(study), locs)
+
+
+def build_tables(t, locations=()):
+    """Features, text, an index-style record and the outcome from the
+    AACT-style tables of one trial (from the API, or from a trial typed in
+    on the page, agent/draft.py)."""
     feats = structured(t)
     txt = texts(t)
     s = t["studies"].iloc[0]
@@ -365,9 +373,7 @@ def build(study):
         **txt,
         "stopped": status in STOPPED, "themes": "", "in_index": False,
     }
-    locs = (study.get("protocolSection", {}).get("contactsLocationsModule")
-            or {}).get("locations") or []
-    return Built(nct, feats, txt, record, status, why, locs)
+    return Built(nct, feats, txt, record, status, why, list(locations))
 
 
 # ---------------------------------------------------------------------------

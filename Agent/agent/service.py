@@ -75,7 +75,8 @@ from fastapi.staticfiles import StaticFiles
 import pandas as pd
 from pydantic import BaseModel, Field
 
-from agent import accounts, config, ctgov, llm, textvec, users
+from agent import (accounts, config, ctgov, draft as drafts, llm, pdfread,
+                   textvec, users)
 
 logger = logging.getLogger("service")
 NCT_RE = re.compile(r"^NCT\d{8}$")
@@ -131,8 +132,31 @@ class ExplainRequest(BaseModel):
 
 
 class StreamRequest(BaseModel):
-    """Body of POST /api/explain/stream: the trial to explain."""
+    """Body of POST /api/explain/stream: the trial to explain; for a trial
+    typed in on the page, its id (DRAFT...) and the draft itself."""
     nct_id: str = Field(..., examples=["NCT04137159"])
+    draft: dict | None = None
+
+
+class DraftRequest(BaseModel):
+    """Body of POST /api/draft/score: the form's values and where they
+    came from (typed in, an example or NCT number, or a PDF)."""
+    draft: dict
+    source: Literal["manual", "example", "pdf"] = "manual"
+
+
+# Trials the "Enter trial details" picker can fill the form with: the
+# examples with a saved analysis and a few recent registered trials.
+DRAFT_EXAMPLES = [
+    ("NCT04209790", "Neoadjuvant chemoradiation for resectable glioblastoma"),
+    ("NCT04169360", "ANS-6637 for drug craving in opioid use disorder"),
+    ("NCT04197219", "Pembrolizumab with axitinib in endometrial cancer"),
+    ("NCT04195321", "Norepinephrine vs phenylephrine for spinal hypotension"),
+    ("NCT06706336", "Radon mitigation for children with asthma (2024)"),
+    ("NCT05522959", "Cardio-oncology rehabilitation exercise (2022)"),
+    ("NCT06008197", "Finerenone in hospitalized heart failure (2023)"),
+]
+PDF_PER_DAY = int(os.environ.get("AGENT_PDF_PER_DAY", "10"))
 
 
 class PredictRequest(BaseModel):
@@ -566,6 +590,127 @@ def create_app(explainer_factory=None):
                 "conditions": conditions if isinstance(conditions, str)
                 else ""}
 
+    # ---------- trials typed in on the page (agent/draft.py) ----------
+
+    def register_draft(raw):
+        """Validate a draft and give the scorer and the index its inputs,
+        built by the same code as a registry trial; returns (id, draft,
+        built). ValueError for a bad draft."""
+        d = drafts.clean(raw)
+        did = drafts.draft_id(d)
+        built = ctgov.build_tables(drafts.tables(d, did))
+        res = app.state.explainer.resources
+        with app.state.build_lock:
+            vecs = textvec.encoder().encode(built.texts)
+            res.scorer.add_external(did, built.features, vecs)
+            res.index.add_external(built.record, vecs)
+        return did, d, built
+
+    @app.get("/api/draft/form")
+    def draft_form(user=Depends(accounts.require_user)):
+        """The form's fields (labels, options, defaults, help), the example
+        trials it can be filled with, and the PDF limits."""
+        return {"groups": drafts.form(), "defaults": drafts.defaults(),
+                "examples": [{"nct_id": n, "title": t}
+                             for n, t in DRAFT_EXAMPLES],
+                "pdf": {"enabled": llm.enabled(), "per_day": PDF_PER_DAY,
+                        "max_mb": pdfread.MAX_BYTES // 2**20,
+                        "max_pages": pdfread.MAX_PAGES}}
+
+    @app.get("/api/draft/prefill/{nct_id}")
+    def draft_prefill(nct_id: str, user=Depends(accounts.require_user)):
+        """The form's values for a registered trial, from its
+        ClinicalTrials.gov record (the data the NCT lookup uses)."""
+        nct = _clean_id(nct_id)
+        try:
+            study = ctgov.fetch(nct)
+        except ctgov.NotFound:
+            raise HTTPException(404, f"ClinicalTrials.gov has no study {nct}")
+        except ctgov.Unavailable:
+            raise HTTPException(503, "ClinicalTrials.gov is not answering "
+                                     "right now. Try again in a minute.")
+        try:
+            return {"nct_id": nct,
+                    "draft": drafts.clean(drafts.from_study(study))}
+        except ValueError as exc:
+            raise HTTPException(422, f"{nct} cannot be put in the form: "
+                                     f"{exc}")
+
+    @app.post("/api/draft/score")
+    def draft_score(req: DraftRequest, user=Depends(accounts.require_user)):
+        """Score a trial typed in on the page, the same way as a registered
+        trial; the answer has the shape of /api/live plus the draft's id and
+        source."""
+        try:
+            did, d, built = register_draft(req.draft)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+        res = app.state.explainer.resources
+        score = res.scorer.score(did)
+        log_prediction(did, score, "draft")
+        rec = built.record
+        return {
+            "nct_id": did, "draft_id": did, "source": req.source,
+            "title": rec.get("brief_title") or "",
+            "phase": rec.get("phase") or "NA",
+            "lead_sponsor": rec.get("lead_sponsor") or "",
+            "sponsor_class": rec.get("sponsor_class") or "",
+            "conditions": rec.get("conditions") or "",
+            "registered": rec.get("registered") or "",
+            "summary": d["brief_summary"][:1200],
+            "design": {k: _plain(built.features.get(k))
+                       for k in DETAIL_FIELDS},
+            "score": score,
+            "index_stop_rate": res.index.meta.get("index_stop_rate"),
+            "scored_at": datetime.now(timezone.utc)
+            .isoformat(timespec="seconds"),
+            "model_version": os.environ.get("AGENT_MODEL_VERSION"),
+            "draft": d,
+        }
+
+    @app.post("/api/draft/pdf")
+    async def draft_pdf(request: Request,
+                        user=Depends(accounts.require_user)):
+        """Read a protocol or synopsis PDF (sent as the request body,
+        Content-Type application/pdf) and return the form values it states,
+        each checked against the document (agent/pdfread.py). Uses Claude,
+        so it is limited per account per day. The file is not kept."""
+        if not llm.enabled():
+            raise HTTPException(503, "Reading PDFs needs Claude, which is "
+                                     "off on this server.")
+        if request.headers.get("content-type", "").split(";")[0] \
+                != "application/pdf":
+            raise HTTPException(415, "Upload a PDF file.")
+        size = int(request.headers.get("content-length") or 0)
+        if size > pdfread.MAX_BYTES:
+            raise HTTPException(413, "The PDF is larger than "
+                                     f"{pdfread.MAX_BYTES // 2**20} MB.")
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > pdfread.MAX_BYTES:
+                raise HTTPException(413, "The PDF is larger than "
+                                         f"{pdfread.MAX_BYTES // 2**20} MB.")
+        try:
+            text = await asyncio.to_thread(pdfread.pdf_text, bytes(data))
+        except pdfread.PdfError as exc:
+            raise HTTPException(422, str(exc))
+        finally:
+            data.clear()
+        try:
+            left = users.use_quota(app.state.users, user["email"], "pdf",
+                                   PDF_PER_DAY)
+        except users.AuthError as exc:
+            raise HTTPException(429, str(exc))
+        try:
+            values = await pdfread.extract(text)
+        except llm.LLMError as exc:
+            logger.error("PDF extraction failed: %s", exc)
+            raise HTTPException(503, "Claude is not available right now. "
+                                     "Try again later.")
+        return {"values": values, "filled": sorted(values),
+                "uses_left_today": left}
+
     @app.get("/api/join")
     def join(cond: str, loc: str = "", status: str = "open",
              page: str | None = None, user=Depends(accounts.require_user)):
@@ -597,12 +742,24 @@ def create_app(explainer_factory=None):
         report or error. Needs a signed-in account and, when AGENT_PASSCODE
         is set, the access code.
         """
-        nct = _clean_id(req.nct_id)
+        is_draft = bool(drafts.DRAFT_RE.match((req.nct_id or "").strip()))
+        nct = req.nct_id.strip() if is_draft else _clean_id(req.nct_id)
         ex = app.state.explainer
         if os.environ.get("AGENT_PASSCODE") and not accounts.has_code(request):
             raise HTTPException(401, "an access code is needed to write a "
                                      "new report")
-        await asyncio.to_thread(load, nct)
+        if is_draft:
+            # the draft travels with the request (any instance can run it);
+            # its id must match its content
+            try:
+                did = drafts.draft_id(drafts.clean(req.draft or {}))
+            except ValueError as exc:
+                raise HTTPException(422, str(exc))
+            if did != nct:
+                raise HTTPException(422, "the draft does not match its id")
+            await asyncio.to_thread(register_draft, req.draft)
+        else:
+            await asyncio.to_thread(load, nct)
 
         async def events():
             """The event stream itself; at most AGENT_MAX_RUNS runs write
@@ -626,7 +783,7 @@ def create_app(explainer_factory=None):
                             yield sse("step", msg)
                         else:
                             rep = data.get("report")
-                            if rep:
+                            if rep and not is_draft:   # drafts stay private
                                 save_report(rep)
                             yield sse("report", rep or {})
                 except llm.LLMError as exc:
