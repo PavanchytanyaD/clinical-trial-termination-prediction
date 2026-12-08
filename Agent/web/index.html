@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/static/styles.css?v=10">
+<link rel="stylesheet" href="/static/styles.css?v=11">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -145,7 +145,7 @@
       <div class="sec-head sec-head-row">
         <div>
           <h2 id="anTitle">Analyze a trial</h2>
-          <p>Enter any NCT number from ClinicalTrials.gov, search the trials TrialSight knows, or open an example with a saved analysis.</p>
+          <p>Enter any NCT number from ClinicalTrials.gov, or open an example with a saved analysis.</p>
         </div>
         <label class="switch" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude.">
           <input type="checkbox" class="replay-input" role="switch">
@@ -172,19 +172,6 @@
         </div>
       </div>
 
-      <div class="card card-browse" id="browse">
-        <div class="b-head">
-          <h3 class="card-title">Search trials, scored live</h3>
-          <span class="b-total" id="btotal" aria-live="polite"></span>
-        </div>
-        <form id="bform" role="search" autocomplete="off">
-          <label class="sr-only" for="bq">Search trials</label>
-          <input id="bq" type="search" placeholder="Keyword, NCT number or range" maxlength="200" spellcheck="false">
-        </form>
-        <p class="hint b-hint">Try <a href="#" data-q="glioblastoma">glioblastoma</a>, <a href="#" data-q="NCT0420">NCT0420</a> or <a href="#" data-q="NCT04100000-NCT04100500">NCT04100000-NCT04100500</a>.</p>
-        <ul class="examples b-list" id="blist"></ul>
-        <button type="button" class="btn btn-quiet btn-sm b-more" id="bmore" hidden>Show more</button>
-      </div>
     </div>
   </section>
 
@@ -287,7 +274,7 @@
   <div class="modal-body"><div class="an-out" id="out" aria-live="polite"></div></div>
 </dialog>
 
-<script src="/static/nav.js?v=10" defer></script>
-<script src="/static/app.js?v=10" defer></script>
+<script src="/static/nav.js?v=11" defer></script>
+<script src="/static/app.js?v=11" defer></script>
 </body>
 </html>

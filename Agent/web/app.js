@@ -659,5 +659,5 @@ window.addEventListener("resize", markSection);
 markSection();
 
 renderExamples();
-browseCard();
+if (document.getElementById("browse")) browseCard();
 loadMeta().then(route);
