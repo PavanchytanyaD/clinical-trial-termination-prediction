@@ -117,9 +117,9 @@ def build_graph(res: Resources):
         outcome fields are dropped so the writer can never see them.
         """
         nct = state["nct_id"].strip().upper()
-        if not index.has(nct):
-            raise KeyError(f"{nct} is not in data version "
-                           f"{config.DATA_VERSION}")
+        if not index.known(nct):
+            raise KeyError(f"{nct} is not loaded (data version "
+                           f"{config.DATA_VERSION} or the registry)")
         rec = index.record(nct)
         trial = {k: _clean(v) for k, v in rec.items()
                  if k not in OUTCOME_FIELDS}

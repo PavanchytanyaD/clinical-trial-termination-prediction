@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/static/styles.css?v=9">
+<link rel="stylesheet" href="/static/styles.css?v=10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230F6E56'/%3E%3Cpath d='M8 15H32' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='15' r='4.2' fill='%230F6E56' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M20 19.5V31' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='15' r='2.8' fill='%23EF9F27'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -98,7 +98,7 @@
         <li class="stage">
           <span class="stage-n" aria-hidden="true">1</span>
           <h3>Data</h3>
-          <p>Every interventional trial registered on ClinicalTrials.gov in 2019, taken from the AACT database and checked by an Airflow pipeline.</p>
+          <p>Trials registered on ClinicalTrials.gov, taken from the AACT database and checked by an Airflow pipeline. Any other trial is read from the registry's API with the same feature code.</p>
           <dl class="facts">
             <div><dt>Trials</dt><dd>24,235</dd></div>
             <div><dt>Design features</dt><dd>155</dd></div>
@@ -145,7 +145,7 @@
       <div class="sec-head sec-head-row">
         <div>
           <h2 id="anTitle">Analyze a trial</h2>
-          <p id="anLede">Trials registered from October to December 2019, held out from training. Pick an example or enter an NCT number.</p>
+          <p>Enter any NCT number from ClinicalTrials.gov, search the trials TrialSight knows, or open an example with a saved analysis.</p>
         </div>
         <label class="switch" title="On: watching the agent replays a saved run (no Claude call). Off: the agent runs live with Claude.">
           <input type="checkbox" class="replay-input" role="switch">
@@ -154,28 +154,36 @@
         </label>
       </div>
 
-      <div class="an-grid">
-        <aside class="an-side">
-          <div class="card card-input">
-            <form id="form" autocomplete="off" novalidate>
-              <label for="nct" class="lab">NCT number</label>
-              <div class="input-row">
-                <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04209790" maxlength="11" aria-describedby="hint">
-                <button type="submit" class="btn btn-primary">Analyze</button>
-              </div>
-            </form>
-            <p class="hint" id="hint">The model never saw these trials in training.</p>
-          </div>
+      <div class="an-top">
+        <div class="card card-input">
+          <form id="form" autocomplete="off" novalidate>
+            <label for="nct" class="lab">NCT number</label>
+            <div class="input-row">
+              <input id="nct" name="nct" inputmode="text" spellcheck="false" placeholder="NCT04209790" maxlength="11" aria-describedby="hint">
+              <button type="submit" class="btn btn-primary">Analyze</button>
+            </div>
+          </form>
+          <p class="hint" id="hint">Any registered trial. The score is computed from its ClinicalTrials.gov record.</p>
+        </div>
 
-          <div class="card card-browse" id="browse" hidden></div>
+        <div class="card card-examples" id="examples">
+          <h3 class="card-title">Examples with a saved analysis</h3>
+          <ul id="exampleList" class="examples ex-grid"></ul>
+        </div>
+      </div>
 
-          <div class="card card-examples" id="examples">
-            <h3 class="card-title">Examples from the test set</h3>
-            <ul id="exampleList" class="examples"></ul>
-          </div>
-        </aside>
-
-        <div class="an-out" id="out" aria-live="polite"></div>
+      <div class="card card-browse" id="browse">
+        <div class="b-head">
+          <h3 class="card-title">Search trials, scored live</h3>
+          <span class="b-total" id="btotal" aria-live="polite"></span>
+        </div>
+        <form id="bform" role="search" autocomplete="off">
+          <label class="sr-only" for="bq">Search trials</label>
+          <input id="bq" type="search" placeholder="Keyword, NCT number or range" maxlength="200" spellcheck="false">
+        </form>
+        <p class="hint b-hint">Try <a href="#" data-q="glioblastoma">glioblastoma</a>, <a href="#" data-q="NCT0420">NCT0420</a> or <a href="#" data-q="NCT04100000-NCT04100500">NCT04100000-NCT04100500</a>.</p>
+        <ul class="examples b-list" id="blist"></ul>
+        <button type="button" class="btn btn-quiet btn-sm b-more" id="bmore" hidden>Show more</button>
       </div>
     </div>
   </section>
@@ -185,27 +193,40 @@
     <div class="wrap join-in">
       <div class="join-main">
         <h2 id="joinTitle">Find a trial to join</h2>
-        <p class="join-lede">TrialSight does not enroll anyone. Search ClinicalTrials.gov, the official registry run by the U.S. National Library of Medicine, for studies that are recruiting now.</p>
+        <p class="join-lede">Studies taking participants now, from ClinicalTrials.gov, the official registry run by the U.S. National Library of Medicine. TrialSight does not enroll anyone.</p>
         <form id="joinForm" class="join-form" novalidate>
           <div class="jf-field">
             <label for="cond" class="lab">Condition or disease</label>
-            <input id="cond" name="cond" placeholder="e.g. breast cancer" autocomplete="off">
+            <input id="cond" name="cond" placeholder="e.g. breast cancer" autocomplete="off" maxlength="200">
           </div>
           <div class="jf-field">
             <label for="loc" class="lab">Location <span class="opt">(optional)</span></label>
-            <input id="loc" name="loc" placeholder="City or country" autocomplete="off">
+            <input id="loc" name="loc" placeholder="City, state or country" autocomplete="off" maxlength="200">
           </div>
-          <button type="submit" class="btn btn-primary">Search recruiting trials</button>
+          <div class="jf-field">
+            <label for="jstatus" class="lab">Status</label>
+            <select id="jstatus" name="status">
+              <option value="open">All open</option>
+              <option value="recruiting">Recruiting</option>
+              <option value="not_yet">Not yet open</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Search</button>
         </form>
-        <p class="hint" id="joinHint">The search opens on ClinicalTrials.gov in a new tab. Nothing you type is sent to or stored by TrialSight.</p>
         <div class="shortcuts" aria-label="Common conditions">
           <span class="sc-label">Common searches:</span>
-          <a data-cond="Breast cancer">Breast cancer</a>
-          <a data-cond="Type 2 diabetes">Type 2 diabetes</a>
-          <a data-cond="Alzheimer disease">Alzheimer's disease</a>
-          <a data-cond="Depression">Depression</a>
-          <a data-cond="Heart failure">Heart failure</a>
-          <a data-cond="Asthma">Asthma</a>
+          <a href="#" data-cond="Breast cancer">Breast cancer</a>
+          <a href="#" data-cond="Type 2 diabetes">Type 2 diabetes</a>
+          <a href="#" data-cond="Alzheimer disease">Alzheimer's disease</a>
+          <a href="#" data-cond="Depression">Depression</a>
+          <a href="#" data-cond="Heart failure">Heart failure</a>
+          <a href="#" data-cond="Asthma">Asthma</a>
+        </div>
+        <p class="hint" id="joinHint" aria-live="polite"></p>
+        <ul class="join-list" id="joinList"></ul>
+        <div class="join-pager" id="joinPager" hidden>
+          <button type="button" class="btn btn-quiet btn-sm" id="jprev">Previous</button>
+          <button type="button" class="btn btn-quiet btn-sm" id="jnext">Next</button>
         </div>
       </div>
       <aside class="join-steps" aria-labelledby="stepsTitle">
@@ -256,7 +277,17 @@
   <div class="wrap foot-meta"><span id="foot"></span></div>
 </footer>
 
-<script src="/static/nav.js?v=9" defer></script>
-<script src="/static/app.js?v=9" defer></script>
+<dialog class="modal" id="trial" aria-labelledby="trialTitle">
+  <div class="modal-bar">
+    <div class="modal-id"><span class="nct" id="trialTitle"></span><a id="trialLink" href="#" target="_blank" rel="noopener">Registry record</a></div>
+    <button type="button" class="icon-btn" id="trialClose" aria-label="Close the analysis" title="Close (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body"><div class="an-out" id="out" aria-live="polite"></div></div>
+</dialog>
+
+<script src="/static/nav.js?v=10" defer></script>
+<script src="/static/app.js?v=10" defer></script>
 </body>
 </html>

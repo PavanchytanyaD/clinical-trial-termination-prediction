@@ -3,6 +3,7 @@ records, test-only), a stub scorer and a stub Claude. No network, no
 data download, no LLM call."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -11,11 +12,24 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# no BioBERT in the tests: text features use the training means
+os.environ.setdefault("AGENT_TEXT_MODEL", "off")
 
 from agent import config  # noqa: E402
 from agent.index import TrialIndex  # noqa: E402
 
 QUERY = "NCT90000001"
+
+
+@pytest.fixture(autouse=True)
+def no_registry(monkeypatch):
+    """No network: the ClinicalTrials.gov API knows no study unless a test
+    patches agent.ctgov.get_json."""
+    from agent import ctgov
+
+    def nothing(path, params=None, opener=None):
+        raise ctgov.NotFound(path)
+    monkeypatch.setattr(ctgov, "get_json", nothing)
 
 
 def _record(nct, split, status, why, title, n_excl, single):
@@ -91,8 +105,16 @@ def tiny_index(tmp_path):
 class StubScorer:
     card = {"run_id": "run-test"}
 
+    def __init__(self):
+        self.external = {}
+
+    def add_external(self, nct_id, features, vectors):
+        self.external[nct_id] = (features, vectors)
+
     def score(self, nct_id):
-        return {"model": "stub", "model_run": "run-test", "raw_score": 0.7,
+        return {"model": "stub",
+                "feature_source": "ctgov_api+text_means"
+                if nct_id in self.external else "data_version", "model_run": "run-test", "raw_score": 0.7,
                 "threshold": 0.5, "flagged": True, "probability": 0.35,
                 "band": "high",
                 "drivers": {"up": [{"element": "number of exclusion "

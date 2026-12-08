@@ -11,7 +11,8 @@
 #   Agent/deploy.sh image     build the image with Cloud Build
 #   Agent/deploy.sh deploy    deploy or update the Cloud Run service
 #   Agent/deploy.sh verify    wait for /health to report the champion, then
-#                             score one trial through the API
+#                             score one trial through the API (with the
+#                             access code from Secret Manager)
 #   Agent/deploy.sh status    the serving revision, image and model
 #   Agent/deploy.sh secrets   one-time setup: service account, access code,
 #                             sign-in cookie key, bucket and secret
@@ -117,8 +118,20 @@ verify() {
     run="$(printf '%s' "${health}" | "${PYTHON}" -c 'import json,sys; print(json.load(sys.stdin).get("model_run",""))' 2>/dev/null || true)"
     if [ -n "${run}" ] && { [ -z "${MODEL_RUN:-}" ] || [ "${run}" = "${MODEL_RUN}" ]; }; then
       log "healthy: ${health}"
-      nct="$(curl -fsS "${url}/api/trials?limit=1" | "${PYTHON}" -c 'import json,sys; print(json.load(sys.stdin)["trials"][0]["nct_id"])')"
-      log "inference check: $(curl -fsS "${url}/api/score/${nct}")"
+      # the data endpoints need a session or the access code
+      local code
+      if code="$(gc secrets versions access latest --secret agent-passcode 2>/dev/null)" && [ -n "${code}" ]; then
+        nct="$(curl -fsS -H "X-Access-Code: ${code}" "${url}/api/trials?limit=1" | "${PYTHON}" -c 'import json,sys; print(json.load(sys.stdin)["trials"][0]["nct_id"])')"
+        log "inference check: $(curl -fsS -H "X-Access-Code: ${code}" "${url}/api/score/${nct}")"
+        if curl -fsS -o /dev/null "${url}/api/score/${nct}"; then
+          echo "deployment check failed: /api/score answers without a session or code" >&2
+          exit 1
+        fi
+        log "data endpoints refuse requests without a session or code"
+      else
+        log "WARNING: cannot read the secret agent-passcode, so the inference check is skipped (grant this account roles/secretmanager.secretAccessor on it: Agent/deploy.sh secrets)"
+      fi
+      unset code
       log "service: ${url}"
       return 0
     fi
@@ -167,6 +180,11 @@ case "${1:-}" in
     # the bucket
     gc storage buckets add-iam-policy-binding "gs://${BUCKET}" \
       --member "serviceAccount:${SA}" --role roles/storage.objectUser >/dev/null
+    # CI's deploy check scores a trial with the access code
+    CICD_SA="${CICD_SA:-cicd-sa@${PROJECT}.iam.gserviceaccount.com}"
+    gc secrets add-iam-policy-binding agent-passcode \
+      --member "serviceAccount:${CICD_SA}" \
+      --role roles/secretmanager.secretAccessor >/dev/null
     for s in agent-passcode agent-session-key claude-oauth-token; do
       if gc secrets describe "${s}" >/dev/null 2>&1; then
         gc secrets add-iam-policy-binding "${s}" --member "serviceAccount:${SA}" \

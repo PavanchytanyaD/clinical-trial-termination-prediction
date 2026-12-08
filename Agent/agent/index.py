@@ -232,6 +232,12 @@ class TrialIndex:
         self.stopped = self.table["stopped"].to_numpy()
         self.areas = [set(str(a).split("|")) if isinstance(a, str) else set()
                       for a in self.table["therapeutic_area"]]
+        # Trials from the registry API (agent/ctgov.py), not in the data
+        # version: nct_id -> (record, search vectors fields x dims).
+        self.external = {}
+        means = folder / "means.npy"
+        self.means = np.load(means).astype(np.float32) if means.exists() \
+            else None
 
     @classmethod
     def load(cls, build_if_missing=True):
@@ -246,9 +252,52 @@ class TrialIndex:
         """True if the trial is in the data version (any split)."""
         return nct_id in self.row.index
 
+    def known(self, nct_id):
+        """True if the trial is in the data version or was added from the
+        registry API."""
+        return self.has(nct_id) or nct_id in self.external
+
     def record(self, nct_id):
         """All fields of one trial as a dict."""
+        if nct_id in self.external:
+            return dict(self.external[nct_id][0])
         return self.table.iloc[int(self.row[nct_id])].to_dict()
+
+    def search_vectors(self, vectors):
+        """Centred, unit-length search-field vectors of a trial from its raw
+        BioBERT vectors ({field: 768 numbers}), as build_vectors() makes
+        them; zeros for a missing or empty field."""
+        dims = self.vectors.shape[2]
+        out = np.zeros((len(self.fields), dims), dtype=np.float32)
+        for k, field in enumerate(self.fields):
+            v = (vectors or {}).get(field)
+            if v is None or self.means is None:
+                continue
+            v = np.asarray(v, dtype=np.float32)
+            if np.linalg.norm(v) == 0:
+                continue
+            v = v - self.means[k]
+            n = np.linalg.norm(v)
+            out[k] = v / n if n > 0 else 0
+        return out
+
+    def add_external(self, record, vectors=None):
+        """Add a trial built from the registry API so the agent can explain
+        it; vectors are its raw BioBERT vectors (or None)."""
+        self.external[record["nct_id"]] = (record,
+                                           self.search_vectors(vectors))
+        while len(self.external) > 500:
+            self.external.pop(next(iter(self.external)))
+
+    def _query(self, nct_id):
+        """(row or None, search vectors, record, areas) of the trial being
+        explained."""
+        if nct_id in self.external:
+            rec, q = self.external[nct_id]
+            areas = set(str(rec.get("therapeutic_area") or "").split("|"))
+            return None, q, rec, areas
+        i = int(self.row[nct_id])
+        return i, self.vectors[:, i, :], self.table.iloc[i], self.areas[i]
 
     def is_indexed(self, nct_id):
         """True if the trial is a finished past trial that search can return.
@@ -257,8 +306,7 @@ class TrialIndex:
 
     def text_similarity(self, nct_id):
         """Weighted centred cosine between one trial and every trial."""
-        i = int(self.row[nct_id])
-        q = self.vectors[:, i, :]                   # fields x dims
+        q = self._query(nct_id)[1]                  # fields x dims
         has_q = np.linalg.norm(q, axis=1) > 0
         sims = np.einsum("fnd,fd->fn", self.vectors, q)
         has_t = np.linalg.norm(self.vectors, axis=2) > 0
@@ -272,18 +320,17 @@ class TrialIndex:
         """Similar past trials: the top stopped ones (with a recorded
         reason), the top completed ones, and the stop rate among the
         `pool` most similar finished trials."""
-        i = int(self.row[nct_id])
+        i, _, me, mine = self._query(nct_id)
         text = self.text_similarity(nct_id)
-        me = self.table.iloc[i]
         bonus = np.zeros(len(text), dtype=np.float32)
         bonus += 0.05 * (self.table["phase"].to_numpy() == me["phase"])
         bonus += 0.03 * (self.table["sponsor_class"].to_numpy()
                          == me["sponsor_class"])
-        mine = self.areas[i]
         bonus += 0.05 * np.array([bool(mine & a) for a in self.areas])
         score = text + bonus
         ok = self.in_index.copy()
-        ok[i] = False
+        if i is not None:
+            ok[i] = False
         has_reason = self.table["why_stopped"].to_numpy() != ""
 
         def top(mask, k):

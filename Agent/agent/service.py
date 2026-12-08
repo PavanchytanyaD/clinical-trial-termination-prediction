@@ -1,29 +1,45 @@
 """HTTP service for the explainer agent, with its web page.
 
-    GET  /                       the web page (Agent/web/)
+Public:
+    GET  /                       the landing page (signed out) or the app
+    GET  /about, /signin, ...    the About and account pages
     GET  /health                 data version, model run, index size, Claude on
-    GET  /api/meta               the same, plus the agent's evaluation results
-    GET  /api/trials?q=&limit=   test-split trials to explain (no outcomes)
-    GET  /api/report/{nct_id}    a saved report, if there is one
-    GET  /api/score/{nct_id}     the model's stop-risk score only (no Claude)
-    GET  /api/browse?q=&split=   every trial of the data version, searched by
-                                 NCT number, keyword or NCT range, each
-                                 scored now (signed in)
-    GET  /api/live/{nct_id}      score one trial now, with its details
-                                 (signed in)
     POST /api/auth/...           sign-up, sign-in, sign-out (agent/accounts)
+
+Signed in, or with the access code in X-Access-Code (machines: deploy
+checks, scripts):
+    GET  /api/meta               service info and the agent's evaluation
+    GET  /api/trials?q=&limit=   finished trials with saved reports first
+    GET  /api/score/{nct_id}     the model's stop-risk score only (no Claude)
     POST /predict                {"instances": ["NCT04137159", ...]} -> scores
+
+Signed in:
+    GET  /api/report/{nct_id}    a saved report, if there is one
+    GET  /api/browse?q=          trials of the data version, searched by NCT
+                                 number, keyword or NCT range, scored now
+    GET  /api/live/{nct_id}      score any trial now, with its details
+    GET  /api/outcome/{nct_id}, /api/enrollment/{nct_id}
+    GET  /api/join?cond=&loc=    recruiting trials (ClinicalTrials.gov API)
     POST /api/explain/stream     run the agent, streamed as server-sent events
+                                 (also needs the access code)
+
+Access code only:
     POST /explain                {"nct_id": "NCT04137159", "format": "json"}
                                  format "json" (default): report, markdown
                                  and html; "markdown" or "html": text only
 
+Any NCT number works: a trial that is not in the data version is fetched
+from the ClinicalTrials.gov API v2 and its model inputs are rebuilt with the
+data pipeline's own feature code (agent/ctgov.py), with BioBERT text
+vectors computed on the CPU (agent/textvec.py). The JSON says where the
+inputs came from in score.feature_source.
+
 Reports are saved once written (Agent/library/ holds the ones shipped with
 the image, AGENT_REPORTS_DIR the ones written since), so opening a trial a
 second time costs no Claude call. If AGENT_PASSCODE is set, writing a new
-report needs that code in the X-Access-Code header; saved reports stay open
-to everyone. Signing in (an email and password account, agent/users.py)
-unlocks scoring any trial of the data version; it does not unlock Claude.
+report needs that code in the X-Access-Code header. Everything but the
+landing, About and account pages needs a signed-in account
+(agent/users.py); signing in does not unlock Claude.
 
 Every score the service returns is logged for model monitoring
 (agent/monitor.py): one JSON line on stdout (Cloud Logging) and, if
@@ -44,20 +60,22 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import (FileResponse, HTMLResponse, PlainTextResponse,
                                StreamingResponse)
 from fastapi.staticfiles import StaticFiles
 import pandas as pd
 from pydantic import BaseModel, Field
 
-from agent import accounts, config, llm, users
+from agent import accounts, config, ctgov, llm, textvec, users
 
 logger = logging.getLogger("service")
 NCT_RE = re.compile(r"^NCT\d{8}$")
@@ -65,17 +83,22 @@ NCT_RE = re.compile(r"^NCT\d{8}$")
 # 04110000".
 RANGE_RE = re.compile(r"^(?:NCT)?(\d{1,8})\s*(?:-|–|to|\.\.)\s*(?:NCT)?(\d{1,8})$",
                       re.I)
-# What a trial's split means for its score.
-SPLITS = {"test": "held out from training",
-          "val": "used to tune the model",
-          "train": "used to train the model",
-          "unfinished": "still running in the snapshot, no outcome yet"}
+# A trial fetched from the registry is fetched again after this long.
+LIVE_TTL = 3600
+# Most trials /predict looks up in the registry in one request.
+PREDICT_LOOKUPS = 10
+JOIN_STATUSES = {"recruiting": ("RECRUITING",),
+                 "open": ("RECRUITING", "NOT_YET_RECRUITING",
+                          "ENROLLING_BY_INVITATION"),
+                 "not_yet": ("NOT_YET_RECRUITING",)}
 # Design fields shown with a live score.
 DETAIL_FIELDS = ("n_arms", "allocation_randomized", "masking_none",
                  "n_masked_roles", "primary_purpose_treatment", "has_dmc",
                  "min_age_years", "max_age_years", "healthy_volunteers",
                  "n_inclusion", "n_exclusion", "n_primary_outcomes",
-                 "n_secondary_outcomes", "n_conditions", "n_interventions")
+                 "n_secondary_outcomes", "n_conditions", "n_interventions",
+                 "n_arms_missing", "masking_missing", "min_age_years_missing",
+                 "max_age_years_missing")
 # Statuses under which ClinicalTrials.gov lists a study as taking people.
 OPEN_STATUSES = {"RECRUITING", "NOT_YET_RECRUITING",
                  "ENROLLING_BY_INVITATION", "AVAILABLE"}
@@ -118,8 +141,8 @@ class PredictRequest(BaseModel):
                                  examples=[["NCT04137159", "NCT04199754"]])
 
 
-PREDICTION_FIELDS = ("model_run", "raw_score", "threshold", "flagged",
-                     "probability", "band")
+PREDICTION_FIELDS = ("model_run", "feature_source", "raw_score",
+                     "threshold", "flagged", "probability", "band")
 
 
 def log_prediction(nct, score, source):
@@ -250,6 +273,10 @@ def create_app(explainer_factory=None):
             int(os.environ.get("AGENT_MAX_RUNS", "2")))
         app.state.users = users.Store()
         app.state.hay = None
+        app.state.live_at = {}
+        app.state.build_lock = threading.Lock()
+        if explainer_factory is None:
+            textvec.encoder().start()   # BioBERT loads in the background
         yield
 
     app = FastAPI(title="Clinical trial stop-risk explainer",
@@ -269,6 +296,7 @@ def create_app(explainer_factory=None):
                 "model_version": os.environ.get("AGENT_MODEL_VERSION"),
                 "model_uri": config.MODEL_URI,
                 "index_trials": index.meta.get("n_index"),
+                "text_model": textvec.encoder().status,
                 "llm": "on" if ex.resources.use_llm else "off",
                 "writer_model": config.CLAUDE_MODEL}
 
@@ -278,7 +306,7 @@ def create_app(explainer_factory=None):
         return info()
 
     @app.get("/api/meta")
-    def meta():
+    def meta(user=Depends(accounts.require_user_or_code)):
         """What the web page shows in its footer and About section: the service
         info, the model's test metrics, the agent's evaluation results, and
         whether writing a report needs an access code.
@@ -301,10 +329,11 @@ def create_app(explainer_factory=None):
         return out
 
     @app.get("/api/trials")
-    def trials(q: str = "", limit: int = 60):
-        """Finished trials of the test split (registered October to December
-        2019, never seen in training), optionally filtered by a search text;
-        trials with a saved report come first.
+    def trials(q: str = "", limit: int = 60,
+               user=Depends(accounts.require_user_or_code)):
+        """Finished trials of the test split (never seen in training),
+        optionally filtered by a search text; trials with a saved report
+        come first.
         """
         index = app.state.explainer.resources.index
         t = index.table
@@ -334,7 +363,8 @@ def create_app(explainer_factory=None):
         return {"total": int(len(rows)), "trials": out}
 
     @app.get("/api/report/{nct_id}")
-    def get_report(nct_id: str, outcome: bool = False):
+    def get_report(nct_id: str, outcome: bool = False,
+                   user=Depends(accounts.require_user)):
         """A saved report, with the trial's real outcome only when asked for;
         404 if no report was written yet.
         """
@@ -344,44 +374,81 @@ def create_app(explainer_factory=None):
             raise HTTPException(404, "no saved report")
         index = app.state.explainer.resources.index
         rep.pop("actual_outcome", None)
+        if outcome:
+            load(rep["nct_id"])
         return with_outcome(rep, index) if outcome else rep
 
+    def ensure(nct):
+        """Make sure the scorer and the index have this trial: it is in the
+        data version, or it is fetched from ClinicalTrials.gov and its model
+        inputs are rebuilt (cached for LIVE_TTL). Raises ctgov.NotFound or
+        ctgov.Unavailable."""
+        res = app.state.explainer.resources
+        if res.index.has(nct):
+            return
+        with app.state.build_lock:
+            at = app.state.live_at.get(nct)
+            if at and time.time() - at < LIVE_TTL and res.index.known(nct):
+                return
+            built = ctgov.build(ctgov.fetch(nct))
+            built.record["nct_id"] = nct
+            vecs = textvec.encoder().encode(built.texts)
+            res.scorer.add_external(nct, built.features, vecs)
+            res.index.add_external(built.record, vecs)
+            app.state.live_at[nct] = time.time()
+
+    def load(nct):
+        """ensure() with HTTP errors: 404 if the registry has no such study,
+        503 if the registry does not answer."""
+        try:
+            ensure(nct)
+        except ctgov.NotFound:
+            raise HTTPException(404, f"ClinicalTrials.gov has no study "
+                                     f"{nct}")
+        except ctgov.Unavailable as exc:
+            logger.warning("registry lookup failed for %s: %s", nct, exc)
+            raise HTTPException(503, "ClinicalTrials.gov is not answering "
+                                     "right now. Try again in a minute.")
+
     def score_one(nct, source):
-        """Score one trial and log the prediction for monitoring; KeyError if
-        the trial is not in the data version.
-        """
-        ex = app.state.explainer
-        if not ex.resources.index.has(nct):
-            raise KeyError(nct)
-        score = ex.resources.scorer.score(nct)
+        """Score one trial (any NCT number) and log the prediction for
+        monitoring."""
+        load(nct)
+        score = app.state.explainer.resources.scorer.score(nct)
         log_prediction(nct, score, source)
         return score
 
     @app.get("/api/score/{nct_id}")
-    def score(nct_id: str):
+    def score(nct_id: str, user=Depends(accounts.require_user_or_code)):
         """The model's score for one trial, without Claude."""
         nct = _clean_id(nct_id)
-        try:
-            return {"nct_id": nct, **score_one(nct, "score")}
-        except KeyError:
-            raise HTTPException(404, f"{nct} is not in data version "
-                                     f"{config.DATA_VERSION}")
+        return {"nct_id": nct, **score_one(nct, "score")}
 
     @app.post("/predict")
-    def predict(req: PredictRequest):
+    def predict(req: PredictRequest,
+                user=Depends(accounts.require_user_or_code)):
         """Scores for several trials at once; an invalid or unknown NCT number
-        gets an error entry instead of failing the whole request.
+        gets an error entry instead of failing the whole request. At most
+        PREDICT_LOOKUPS trials outside the data version are fetched from the
+        registry per request.
         """
-        out = []
+        out, lookups = [], 0
+        index = app.state.explainer.resources.index
         for raw in req.instances:
             nct = (raw or "").strip().upper()
             if not NCT_RE.match(nct):
                 out.append({"nct_id": raw, "error": "not an NCT number"})
                 continue
+            if not index.known(nct):
+                lookups += 1
+                if lookups > PREDICT_LOOKUPS:
+                    out.append({"nct_id": nct, "error": "too many registry "
+                                "lookups in one request; use /api/score"})
+                    continue
             try:
                 out.append({"nct_id": nct, **score_one(nct, "predict")})
-            except KeyError:
-                out.append({"nct_id": nct, "error": "unknown trial"})
+            except HTTPException as exc:
+                out.append({"nct_id": nct, "error": exc.detail})
         return {"predictions": out}
 
     def saved_ids():
@@ -442,9 +509,6 @@ def create_app(explainer_factory=None):
         nct = _clean_id(nct_id)
         ex = app.state.explainer
         index = ex.resources.index
-        if not index.has(nct):
-            raise HTTPException(404, f"{nct} is not in data version "
-                                     f"{config.DATA_VERSION}")
         score = score_one(nct, "live")
         rec = index.record(nct)
         summary = _plain(rec.get("brief_summary")) or ""
@@ -463,7 +527,6 @@ def create_app(explainer_factory=None):
             "summary": summary[:1200] + ("…" if len(summary) > 1200 else ""),
             "design": {k: _plain(rec.get(k)) for k in DETAIL_FIELDS},
             "split": rec.get("split"),
-            "split_note": SPLITS.get(rec.get("split"), ""),
             "saved": nct in saved_ids(),
             "score": score,
             "index_stop_rate": index.meta.get("index_stop_rate"),
@@ -474,18 +537,18 @@ def create_app(explainer_factory=None):
         }
 
     @app.get("/api/outcome/{nct_id}")
-    def outcome(nct_id: str):
+    def outcome(nct_id: str, user=Depends(accounts.require_user)):
         """What really happened to the trial (status and recorded reason),
-        shown on the page only when the visitor asks.
+        shown on the page only when the visitor asks. For a trial from the
+        registry API this is its current status.
         """
         nct = _clean_id(nct_id)
         index = app.state.explainer.resources.index
-        if not index.has(nct):
-            raise HTTPException(404, "unknown trial")
+        load(nct)
         return with_outcome({"nct_id": nct}, index)["actual_outcome"]
 
     @app.get("/api/enrollment/{nct_id}")
-    def enrollment(nct_id: str):
+    def enrollment(nct_id: str, user=Depends(accounts.require_user)):
         """Whether the trial is open to new participants, for the page's
         "How to join this trial" link. The status is given only for open
         trials, so the real outcome of a finished trial stays hidden until
@@ -493,8 +556,7 @@ def create_app(explainer_factory=None):
         """
         nct = _clean_id(nct_id)
         index = app.state.explainer.resources.index
-        if not index.has(nct):
-            raise HTTPException(404, "unknown trial")
+        load(nct)
         rec = index.record(nct)
         status = rec.get("overall_status")
         is_open = isinstance(status, str) and status in OPEN_STATUSES
@@ -504,22 +566,43 @@ def create_app(explainer_factory=None):
                 "conditions": conditions if isinstance(conditions, str)
                 else ""}
 
+    @app.get("/api/join")
+    def join(cond: str, loc: str = "", status: str = "open",
+             page: str | None = None, user=Depends(accounts.require_user)):
+        """Trials taking participants for a condition (and a place), from
+        the ClinicalTrials.gov API v2, ten per page; `page` is the token the
+        previous page returned as `next`. Answers are cached for a few
+        minutes."""
+        cond, loc = cond.strip(), loc.strip()
+        if not cond or len(cond) > 200 or len(loc) > 200 \
+                or status not in JOIN_STATUSES \
+                or (page and not re.fullmatch(r"[A-Za-z0-9_\-=]{1,200}",
+                                              page)):
+            raise HTTPException(422, "enter a condition (and, if you like, "
+                                     "a place)")
+        try:
+            return ctgov.search(cond, loc, JOIN_STATUSES[status], page)
+        except ctgov.Unavailable as exc:
+            logger.warning("registry search failed: %s", exc)
+            raise HTTPException(503, "ClinicalTrials.gov is not answering "
+                                     "right now. Try again in a minute.")
+        except ctgov.NotFound:
+            return {"total": 0, "next": None, "studies": []}
+
     @app.post("/api/explain/stream")
-    async def explain_stream(req: StreamRequest,
-                             x_access_code: str | None = Header(None)):
+    async def explain_stream(req: StreamRequest, request: Request,
+                             user=Depends(accounts.require_user)):
         """Write a new report and stream the progress as server-sent events:
         start, one step event per graph node (the score arrives early), then
-        report or error. Needs the access code when AGENT_PASSCODE is set.
+        report or error. Needs a signed-in account and, when AGENT_PASSCODE
+        is set, the access code.
         """
         nct = _clean_id(req.nct_id)
         ex = app.state.explainer
-        if not ex.resources.index.has(nct):
-            raise HTTPException(404, f"{nct} is not in data version "
-                                     f"{config.DATA_VERSION}")
-        code = os.environ.get("AGENT_PASSCODE")
-        if code and x_access_code != code:
+        if os.environ.get("AGENT_PASSCODE") and not accounts.has_code(request):
             raise HTTPException(401, "an access code is needed to write a "
                                      "new report")
+        await asyncio.to_thread(load, nct)
 
         async def events():
             """The event stream itself; at most AGENT_MAX_RUNS runs write
@@ -560,15 +643,15 @@ def create_app(explainer_factory=None):
                                           "X-Accel-Buffering": "no"})
 
     @app.post("/explain")
-    async def explain(req: ExplainRequest):
+    async def explain(req: ExplainRequest, request: Request):
         """Write a report and return it in one response (JSON, Markdown or
-        HTML).
+        HTML). Needs the access code (it is a machine endpoint).
         """
         nct = _clean_id(req.nct_id)
         ex = app.state.explainer
-        if not ex.resources.index.has(nct):
-            raise HTTPException(404, f"{nct} is not in data version "
-                                     f"{config.DATA_VERSION}")
+        if not accounts.has_code(request):
+            raise HTTPException(401, "send the access code in X-Access-Code")
+        await asyncio.to_thread(load, nct)
         try:
             state = await ex.explain(nct)
         except llm.LLMError as exc:
@@ -589,9 +672,14 @@ def create_app(explainer_factory=None):
         app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
         @app.get("/", include_in_schema=False)
-        def page():
-            """The web page."""
-            return FileResponse(WEB_DIR / "index.html")
+        def page(request: Request):
+            """The app for a signed-in visitor, else the landing page (no
+            trial data)."""
+            name = "index.html" if accounts.current_user(request) \
+                else "landing.html"
+            return FileResponse(WEB_DIR / name,
+                                headers={"Cache-Control": "no-store",
+                                         "Vary": "Cookie"})
 
         @app.get("/about", include_in_schema=False)
         def about_page():
