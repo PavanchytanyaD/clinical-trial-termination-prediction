@@ -205,13 +205,13 @@ class Scorer:
 
     def feature_source(self, nct_id):
         """Where a trial's inputs come from (kept in the JSON, not shown):
-        the data version, or the registry API with BioBERT vectors or with
-        training-mean text vectors."""
+        the data version, the registry API or the page's form (a draft),
+        with BioBERT vectors or with training-mean text vectors."""
         if nct_id in self.features.index:
             return "data_version"
         vecs = self.external.get(nct_id, (None, None))[1]
-        return "ctgov_api+biobert" if vecs is not None \
-            else "ctgov_api+text_means"
+        src = "form" if nct_id.startswith("DRAFT") else "ctgov_api"
+        return f"{src}+biobert" if vecs is not None else f"{src}+text_means"
 
     def drivers(self, x, top=5):
         """Design elements that raise and lower this trial's score (SHAP
