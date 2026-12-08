@@ -190,13 +190,6 @@ def test_change_password(tiny_index):
 
 # ---------- gating ----------
 
-def test_public_pages_stay_open(tiny_index):
-    with client(tiny_index) as c:
-        for path in ("/health", "/api/meta", "/api/trials",
-                     f"/api/score/{QUERY}", f"/api/outcome/{QUERY}"):
-            assert c.get(path).status_code == 200, path
-
-
 def test_browse_and_live_need_sign_in(tiny_index):
     with client(tiny_index) as c:
         assert c.get("/api/browse").status_code == 401

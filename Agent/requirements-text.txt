@@ -1,0 +1,7 @@
+# BioBERT on the CPU for trials fetched from ClinicalTrials.gov
+# (agent/textvec.py). Same versions as the data pipeline's embeddings stage
+# (requirements.txt at the repository root); torch comes from the CPU-only
+# index (see Dockerfile). Optional: without them the text features use the
+# training means.
+torch==2.6.0
+transformers==5.5.0

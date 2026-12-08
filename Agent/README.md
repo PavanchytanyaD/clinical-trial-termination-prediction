@@ -244,10 +244,26 @@ Results ([`eval/results/summary.md`](eval/results/summary.md), per trial in
   Unknown ids give 404, malformed ids 422, and 503 if Claude is not
   reachable.
 
-- `GET /api/browse?q=&split=` and `GET /api/live/{nct_id}` (signed in):
-  search every trial of the data version (NCT number, NCT range such as
-  `NCT04100000-NCT04100500`, or keywords) and score any of them now with
-  the serving model.
+- Any NCT number works. A trial that is not in the data version is fetched
+  from the ClinicalTrials.gov API v2 ([`agent/ctgov.py`](agent/ctgov.py)):
+  its JSON is mapped onto one-row AACT tables, and the data pipeline's own
+  code (`src/features/structured_features.py`, `text_cleaning.py`) builds
+  the 155 design features and the six cleaned text fields. BioBERT runs on
+  the CPU in a worker process ([`agent/textvec.py`](agent/textvec.py), same
+  model and windows as the embeddings stage). The model saw only 2019
+  registrations, so a trial's registration year is set to 2019 and its
+  start keeps its distance from registration. `score.feature_source` says
+  where the inputs came from.
+- Checked on trials of the data version fetched from the API: the 155
+  features are identical on 250 of 250, the text vectors have cosine 1.000
+  (outcomes 0.995 at worst, because the API lists outcomes in another
+  order), and the probability differs by at most 0.014. BioBERT takes about
+  1 s a trial on 2 CPU threads.
+- `GET /api/browse?q=`, `GET /api/live/{nct_id}`: search the trials of the
+  data version (NCT number, NCT range such as `NCT04100000-NCT04100500`, or
+  keywords), score any trial now.
+- `GET /api/join?cond=&loc=&status=&page=`: trials taking participants,
+  from the ClinicalTrials.gov API (cached for five minutes).
 - `POST /api/auth/signup`, `/signin`, `/signout`, `/password` and
   `GET /api/auth/me`: email and password accounts for the web page.
 
@@ -258,9 +274,12 @@ uvicorn agent.service:app --port 8080
 ### Accounts
 
 The web page has sign-up, sign-in and sign-out (`/signup`, `/signin`,
-`/account`), with no email sending and no third-party login. Signing in
-unlocks scoring any trial; the saved example reports stay public, and
-writing a new report with Claude still needs the access code.
+`/account`), with no email sending and no third-party login. Signed-out
+visitors see only the landing page and `/about`; every data endpoint needs
+a session. `/health` stays public, and `/api/score`, `/api/trials`,
+`/predict` and `/api/meta` also accept the access code in `X-Access-Code`
+(the deploy check uses it). A live Claude run needs a session and the
+access code.
 
 - [`agent/users.py`](agent/users.py): one JSON file per account in
   `AGENT_USERS_DIR` (on Cloud Run the bucket folder `agent/users/`, mounted
@@ -376,7 +395,8 @@ model, so changing the provider means changing that one file.
 | [`agent/runner.py`](agent/runner.py), [`agent/explain.py`](agent/explain.py) | running the graph, the CLI |
 | [`agent/evaluate.py`](agent/evaluate.py) | evaluation against the scoping targets |
 | [`agent/service.py`](agent/service.py) | FastAPI service |
-| [`agent/users.py`](agent/users.py), [`agent/accounts.py`](agent/accounts.py) | accounts, session cookie, admin CLI; the sign-in routes |
+| [`agent/users.py`](agent/users.py), [`agent/accounts.py`](agent/accounts.py) | accounts, session cookie, admin CLI; the sign-in routes and the login gate |
+| [`agent/ctgov.py`](agent/ctgov.py), [`agent/textvec.py`](agent/textvec.py) | any trial from the ClinicalTrials.gov API: features with the pipeline's code, BioBERT on the CPU; the "Find a trial" search |
 | [`tests/`](tests) | pytest suite (Claude stubbed) |
 | [`eval/`](eval) | gold sets, per-trial results, summaries and the evaluated reports |
 | [`reports/examples/`](reports/examples) | example reports (Markdown and HTML) |

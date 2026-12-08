@@ -121,6 +121,10 @@ class Scorer:
         fields = self.model.text["fields"] if self.model.text else []
         self.emb = {f: np.load(d / "embeddings" / f"{f}.npy", mmap_mode="r")
                     for f in fields}
+        # Trials from outside the data version (ClinicalTrials.gov API):
+        # nct_id -> (structured features, text vectors or None).
+        self.external = {}
+        self._means = None
 
     @property
     def card(self):
@@ -129,18 +133,85 @@ class Scorer:
         """
         return self.model.card
 
+    def known(self, nct_id):
+        """True if the scorer has inputs for this trial."""
+        return nct_id in self.features.index or nct_id in self.external
+
+    def text_means(self):
+        """Mean BioBERT vector per field over the training split, used when
+        a trial's text cannot be embedded."""
+        if self._means is None:
+            from agent.index import assign_splits
+            split = assign_splits(self.features.reset_index())
+            train = [self.emb_row[n] for n in split[split == "train"].index
+                     if n in self.emb_row]
+            self._means = {f: np.asarray(a[train], dtype=np.float32)
+                           .mean(axis=0) for f, a in self.emb.items()}
+        return self._means
+
+    def align_years(self, features):
+        """Put a trial from any year on the model's calendar. The model was
+        trained on trials registered in one year (2019), so the registration
+        year is a constant there and a different value is far outside what
+        the model has seen (the neural network member then gives nonsense).
+        The trial is placed in the training registration year, and its
+        start keeps its distance from registration (the only year signal the
+        model could learn), within the training range of start years."""
+        f = dict(features)
+        reg = self.features["registration_year"]
+        reg = reg[self.features["registration_year_missing"] == 0]
+        start = self.features["start_year"]
+        start = start[self.features["start_year_missing"] == 0]
+        if f.get("registration_year_missing") or not len(reg):
+            return f
+        r0 = float(reg.median())
+        shift = r0 - float(f["registration_year"])
+        f["registration_year"] = r0
+        if not f.get("start_year_missing") and len(start):
+            f["start_year"] = float(np.clip(f["start_year"] + shift,
+                                            start.min(), start.max()))
+        return f
+
+    def add_external(self, nct_id, features, vectors):
+        """Inputs of a trial built from the registry (agent/ctgov.py), with
+        its years aligned to the model's (align_years); with vectors None
+        the text features use the training means."""
+        self.external[nct_id] = (self.align_years(features), vectors)
+        while len(self.external) > 500:
+            self.external.pop(next(iter(self.external)))
+
+    def values_row(self, values, vecs):
+        """Feature vector in the model's column order from structured values
+        and text vectors."""
+        values = dict(values)
+        if self.model.text is not None:
+            values.update(self.model.text_values(vecs or {}))
+        return np.array([float(values.get(c, np.nan))
+                         for c in self.model.columns], dtype=float)
+
     def row(self, nct_id):
         """Feature vector of one trial in the model's column order."""
-        if nct_id not in self.features.index:
-            raise KeyError(nct_id)
-        values = self.features.loc[nct_id].to_dict()
-        if self.model.text is not None:
+        if nct_id in self.features.index:
+            values = self.features.loc[nct_id].to_dict()
             i = self.emb_row.get(nct_id)
             vecs = {} if i is None else {
                 f: np.asarray(a[i], dtype=float) for f, a in self.emb.items()}
-            values.update(self.model.text_values(vecs))
-        return np.array([float(values.get(c, np.nan))
-                         for c in self.model.columns], dtype=float)
+            return self.values_row(values, vecs)
+        if nct_id in self.external:
+            values, vecs = self.external[nct_id]
+            return self.values_row(values, vecs if vecs is not None
+                                   else self.text_means())
+        raise KeyError(nct_id)
+
+    def feature_source(self, nct_id):
+        """Where a trial's inputs come from (kept in the JSON, not shown):
+        the data version, or the registry API with BioBERT vectors or with
+        training-mean text vectors."""
+        if nct_id in self.features.index:
+            return "data_version"
+        vecs = self.external.get(nct_id, (None, None))[1]
+        return "ctgov_api+biobert" if vecs is not None \
+            else "ctgov_api+text_means"
 
     def drivers(self, x, top=5):
         """Design elements that raise and lower this trial's score (SHAP
@@ -171,6 +242,7 @@ class Scorer:
         cal = self.model.calibrated([raw])
         prob = float(cal[0]) if cal is not None else raw
         return {
+            "feature_source": self.feature_source(nct_id),
             "model": self.model.name,
             "model_run": self.card.get("run_id"),
             "raw_score": round(raw, 4),

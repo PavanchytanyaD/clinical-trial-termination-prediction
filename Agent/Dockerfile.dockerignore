@@ -2,9 +2,16 @@
 # image needs.
 *
 !Agent/requirements.txt
+!Agent/requirements-text.txt
 !Agent/agent/
 !Agent/web/
 !Agent/library/
 !Agent/eval/results/summary.json
 !Model-Pipeline/model_pipeline/
+!src/__init__.py
+!src/error_handling.py
+!src/logging_utils.py
+!src/features/
+!src/bias/__init__.py
+!src/bias/slicing.py
 **/__pycache__

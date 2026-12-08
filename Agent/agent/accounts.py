@@ -12,6 +12,7 @@ client address. Signing in unlocks scoring any trial of the data version;
 writing a new report with Claude still needs the access code.
 """
 
+import hmac
 import os
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -66,6 +67,27 @@ def require_user(request: Request):
     if record is None:
         raise HTTPException(401, "sign in to use this")
     return record
+
+
+def has_code(request):
+    """True if the request carries the team's access code (X-Access-Code
+    equal to AGENT_PASSCODE). Without a configured code nothing matches."""
+    code = os.environ.get("AGENT_PASSCODE") or ""
+    sent = request.headers.get("x-access-code") or ""
+    return bool(code) and hmac.compare_digest(sent.encode(), code.encode())
+
+
+def require_user_or_code(request: Request):
+    """FastAPI dependency for the machine endpoints (/api/score,
+    /api/trials, /predict, /api/meta): a signed-in account, or the access
+    code (deploy checks and scripts); else 401."""
+    record = current_user(request)
+    if record is not None:
+        return record
+    if has_code(request):
+        return {"email": None, "machine": True}
+    raise HTTPException(401, "sign in, or send the access code in "
+                             "X-Access-Code")
 
 
 def _set_session(response, record):

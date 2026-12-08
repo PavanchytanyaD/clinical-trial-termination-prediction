@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from agent import llm
@@ -24,8 +25,27 @@ class StubExplainer:
                 "markdown": f"# {nct_id}", "html": f"<h1>{nct_id}</h1>"}
 
 
-def client(index, fail=False):
-    return TestClient(create_app(lambda: StubExplainer(index, fail)))
+CODE = "test-code"
+
+
+@pytest.fixture(autouse=True)
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGENT_USERS_DIR", str(tmp_path / "users"))
+    monkeypatch.setenv("AGENT_SESSION_SECRET", "test-only-key")
+    monkeypatch.setenv("AGENT_PASSCODE", CODE)
+
+
+def client(index, fail=False, code=True):
+    """A test client; machine calls send the access code."""
+    return TestClient(create_app(lambda: StubExplainer(index, fail)),
+                      base_url="https://testserver",
+                      headers={"X-Access-Code": CODE} if code else {})
+
+
+def sign_in(c):
+    r = c.post("/api/auth/signup", json={"email": "ana@example.test",
+                                         "password": "test-pass-123"})
+    assert r.status_code == 201
 
 
 def test_health(tiny_index):
@@ -78,7 +98,7 @@ def test_score_and_predict_log_predictions(tiny_index, tmp_path,
                                                    "NCT00000000"]})
         preds = r.json()["predictions"]
         assert preds[0]["flagged"] is True
-        assert preds[1]["error"] and preds[2]["error"] == "unknown trial"
+        assert preds[1]["error"] and "NCT00000000" in preds[2]["error"]
         assert c.get("/health").json()["model_version"] == "7"
     files = sorted(logged.rglob("*.json"))
     assert len(files) == 2   # the two scored trials, not the errors
@@ -89,6 +109,7 @@ def test_score_and_predict_log_predictions(tiny_index, tmp_path,
 
 def test_enrollment_hides_finished_status(tiny_index):
     with client(tiny_index) as c:
+        sign_in(c)
         body = c.get(f"/api/enrollment/{QUERY.lower()}").json()
         assert body == {"nct_id": QUERY, "recruiting": False,
                         "status": None, "conditions": "Cancer"}
@@ -100,14 +121,20 @@ def test_enrollment_open_trial(tiny_index):
     tiny_index.table.loc[tiny_index.table["nct_id"] == nct,
                          "overall_status"] = "RECRUITING"
     with client(tiny_index) as c:
+        sign_in(c)
         body = c.get(f"/api/enrollment/{nct}").json()
         assert body["recruiting"] is True and body["status"] == "RECRUITING"
 
 
 def test_pages(tiny_index):
-    with client(tiny_index) as c:
-        home = c.get("/")
+    with client(tiny_index, code=False) as c:
+        landing = c.get("/")
         about = c.get("/about")
-        assert home.status_code == 200 and about.status_code == 200
-        assert 'href="/about"' in home.text
+        assert landing.status_code == 200 and about.status_code == 200
+        assert 'href="/signin"' in landing.text and 'id="analyze"' \
+            not in landing.text
         assert "About TrialSight" in about.text
+        sign_in(c)
+        app = c.get("/")
+        assert 'id="analyze"' in app.text and 'href="/about"' in app.text
+        assert app.headers["cache-control"] == "no-store"

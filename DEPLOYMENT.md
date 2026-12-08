@@ -176,7 +176,12 @@ the data version's trials (the test split, registered October to December
 2019, is what the page lists). Open `$URL` in a browser for the web page:
 pick an example trial to read its report, or type an NCT number; writing a
 new report needs the access code (`gcloud secrets versions access latest
---secret agent-passcode`). Accounts made on the page live in
+--secret agent-passcode`). Everything but the landing page, `/about` and
+`/health` needs a signed-in account; scripts and the deploy check call
+`/api/score`, `/api/trials` and `/predict` with the access code in the
+`X-Access-Code` header (so CI's `cicd-sa` needs
+`roles/secretmanager.secretAccessor` on `agent-passcode`; `Agent/deploy.sh
+secrets` grants it). Accounts made on the page live in
 `gs://ctt-mlops-project-data/agent/users/`; signing in unlocks scoring any
 trial of the data version, and `python -m agent.users reset <email>` (with
 `AGENT_USERS_DIR` set to that folder) resets a password. `$URL/docs` has
